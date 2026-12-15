@@ -376,7 +376,7 @@ export interface Ekskul {
   pembinaId?: string
 }
 
-export type TujuanCadangan = 'lokal' | 'folder' | 'gdrive' | 'webdav'
+export type TujuanCadangan = 'lokal' | 'folder' | 'gdrive' | 'webdav' | 'appsscript'
 export interface CloudSetting {
   tujuan: TujuanCadangan
   /** Google Drive: OAuth Client ID milik sekolah (bukan rahasia). */

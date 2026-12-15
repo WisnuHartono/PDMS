@@ -170,6 +170,16 @@ async function gDaftar(): Promise<BerkasCloud[]> {
   return r.files.map((f) => ({ id: f.id, nama: f.name, ukuran: f.size ? Number(f.size) : undefined, waktu: f.modifiedTime }))
 }
 
+// ---------- Google Apps Script (aplikasi dijalankan sebagai Web App; berkas disimpan di Drive pengguna oleh Code.gs) ----------
+type GasRun = Record<string, (...a: unknown[]) => void> & { withSuccessHandler: (f: (r: unknown) => void) => GasRun; withFailureHandler: (f: (e: { message?: string }) => void) => GasRun }
+const gasRun = () => (globalThis as unknown as { google?: { script?: { run?: GasRun } } }).google?.script?.run
+export const adaAppsScript = () => !!gasRun()
+const gas = <T,>(fn: string, ...args: unknown[]) => new Promise<T>((ok, gagal) => {
+  const r = gasRun()
+  if (!r) return gagal(new Error('Penyimpanan Apps Script hanya tersedia saat aplikasi dibuka dari Web App Google Apps Script.'))
+  r.withSuccessHandler((v) => ok(v as T)).withFailureHandler((e) => gagal(new Error(e?.message || 'Apps Script gagal.')))[fn](...args)
+})
+
 // ---------- WebDAV ----------
 const FOLDER_DAV = 'SIMAS Cadangan'
 function davBase(c: CloudSetting) {
@@ -218,6 +228,7 @@ export async function unggah(c: CloudSetting, nama: string, isi: string | Uint8A
   nama = aman(nama)
   const u8 = bytes(isi)
   if (c.tujuan === 'gdrive') { await gUnggah(nama, u8, mime); return `Tersimpan di Google Drive › ${FOLDER_GD}` }
+  if (c.tujuan === 'appsscript') { await gas('simasUnggah', nama, b64(u8), mime); return `Tersimpan di Google Drive Anda › ${FOLDER_GD}` }
   if (c.tujuan === 'webdav') { await davSiapkan(c); cekDav(await davKirim(c, 'PUT', davPath(c, nama), { 'Content-Type': mime }, u8), 'Mengunggah'); return `Tersimpan di server WebDAV › ${FOLDER_DAV}` }
   if (c.tujuan === 'folder') {
     const d = desktop()
@@ -238,11 +249,13 @@ export async function unggah(c: CloudSetting, nama: string, isi: string | Uint8A
 /** Unggah dengan nama tetap: berkas lama diganti (dipakai sinkronisasi otomatis). */
 export async function timpa(c: CloudSetting, nama: string, isi: string | Uint8Array, mime: string): Promise<void> {
   if (c.tujuan === 'gdrive') return gTimpa(aman(nama), bytes(isi), mime)
+  if (c.tujuan === 'appsscript') { await gas('simasTimpa', aman(nama), b64(bytes(isi)), mime); return }
   await unggah(c, nama, isi, mime)
 }
 /** Cari satu berkas cadangan menurut nama (untuk membaca waktu ubahnya). */
 export async function cariBerkas(c: CloudSetting, nama: string): Promise<BerkasCloud | undefined> {
   if (c.tujuan === 'gdrive') return gCari(nama)
+  if (c.tujuan === 'appsscript') return (await gas<BerkasCloud | null>('simasCari', nama)) ?? undefined
   if (c.tujuan === 'webdav') return (await davDaftar(c)).find((b) => b.nama === nama)
   if (c.tujuan === 'folder') {
     if (!desktop()?.folderDaftar) { try { return (await webDaftar(c)).find((x) => x.nama === nama) } catch (e) { throw pesanFolder(e) } }
@@ -254,6 +267,7 @@ export async function cariBerkas(c: CloudSetting, nama: string): Promise<BerkasC
   return undefined
 }
 export async function daftar(c: CloudSetting): Promise<BerkasCloud[]> {
+  if (c.tujuan === 'appsscript') return (await gas<BerkasCloud[]>('simasDaftar')).filter((b) => b.nama.endsWith('.simas.json'))
   if (c.tujuan === 'gdrive') return (await gDaftar()).filter((b) => b.nama.endsWith('.simas.json'))
   if (c.tujuan === 'webdav') return (await davDaftar(c)).filter((b) => b.nama.endsWith('.simas.json'))
   if (c.tujuan === 'folder') {
@@ -265,6 +279,7 @@ export async function daftar(c: CloudSetting): Promise<BerkasCloud[]> {
   return []
 }
 export async function unduh(c: CloudSetting, b: BerkasCloud): Promise<string> {
+  if (c.tujuan === 'appsscript') return gas<string>('simasUnduh', b.id)
   if (c.tujuan === 'gdrive') return (await gFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(b.id)}?alt=media`)).text()
   if (c.tujuan === 'webdav') { const r = await davKirim(c, 'GET', davPath(c, b.nama)); cekDav(r, 'Mengunduh'); return r.text }
   if (c.tujuan === 'folder' && !desktop()?.folderBaca) { try { return await webBaca(c, b.nama) } catch (e) { throw pesanFolder(e) } }

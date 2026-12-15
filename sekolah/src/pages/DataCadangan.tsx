@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { adaDesktop, adaPilihFolder, awalanBerkas, daftar, folderSiap, izinkanFolder, googleTerhubung, hubungkanGoogle, jatuhTempo, KOSONG, pilihFolder, putusGoogle, unduh, unggah, uji, type BerkasCloud } from '../cloud'
+import { adaAppsScript, adaDesktop, adaPilihFolder, awalanBerkas, daftar, folderSiap, izinkanFolder, googleTerhubung, hubungkanGoogle, jatuhTempo, KOSONG, pilihFolder, putusGoogle, unduh, unggah, uji, type BerkasCloud } from '../cloud'
 import { MIME_XLSX, buatXlsx, buatZip, csvDari, susunLembar } from '../ekspor'
 import { ambilDariCloud, sinkronSekarang, timpaCloud, useStatusSinkron } from '../sinkron'
 import { LampuKoneksi } from '../koneksi'
@@ -14,6 +14,7 @@ const TUJUAN: [TujuanCadangan, string, string][] = [
   ['folder', 'Folder di perangkat (pilih lokasi)', 'Folder lokal, flashdisk, atau folder sinkron Google Drive/OneDrive/Dropbox'],
   ['gdrive', 'Google Drive (versi web)', 'Izin langsung ke akun Google (versi web)'],
   ['webdav', 'WebDAV (Nextcloud, dll.)', 'Nextcloud, ownCloud, Synology, Box, dll.'],
+  ['appsscript', 'Google Drive saya (Apps Script)', 'Tersedia bila aplikasi dibuka dari Web App Apps Script; tanpa Client ID'],
 ]
 
 function KonfirmasiBtn({ label, tanya: q, onYa, danger }: { label: ReactNode; tanya: string; onYa: () => Promise<void>; danger?: boolean }) {
@@ -58,7 +59,7 @@ export default function DataCadangan() {
 
   const kunci = sandi || c.sandiOto || ''
   const tampilFase = { mati: '', siap: 'ok', jalan: 'warn', offline: 'warn', tunda: 'warn', konflik: 'bad', gagal: 'bad' }[st.fase]
-  const lokasiLengkap = c.tujuan === 'webdav' ? !!(c.davUrl && c.davUser) : c.tujuan === 'folder' ? !!c.folder : c.tujuan === 'gdrive' ? !!c.gClientId : false
+  const lokasiLengkap = c.tujuan === 'webdav' ? !!(c.davUrl && c.davUser) : c.tujuan === 'folder' ? !!c.folder : c.tujuan === 'gdrive' ? !!c.gClientId : c.tujuan === 'appsscript' ? adaAppsScript() : false
 
   return (
     <div className="dc">
@@ -82,7 +83,7 @@ export default function DataCadangan() {
         <div className="form-grid four dc-form">
           <Field label="Tujuan cloud" span={1}>
             <select value={c.tujuan} onChange={(e) => ubah({ tujuan: e.target.value as TujuanCadangan, ...(e.target.value === 'lokal' ? { sinkron: false } : {}) })}>
-              {TUJUAN.map(([id, l]) => <option key={id} value={id}>{l}</option>)}
+              {TUJUAN.filter(([id]) => id !== 'appsscript' || adaAppsScript() || c.tujuan === id).map(([id, l]) => <option key={id} value={id}>{l}</option>)}
             </select>
           </Field>
           {c.tujuan === 'webdav' && <>
@@ -107,7 +108,7 @@ export default function DataCadangan() {
         </div>
         <div className="filters">
           <Btn kind="primary" disabled={!berubah} onClick={async () => { await simpanC(); toast('Pengaturan disimpan') }}>Simpan</Btn>
-          {(c.tujuan === 'webdav' || c.tujuan === 'folder' || (c.tujuan === 'gdrive' && gOk)) && <Btn disabled={!!sibuk} onClick={() => jalan('uji', async () => { await simpanC(); toast(await uji(c)) })}>{sibuk === 'uji' ? 'Menguji…' : 'Uji koneksi'}</Btn>}
+          {(c.tujuan === 'webdav' || c.tujuan === 'folder' || c.tujuan === 'appsscript' || (c.tujuan === 'gdrive' && gOk)) && <Btn disabled={!!sibuk} onClick={() => jalan('uji', async () => { await simpanC(); toast(await uji(c)) })}>{sibuk === 'uji' ? 'Menguji…' : 'Uji koneksi'}</Btn>}
           {c.tujuan === 'gdrive' && gOk && <><em className="pill ok">Google terhubung</em><Btn kind="ghost" onClick={() => { putusGoogle(); setGOk(false); toast('Izin Google dicabut') }}>Putuskan</Btn></>}
           {c.tujuan === 'gdrive' && !gOk && <Btn disabled={!c.gClientId || !!sibuk} onClick={() => jalan('g', async () => { await simpanC(); await hubungkanGoogle(c.gClientId!); setGOk(true); toast('Google Drive terhubung') })}>Hubungkan Google Drive</Btn>}
         </div>
