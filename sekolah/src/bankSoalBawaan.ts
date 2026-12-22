@@ -1,5 +1,5 @@
 // Bank soal bawaan: pembaca teks, daftar mapel, dan penyalinan ke bank soal sekolah.
-import { AGAMA_SOAL, agamaDari } from './agama'
+import { AGAMA_SOAL, cocokKunciAgama } from './agama'
 import { acak } from './alat'
 import { MAPEL_DRAF } from './bankRpp'
 import { BENTUK, HURUF, pengacak, type Bentuk, type IsiSoal } from './bankSoal'
@@ -9,7 +9,7 @@ import { TEKS_SOAL } from './bankSoalTeks'
 
 export interface SoalBawaan { kunciMapel: string; awal: number; akhir: number; materi: string; tp: string; bentuk: Bentuk; level: string; sukar: string; teks: string; jawab: string; salah: string[]; bahas: string }
 const POLA_MAPEL: Record<string, RegExp> = { ...Object.fromEntries(Object.entries(MAPEL_DRAF).map(([k, v]) => [k, v[1]])), geo: /geografi/i, sos: /sosiologi/i, bing: /bahasa inggris/i }
-const cocokMapel = (kunci: string, nama: string) => { const a = AGAMA_SOAL[kunci], khusus = agamaDari(nama); return a ? khusus === a || (!khusus && /agama/i.test(nama)) : !!POLA_MAPEL[kunci]?.test(nama) }
+const cocokMapel = (kunci: string, nama: string) => (AGAMA_SOAL[kunci] ? cocokKunciAgama(kunci, nama) : !!POLA_MAPEL[kunci]?.test(nama))
 export const NAMA_SUKAR: Record<string, string> = { M: 'Mudah', S: 'Sedang', K: 'Sukar' }
 
 export function bacaBank(teks: string): SoalBawaan[] {

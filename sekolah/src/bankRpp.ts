@@ -1,6 +1,8 @@
-// Bank draf RPP siap pakai. Teks draf ada di bankRppPaud.ts, bankRppPaudSd.ts, dan bankRppMenengah.ts dengan format:
+// Bank draf RPP siap pakai. Teks draf ada di bankRppPaud.ts, bankRppPaudSd.ts, bankRppMenengah.ts, dan bankRppAgama.ts dengan format:
 //   === JENJANG | tingkat,tingkat | kunci mapel atau - | semester | model | Topik
 //   #kolom isi (sebaris atau baris berikutnya)   @Topik pertemuan   A/M/L/R kegiatan awal/memahami/mengaplikasi/merefleksi
+import { AGAMA_SOAL, agamaDari, cocokKunciAgama } from './agama'
+import { DRAF_AGAMA } from './bankRppAgama'
 import { DRAF_MENENGAH } from './bankRppMenengah'
 import { DRAF_PAUD } from './bankRppPaud'
 import { DRAF_PAUD_SD } from './bankRppPaudSd'
@@ -22,7 +24,9 @@ export const MAPEL_DRAF: Record<string, [string, RegExp]> = {
   bing: ['Bahasa Inggris', /bahasa inggris/i], pp: ['Pendidikan Pancasila', /pancasila|\bppkn\b/i], pjok: ['PJOK', /jasmani|\bpjok\b/i], seni: ['Seni', /\bseni\b/i],
   inf: ['Informatika', /informatika/i], bio: ['Biologi', /biologi/i], fis: ['Fisika', /fisika/i], kim: ['Kimia', /kimia/i], eko: ['Ekonomi', /ekonomi/i], sej: ['Sejarah', /sejarah/i],
   kejuruan: ['Dasar dan konsentrasi kejuruan', /kejuruan|keahlian/i], tkj: ['Teknik Komputer dan Jaringan', /komputer|jaringan|\btkj\b/i], akuntansi: ['Akuntansi', /akuntansi/i], pkk: ['Projek Kreatif dan Kewirausahaan', /kreatif|kewirausahaan/i],
+  ...Object.fromEntries(Object.entries(AGAMA_SOAL).map(([k, n]) => [k, [`Pendidikan Agama ${n} dan Budi Pekerti`, /agama/i] as [string, RegExp]])),
 }
+const cocokMapelDraf = (kunci: string, nama: string) => (AGAMA_SOAL[kunci] ? cocokKunciAgama(kunci, nama) : MAPEL_DRAF[kunci][1].test(nama))
 
 export function bacaDraf(teks: string): DrafRpp[] {
   return teks.split(/^=== /m).slice(1).map((blok) => {
@@ -45,7 +49,7 @@ export function bacaDraf(teks: string): DrafRpp[] {
     return d
   })
 }
-export const BANK_RPP = bacaDraf(DRAF_PAUD + DRAF_PAUD_SD + DRAF_MENENGAH)
+export const BANK_RPP = bacaDraf(DRAF_PAUD + DRAF_PAUD_SD + DRAF_MENENGAH + DRAF_AGAMA)
 export const namaMapelDraf = (d: DrafRpp) => MAPEL_DRAF[d.kunci]?.[0] ?? 'Kegiatan terpadu PAUD'
 
 /** Kelas yang cocok untuk satu draf, digabung per pengampu dan kurikulum karena satu RPP hanya memiliki satu penyusun. */
@@ -55,7 +59,7 @@ export function kelasCocok(d: DrafRpp, kelas: Rombel[], mapel: Mapel[], c: { aja
     if (r.jenjang !== d.jenjang || !d.tingkat.includes(r.tingkat)) continue
     let mapelId: string | undefined, guruId = r.waliKelasId
     if (!anakUsiaDini(d.jenjang)) {
-      const p = c.ajar(r), calon = mapel.filter((m) => m.jenjang.includes(d.jenjang) && MAPEL_DRAF[d.kunci][1].test(m.nama) && c.boleh(r, m.id)).sort((a, b) => a.nama.length - b.nama.length)
+      const p = c.ajar(r), calon = mapel.filter((m) => m.jenjang.includes(d.jenjang) && cocokMapelDraf(d.kunci, m.nama) && c.boleh(r, m.id)).sort((a, b) => (AGAMA_SOAL[d.kunci] ? Number(!agamaDari(a.nama)) - Number(!agamaDari(b.nama)) : 0) || a.nama.length - b.nama.length)
       const m = p.length ? calon.find((x) => p.some((y) => y.mapelId === x.id)) : calon[0]
       if (!m) continue
       mapelId = m.id; guruId = p.find((y) => y.mapelId === m.id)?.guruId ?? guruId

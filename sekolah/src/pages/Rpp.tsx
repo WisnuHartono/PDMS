@@ -142,13 +142,13 @@ function Bank({ kelas, semua, rpp, bolehMapel, pid, onBuka }: { kelas: Rombel[];
   }
   return (
     <Card title="Bank RPP siap pakai" actions={<div className="filters">
-      <input type="search" placeholder="Cari topik atau mapel…" aria-label="Cari di bank RPP" value={q} onChange={(e) => setQ(e.target.value)} />
-      <select aria-label="Jenjang dan tingkat" value={fJ} onChange={(e) => setFJ(e.target.value)}><option value="">Semua jenjang</option>{jenjang.map((j) => <optgroup key={j} label={j === 'PAUD' ? 'PAUD (KB/TPA)' : j}><option value={`${j}|`}>Semua {j}</option>{[...new Set(BANK_RPP.filter((d) => d.jenjang === j).flatMap((d) => d.tingkat))].map((t) => <option key={t} value={`${j}|${t}`}>{j} {t}</option>)}</optgroup>)}</select>
-      <select aria-label="Mapel bank RPP" value={fM} onChange={(e) => setFM(e.target.value)}><option value="">Semua mapel</option>{[...new Set(BANK_RPP.map(namaMapelDraf))].map((x) => <option key={x}>{x}</option>)}</select>
+      <input style={{ width: 160 }} type="search" placeholder="Cari topik atau mapel…" aria-label="Cari di bank RPP" value={q} onChange={(e) => setQ(e.target.value)} />
+      <select style={{ width: 150 }} aria-label="Jenjang dan tingkat" value={fJ} onChange={(e) => setFJ(e.target.value)}><option value="">Semua jenjang</option>{jenjang.map((j) => <optgroup key={j} label={j === 'PAUD' ? 'PAUD (KB/TPA)' : j}><option value={`${j}|`}>Semua {j}</option>{[...new Set(BANK_RPP.filter((d) => d.jenjang === j).flatMap((d) => d.tingkat))].map((t) => <option key={t} value={`${j}|${t}`}>{j} {t}</option>)}</optgroup>)}</select>
+      <select style={{ width: 150 }} aria-label="Mapel bank RPP" value={fM} onChange={(e) => setFM(e.target.value)}><option value="">Semua mapel</option>{[...new Set(BANK_RPP.map(namaMapelDraf))].map((x) => <option key={x}>{x}</option>)}</select>
       <label className="chk"><input type="checkbox" checked={cocokSaja} onChange={(e) => setCocokSaja(e.target.checked)} /> Hanya yang sesuai kelas</label>
-      <Btn kind="primary" icon="plus" disabled={!bisa.length || sibuk} onClick={semuanya}>{sibuk ? 'Menambahkan…' : `Tambahkan semua yang sesuai (${bisa.length})`}</Btn>
+      <Btn kind="primary" icon="plus" disabled={!bisa.length || sibuk} onClick={semuanya}>{sibuk ? 'Menambahkan…' : `Tambahkan yang sesuai (${bisa.length})`}</Btn>
     </div>}>
-      <p className="muted small">Setiap RPP sudah memuat tujuan, langkah per pertemuan, asesmen, kriteria ketercapaian, LKPD, bahan bacaan, dan soal beserta kuncinya (kecuali PAUD). Kolom Capaian Pembelajaran sengaja dikosongkan agar disalin dari naskah resmi. Pendidikan Agama dan Bahasa Daerah belum tersedia karena materinya berbeda menurut agama dan daerah.</p>
+      <p className="muted small">Setiap RPP sudah memuat tujuan, langkah per pertemuan, asesmen, kriteria ketercapaian, LKPD, bahan bacaan, dan soal beserta kuncinya (kecuali PAUD). Kolom Capaian Pembelajaran sengaja dikosongkan agar disalin dari naskah resmi. Draf Pendidikan Agama tersedia untuk enam agama, dan sebaiknya diperiksa pendidik agama masing-masing sebelum dipakai. Bahasa Daerah belum tersedia karena materinya berbeda di tiap daerah.</p>
       {!tampil.length ? <Empty icon="rpp">Tidak ada RPP siap pakai yang cocok dengan pilihan ini.</Empty> : (
         <div className="rpp-bank">{tampil.map((x) => (
           <article key={x.d.id}>

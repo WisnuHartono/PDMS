@@ -211,7 +211,7 @@ export function PrintHost() {
   const terapkanRef = useRef(terapkan); terapkanRef.current = terapkan
   const ubahZoom = (d: number) => setZm(Math.max(0.25, Math.min(3, Math.round((zKini.current + d) * 10) / 10)))
   useEffect(() => { terapkanRef.current() }, [zm, node])
-  useEffect(() => { setAdaKw(!!body.current?.querySelector('.doc[data-ukuran]')) }, [node])
+  useEffect(() => { setAdaKw(!!body.current?.querySelector('.doc[data-ukuran]:not(.pg-doc)')) }, [node])
   useEffect(() => { _pasangPrint((n) => setNode(n)) }, [])
   useEffect(() => {
     if (!node) return

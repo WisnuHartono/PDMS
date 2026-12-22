@@ -11,3 +11,5 @@ export const mapelAgamaUmum = (nama: string) => /agama/i.test(nama) && !agamaDar
 /** Mapel khusus satu agama hanya untuk siswa seagama. Siswa yang agamanya belum diisi tetap ikut. */
 export const cocokAgama = (mapel: string, agamaSiswa?: string) => { const a = /agama/i.test(mapel) ? agamaDari(mapel) : undefined; return !a || !agamaSiswa || agamaDari(agamaSiswa) === a }
 export const agamaSoal = (q: { materi: string; tp: string }) => agamaDari([q.materi, q.tp].map((x) => /^Agama \S+:/.exec(x)?.[0] ?? '').join(' '))
+/** Kunci agama cocok dengan mapel khusus agamanya atau mapel agama yang dipakai bersama. */
+export const cocokKunciAgama = (kunci: string, mapel: string) => { const khusus = agamaDari(mapel); return khusus ? khusus === AGAMA_SOAL[kunci] : /agama/i.test(mapel) }

@@ -1,5 +1,6 @@
 import { type CSSProperties, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { KalenderPendidikan } from '../KalenderPendidikan'
+import { PanelLayanan } from '../PanelLayanan'
 import { LabelBukuModal } from '../LabelBuku'
 import {
   BIDANG_REGISTER, IKON_BIDANG, TEMA_BIDANG, bidangDefId, bidangEfektif, DOKDEF_REGISTER, DOK_REGISTER, STATUS_DOKUMEN, barisRegister, dokDefId, dokId, dokumenBidang, dokumenJatuhTempo, nomorOtomatis, ringkasBidang, totalKolom, fieldTahun,
@@ -375,6 +376,7 @@ function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDe
       {reg.id === 'kaldik' && <Tabs tabs={[['minggu', 'Kalender'], ['daftar', 'Daftar']]} value={lihat} onChange={setLihat} />}
       {bank && <Tabs tabs={[['minggu', `Template siap pakai (${templateBank(reg.id).length.toLocaleString('id-ID')})`], ['daftar', `Bank sekolah (${semua.length})`]]} value={lihat} onChange={setLihat} />}
       {siapPakai ? <TemplateSiap register={reg.id} onUbah={(d) => setEdit({ ...baru(), data: { ...d } })} /> : kalender ? <KalenderPendidikan onUbah={setEdit} onTambah={(d) => setEdit({ ...baru(), data: d })} /> : minggu ? <JadwalMingguan jadwal={semua.map((r) => r.a)} onUbah={setEdit} onTambah={(d) => setEdit({ ...baru(), data: d })} /> : <>
+      <PanelLayanan reg={reg.id} onTambah={(d) => setEdit({ ...baru(), data: { ...baru().data, ...d } })} />
       <div className="filters bar">
         <input placeholder="Cari…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cari" />
         {tg && (
@@ -505,7 +507,7 @@ function FormArsip({ judul, fields, awal, lampiran, reg, onClose, onSimpan, onHa
         {rapatkan([
           ...fields.map((f) => ({ key: f.k, span: f.span ?? (f.t === 'textarea' ? 4 : 1), node: (span: number) => (
             <Field key={f.k} label={`${f.l}${f.wajib ? ' *' : ''}`} span={span as 1 | 2 | 3 | 4}>
-              <Masukan f={f} v={a.data[f.k]} on={(v) => set(f.k, v)} otomatis={reg?.nomor?.k === f.k} />
+              <Masukan f={f} v={a.data[f.k]} data={a.data} on={(v) => set(f.k, v)} otomatis={reg?.nomor?.k === f.k} />
             </Field>
           ) })),
           ...(reg?.kolomHitung ?? []).map((k) => ({ key: k.k, span: 1, node: (span: number) => (
@@ -530,7 +532,7 @@ function FormArsip({ judul, fields, awal, lampiran, reg, onClose, onSimpan, onHa
   )
 }
 
-function Masukan({ f, v, on, otomatis }: { f: FieldDef; v: NilaiArsip; on: (v: NilaiArsip) => void; otomatis?: boolean }): ReactNode {
+function Masukan({ f, v, on, otomatis, data }: { f: FieldDef; v: NilaiArsip; on: (v: NilaiArsip) => void; otomatis?: boolean; data: Arsip['data'] }): ReactNode {
   const cak = useCakupan()
   const siswa = useCol('siswa').filter((x) => cak.siswa(x.id) || x.id === v)
   const pegawai = useCol('pegawai')
@@ -543,7 +545,7 @@ function Masukan({ f, v, on, otomatis }: { f: FieldDef; v: NilaiArsip; on: (v: N
     case 'textarea': return <textarea rows={3} value={s} onChange={(e) => on(e.target.value)} placeholder={f.ph} />
     case 'date': return <input type="date" value={s} onChange={(e) => on(e.target.value || undefined)} />
     case 'time': return <input type="time" value={s} onChange={(e) => on(e.target.value || undefined)} />
-    case 'number': return <input type="number" value={s} onChange={(e) => num(e.target.value)} />
+    case 'number': return <input type="number" step="any" value={s} onChange={(e) => num(e.target.value)} />
     case 'rupiah': return <input type="number" min={0} step={500} value={s} onChange={(e) => num(e.target.value)} placeholder="Rp" />
     case 'select': return <select value={s} onChange={(e) => on(e.target.value || undefined)}><option value="">-</option>{f.opsi?.map((o) => <option key={o}>{o}</option>)}{s && !f.opsi?.includes(s) && <option>{s}</option>}</select>
     case 'siswa': return (
@@ -561,6 +563,7 @@ function Masukan({ f, v, on, otomatis }: { f: FieldDef; v: NilaiArsip; on: (v: N
         <datalist id="ruang-list">{ruang.filter((r) => !r.dihapus).map((r) => <option key={r.id} value={r.nama} />)}</datalist>
       </>
     )
-    default: return <input value={s} onChange={(e) => on(e.target.value)} placeholder={otomatis ? 'Otomatis bila dikosongkan' : f.ph} />
+    default: if (f.saran) return <><input list={`saran-${f.k}`} value={s} onChange={(e) => on(e.target.value)} placeholder={f.ph ?? 'Pilih atau ketik'} /><datalist id={`saran-${f.k}`}>{[...new Set(f.saran(data))].map((x) => <option key={x} value={x} />)}</datalist></>
+      return <input value={s} onChange={(e) => on(e.target.value)} placeholder={otomatis ? 'Otomatis bila dikosongkan' : f.ph} />
   }
 }

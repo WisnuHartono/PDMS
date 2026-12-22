@@ -13,6 +13,7 @@ import { JENJANG, type Arsip, type NilaiArsip, type Sekolah } from './types'
 import type { PageId } from './ui'
 import { formatKodeTeks, kodeTeksBerikut } from './kodeBuku'
 import { JENIS_KALDIK } from './liburIndonesia'
+import { penjemputSah, periksaJemput, periksaObat, periksaTabungan, stokObat } from './layananSiswa'
 
 export type TipeField = 'text' | 'textarea' | 'date' | 'time' | 'number' | 'rupiah' | 'select' | 'pegawai' | 'siswa' | 'rombel' | 'mapel' | 'ruang'
 
@@ -26,11 +27,13 @@ export interface FieldDef {
   /** tampil sebagai kolom di tabel daftar */
   daftar?: boolean
   ph?: string
+  /** saran isian teks menurut data yang sudah diketik */
+  saran?: (d: Record<string, NilaiArsip>) => string[]
 }
 
 export interface KolomHitung { k: string; l: string; rupiah?: boolean }
 
-export type JenisCetak = 'disposisi' | 'kuitansi' | 'suket' | 'supervisi' | 'notulen' | 'suratResmi' | 'undangan' | 'cuti' | 'suratTugas' | 'sk' | 'suketPegawai' | 'kuitansiUmum' | 'slipGaji' | 'baHapus' | 'panggilanOrtu'
+export type JenisCetak = 'disposisi' | 'kuitansi' | 'suket' | 'supervisi' | 'notulen' | 'suratResmi' | 'undangan' | 'cuti' | 'suratTugas' | 'sk' | 'suketPegawai' | 'kuitansiUmum' | 'slipGaji' | 'baHapus' | 'panggilanOrtu' | 'suratUks' | 'izinKeluar' | 'kartuJemput' | 'slipTabungan'
 
 export interface RegisterDef {
   id: string
@@ -72,6 +75,7 @@ export const ROMAWI = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', '
 const pad3 = (x: number) => String(x).padStart(3, '0')
 const blnRomawi = (tgl: NilaiArsip) => ROMAWI[(tgl ? new Date(String(tgl)).getMonth() : new Date().getMonth())] ?? 'I'
 const thn = (tgl: NilaiArsip) => (tgl ? String(tgl).slice(0, 4) : String(new Date().getFullYear()))
+const hariIni = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 export const kodeSekolah = (s: Sekolah) => s.kodeSurat || s.npsn || 'SKL'
 
 export const SUMBER_DANA = ['BOSP Reguler', 'BOP PAUD', 'BOS Daerah', 'Komite/Orang Tua', 'Yayasan', 'Lainnya']
@@ -192,6 +196,55 @@ const anak: Bidang = {
         { k: 'tanggal', l: 'Tanggal', t: 'date', wajib: true, daftar: true }, { k: 'siswa', l: 'Peserta didik', t: 'siswa', wajib: true, daftar: true },
         { k: 'dari', l: 'Dari', t: 'select', opsi: ['Guru', 'Orang tua'], daftar: true }, { k: 'pesan', l: 'Pesan', t: 'textarea', span: 4, daftar: true },
         { k: 'tanggapan', l: 'Tanggapan', t: 'textarea', span: 4 },
+      ],
+    }),
+    reg({
+      id: 'uks', nama: 'Kunjungan UKS', ket: 'Keluhan, tindakan, dan obat; cetak surat pemberitahuan orang tua', tanggal: 'tanggal', cetak: 'suratUks',
+      periksa: (a) => periksaObat(a, getState().arsip),
+      fields: [
+        { k: 'tanggal', l: 'Tanggal', t: 'date', wajib: true, daftar: true }, { k: 'jam', l: 'Jam', t: 'time', daftar: true }, { k: 'siswa', l: 'Peserta didik', t: 'siswa', wajib: true, span: 2, daftar: true },
+        { k: 'keluhan', l: 'Keluhan', t: 'select', opsi: ['Demam', 'Pusing', 'Sakit perut', 'Mual atau muntah', 'Batuk pilek', 'Sakit gigi', 'Luka ringan', 'Terjatuh atau terkilir', 'Mimisan', 'Alergi atau gatal', 'Pingsan', 'Nyeri haid', 'Pemeriksaan rutin', 'Lainnya'], wajib: true, daftar: true },
+        { k: 'suhu', l: 'Suhu (°C)', t: 'number' }, { k: 'rinci', l: 'Keterangan keluhan', span: 2 },
+        { k: 'tindakan', l: 'Tindakan', span: 2, wajib: true, daftar: true, ph: 'Istirahat, kompres, membersihkan luka' }, { k: 'obat', l: 'Obat yang diberikan', saran: () => stokObat(getState().arsip).filter((o) => o.stok > 0).map((o) => o.nama), daftar: true }, { k: 'jumlahObat', l: 'Jumlah obat', t: 'number' },
+        { k: 'hasil', l: 'Hasil', t: 'select', opsi: ['Kembali ke kelas', 'Istirahat di UKS', 'Dijemput orang tua', 'Dirujuk ke puskesmas atau rumah sakit'], wajib: true, daftar: true }, { k: 'petugas', l: 'Petugas', t: 'pegawai' }, { k: 'catatan', l: 'Catatan untuk orang tua', span: 2 },
+      ],
+    }),
+    reg({
+      id: 'obat', nama: 'Persediaan Obat UKS', ket: 'Obat masuk, obat keluar, dan tanggal kedaluwarsa', tanggal: 'tanggal',
+      periksa: (a) => periksaObat(a, getState().arsip),
+      fields: [
+        { k: 'tanggal', l: 'Tanggal', t: 'date', wajib: true, daftar: true }, { k: 'jenis', l: 'Jenis', t: 'select', opsi: ['Masuk', 'Keluar', 'Dibuang karena kedaluwarsa'], wajib: true, daftar: true },
+        { k: 'nama', l: 'Nama obat', wajib: true, span: 2, daftar: true, saran: () => stokObat(getState().arsip).map((o) => o.nama) }, { k: 'jumlah', l: 'Jumlah', t: 'number', wajib: true, daftar: true }, { k: 'satuan', l: 'Satuan', saran: () => ['tablet', 'botol', 'sachet', 'tube', 'lembar', 'rol', 'pasang', 'kotak'], daftar: true },
+        { k: 'kedaluwarsa', l: 'Kedaluwarsa', t: 'date', daftar: true }, { k: 'ket', l: 'Sumber atau keterangan' },
+      ],
+    }),
+    reg({
+      id: 'izin-keluar', nama: 'Izin Keluar dan Penjemputan', ket: 'Siswa pulang lebih awal atau keluar pada jam sekolah; cetak surat izin', tanggal: 'tanggal', cetak: 'izinKeluar',
+      nomor: { k: 'nomor', buat: (u, d) => `${pad3(u)}/IK/${blnRomawi(d.tanggal)}/${thn(d.tanggal)}` },
+      periksa: (a) => periksaJemput(a, getState().siswa, getState().arsip),
+      fields: [
+        { k: 'nomor', l: 'No. izin', daftar: true }, { k: 'tanggal', l: 'Tanggal', t: 'date', wajib: true, daftar: true }, { k: 'siswa', l: 'Peserta didik', t: 'siswa', wajib: true, span: 2, daftar: true },
+        { k: 'jamKeluar', l: 'Jam keluar', t: 'time', wajib: true, daftar: true }, { k: 'keperluan', l: 'Keperluan', t: 'select', opsi: ['Sakit', 'Berobat', 'Keperluan keluarga', 'Tugas sekolah', 'Lainnya'], wajib: true, daftar: true }, { k: 'rinci', l: 'Keterangan', span: 2 },
+        { k: 'penjemput', l: 'Nama penjemput', span: 2, daftar: true, saran: (d) => penjemputSah(getState().siswa.find((s) => s.id === d.siswa), getState().arsip, String(d.tanggal ?? hariIni())).map((x) => x.nama), ph: 'Pilih dari daftar atau ketik nama' }, { k: 'hubungan', l: 'Hubungan' }, { k: 'petugas', l: 'Guru piket', t: 'pegawai' },
+        { k: 'kembali', l: 'Kembali ke sekolah', t: 'select', opsi: ['Tidak kembali', 'Akan kembali', 'Sudah kembali'], daftar: true }, { k: 'jamKembali', l: 'Jam kembali', t: 'time' },
+      ],
+    }),
+    reg({
+      id: 'penjemput', nama: 'Daftar Penjemput Siswa', ket: 'Selain ayah, ibu, dan wali; lampirkan fotonya lalu cetak kartu penjemput', lampiran: true, cetak: 'kartuJemput',
+      fields: [
+        { k: 'siswa', l: 'Peserta didik', t: 'siswa', wajib: true, span: 2, daftar: true }, { k: 'nama', l: 'Nama penjemput', wajib: true, span: 2, daftar: true },
+        { k: 'hubungan', l: 'Hubungan', saran: () => ['Kakek', 'Nenek', 'Paman', 'Bibi', 'Kakak', 'Pengasuh', 'Sopir', 'Tetangga'], wajib: true, daftar: true }, { k: 'telp', l: 'No. HP', daftar: true }, { k: 'noId', l: 'No. KTP/SIM' }, { k: 'berlaku', l: 'Berlaku sampai', t: 'date', daftar: true },
+        { k: 'status', l: 'Status', t: 'select', opsi: ['Berlaku', 'Dicabut'], daftar: true }, { k: 'ket', l: 'Catatan', span: 3 },
+      ],
+    }),
+    reg({
+      id: 'alumni', nama: 'Data Alumni', ket: 'Kelanjutan sekolah atau pekerjaan setelah lulus',
+      onSimpan: async (d) => { const s = getState().siswa.find((x) => x.id === d.siswa); if (s && d.tempat && d.tempat !== s.melanjutkanKe && /sekolah|kuliah/i.test(String(d.lanjut))) await put('siswa', { ...s, melanjutkanKe: String(d.tempat) }) },
+      fields: [
+        { k: 'nama', l: 'Nama', wajib: true, span: 2, daftar: true }, { k: 'jk', l: 'L/P', t: 'select', opsi: ['L', 'P'], daftar: true }, { k: 'tahun', l: 'Tahun', t: 'number', wajib: true, daftar: true },
+        { k: 'jenjang', l: 'Lulus dari jenjang', t: 'select', opsi: [...JENJANG] }, { k: 'noIjazah', l: 'No. ijazah' }, { k: 'lanjut', l: 'Setelah lulus', t: 'select', opsi: ['Melanjutkan sekolah', 'Kuliah', 'Bekerja', 'Wirausaha', 'Belum diketahui'], wajib: true, daftar: true }, { k: 'jurusan', l: 'Jurusan atau jabatan' },
+        { k: 'tempat', l: 'Nama sekolah, kampus, atau perusahaan', span: 2, daftar: true }, { k: 'telp', l: 'No. HP', daftar: true }, { k: 'email', l: 'Email' },
+        { k: 'alamat', l: 'Alamat', span: 2 }, { k: 'ket', l: 'Prestasi atau catatan', span: 2 },
       ],
     }),
     dok('pedoman-spmb', 'Juknis / Pedoman SPMB', 'Pedoman penerimaan peserta didik baru tahun berjalan'),
@@ -564,6 +617,16 @@ const keuangan: Bidang = {
         { k: 'bulan', l: 'Bulan', t: 'select', opsi: ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'], wajib: true, daftar: true },
         { k: 'tahun', l: 'Tahun', t: 'number', daftar: true }, { k: 'pegawai', l: 'Pegawai', t: 'pegawai', wajib: true, daftar: true },
         { k: 'pokok', l: 'Honor pokok', t: 'rupiah', daftar: true }, { k: 'tunjangan', l: 'Tunjangan', t: 'rupiah', daftar: true }, { k: 'potongan', l: 'Potongan', t: 'rupiah', daftar: true },
+      ],
+    }),
+    reg({
+      id: 'tabungan', nama: 'Tabungan Siswa', ket: 'Setoran, penarikan, saldo, dan buku tabungan; terpisah dari kas sekolah', tanggal: 'tanggal', total: ['setor', 'tarik'], cetak: 'slipTabungan',
+      hitung: (d) => (d.jenis === 'Penarikan' ? { tarik: n(d.jumlah) } : { setor: n(d.jumlah) }), kolomHitung: [{ k: 'setor', l: 'Setoran', rupiah: true }, { k: 'tarik', l: 'Penarikan', rupiah: true }],
+      nomor: { k: 'nomor', buat: (u, d) => `TB-${thn(d.tanggal)}-${String(u).padStart(4, '0')}` },
+      periksa: (a) => periksaTabungan(a, getState().arsip),
+      fields: [
+        { k: 'nomor', l: 'No. bukti', daftar: true }, { k: 'tanggal', l: 'Tanggal', t: 'date', wajib: true, daftar: true }, { k: 'siswa', l: 'Peserta didik', t: 'siswa', wajib: true, span: 2, daftar: true },
+        { k: 'jenis', l: 'Jenis', t: 'select', opsi: ['Setoran', 'Penarikan'], wajib: true, daftar: true }, { k: 'jumlah', l: 'Jumlah', t: 'rupiah', wajib: true }, { k: 'petugas', l: 'Petugas', t: 'pegawai' }, { k: 'ket', l: 'Keterangan' },
       ],
     }),
     dok('sk-bendahara', 'SK Bendahara Sekolah', 'Bendahara BOSP / BOP', true),

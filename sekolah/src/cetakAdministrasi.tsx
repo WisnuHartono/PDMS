@@ -2,6 +2,7 @@
 import { fieldTahun, predikatSupervisi, type FieldDef, type RegisterDef } from './administrasi'
 import { KuitansiDoc } from './kuitansi'
 import { Isian, alamatLengkap, KopSurat, TandaTangan, pejabat } from './print'
+import { saldoTabungan } from './layananSiswa'
 import { getSekolah, getState } from './store'
 import type { Arsip, NilaiArsip } from './types'
 import { fmtTanggal, fmtTanggalHari, namaPegawai, today } from './util'
@@ -24,6 +25,7 @@ export function labelNilai(f: FieldDef, v: NilaiArsip): string {
   }
 }
 
+const kelasSiswa = (id?: string) => getState().rombel.find((r) => r.tahunAjaran === getSekolah().tahunAjaranAktif && !!id && r.siswaIds.includes(id))?.nama ?? ''
 const kepsek = () => ({ ...pejabat('kepsek'), nip: pejabat('kepsek').nip ?? '' })
 
 const SATUAN = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas']
@@ -475,6 +477,37 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
           <div className="box" style={{ marginTop: 14 }}><div className="box-h">Tanda terima orang tua/wali</div><div className="box-b">Surat ini telah diterima pada tanggal ............................ oleh ............................ (tanda tangan).</div></div>
         </div>
       )
+    }
+    case 'suratUks': {
+      const sw = st.siswa.find((x) => x.id === d.siswa), rb = kelasSiswa(sw?.id)
+      return <div className="doc surat"><KopSurat jenis="surat" judul="SURAT PEMBERITAHUAN KESEHATAN SISWA" sub="Unit Kesehatan Sekolah" />
+        <p>Yth. Bapak/Ibu orang tua/wali dari <b>{sw?.nama}</b>{rb ? ` (kelas ${rb})` : ''}</p>
+        <p>Kami memberitahukan bahwa putra/putri Bapak/Ibu mendapat pelayanan di UKS dengan keterangan berikut:</p>
+        <Isian lebar={170} baris={[['Hari, tanggal', `${d.tanggal ? fmtTanggalHari(String(d.tanggal)) : ''}${d.jam ? `, pukul ${d.jam}` : ''}`], ['Keluhan', [f('keluhan'), f('rinci')].filter(Boolean).join(', ')], ...(d.suhu ? [['Suhu tubuh', `${f('suhu')} °C`] as [string, string]] : []), ['Tindakan', f('tindakan')], ['Obat yang diberikan', d.obat ? `${f('obat')}${d.jumlahObat ? ` (${f('jumlahObat')})` : ''}` : 'Tidak ada'], ['Hasil', f('hasil')], ...(d.catatan ? [['Catatan', f('catatan')] as [string, string]] : [])]} />
+        <p>Mohon kondisi putra/putri Bapak/Ibu dipantau di rumah. Bila keluhan berlanjut, segera periksakan ke tenaga kesehatan.</p>
+        <TandaTangan kanan={{ jabatan: 'Petugas UKS', nama: f('petugas') || undefined }} tanggal={String(d.tanggal ?? today())} />
+      </div>
+    }
+    case 'izinKeluar': {
+      const sw = st.siswa.find((x) => x.id === d.siswa), rb = kelasSiswa(sw?.id)
+      return <div className="doc surat ik">{['Lembar untuk petugas gerbang', 'Lembar arsip sekolah'].map((l) => <div className="ik-lembar" key={l}>
+        <KopSurat jenis="surat" judul="SURAT IZIN KELUAR" sub={`Nomor: ${f('nomor')}`} />
+        <Isian lebar={150} baris={[['Nama', <b>{sw?.nama}</b>], ['Kelas / NIS', `${rb || '-'} / ${sw?.noInduk || '-'}`], ['Hari, tanggal', `${d.tanggal ? fmtTanggalHari(String(d.tanggal)) : ''}, pukul ${f('jamKeluar')}`], ['Keperluan', [f('keperluan'), f('rinci')].filter(Boolean).join(', ')], ['Dijemput oleh', d.penjemput ? `${f('penjemput')}${d.hubungan ? ` (${f('hubungan')})` : ''}` : '-'], ['Kembali ke sekolah', `${f('kembali') || '-'}${d.jamKembali ? `, pukul ${f('jamKembali')}` : ''}`]]} />
+        <TandaTangan kiri={{ jabatan: 'Penjemput', nama: f('penjemput') || undefined, atas: '' }} kanan={{ jabatan: 'Guru Piket', nama: f('petugas') || undefined }} tanggal={String(d.tanggal ?? today())} />
+        <small className="ik-ket">{l}</small></div>)}</div>
+    }
+    case 'kartuJemput': {
+      const sw = st.siswa.find((x) => x.id === d.siswa), foto = a.lampiran?.find((l) => l.tipe.startsWith('image/'))
+      return <div className="doc" ><div className="kj"><div className="kj-kop">{s.logo && <img src={s.logo} alt="" />}<div><b>KARTU PENJEMPUT SISWA</b><span>{s.nama}</span></div></div>
+        <div className="kj-isi"><div className="kj-foto">{foto ? <img src={foto.data} alt="" /> : 'Foto penjemput'}</div>
+          <div><small>Nama penjemput</small><b>{f('nama')}</b><small>Hubungan / No. HP</small><span>{[f('hubungan'), f('telp')].filter(Boolean).join(' / ')}</span><small>Menjemput</small><b>{sw?.nama}</b><span>Kelas {kelasSiswa(sw?.id) || '-'}</span></div></div>
+        <div className="kj-kaki">{d.berlaku ? `Berlaku sampai ${fmtTanggal(String(d.berlaku))}` : 'Berlaku selama siswa terdaftar'}. Tunjukkan kartu ini saat menjemput.</div></div></div>
+    }
+    case 'slipTabungan': {
+      const sw = st.siswa.find((x) => x.id === d.siswa), tarik = d.jenis === 'Penarikan'
+      return <KuitansiDoc judul={tarik ? 'BUKTI PENARIKAN TABUNGAN' : 'BUKTI SETORAN TABUNGAN'} no={f('nomor')} jumlah={Number(d.jumlah) || 0} baris={[
+        ['Nama siswa', `${sw?.nama ?? ''}${sw ? ` (NIS ${sw.noInduk})` : ''}`], ['Keterangan', f('ket') || (tarik ? 'Penarikan tabungan' : 'Setoran tabungan')], ['Saldo sekarang', rp(saldoTabungan(st.arsip, String(d.siswa)))],
+      ]} ttd={<TandaTangan kiri={{ jabatan: tarik ? 'Penerima' : 'Penyetor', nama: undefined }} kanan={{ jabatan: 'Petugas', nama: f('petugas') || undefined }} tanggal={String(d.tanggal ?? today())} />} />
     }
     default:
       return <div className="doc"><KopSurat judul={reg.nama.toUpperCase()} /><pre>{JSON.stringify(a.data, null, 1)}</pre></div>

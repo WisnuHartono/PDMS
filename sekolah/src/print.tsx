@@ -72,14 +72,14 @@ export function KopSurat({ judul, sub, sekolah, jenis = 'adm' }: { judul?: strin
 
 type Ttd = { jabatan: string; nama?: string; nip?: string; atas?: string }
 
-export function TandaTangan({ kiri, kanan, tanggal }: { kiri?: Ttd; kanan?: Ttd; tanggal?: string }) {
+export function TandaTangan({ kiri, kanan, tanggal, waktu }: { kiri?: Ttd; kanan?: Ttd; tanggal?: string; waktu?: string }) {
   const s = getSekolah()
   const ttd = (x?: Ttd, top?: ReactNode) => {
     if (!x) return <div className="ttd" />
-    const digital = s.pakaiTtdDigital && /kepala sekolah/i.test(x.jabatan) && (s.ttdKepsek || s.stempel)
+    const digital = s.pakaiTtdDigital && /kepala sekolah|principal/i.test(x.jabatan) && (s.ttdKepsek || s.stempel)
     return (
       <div className="ttd">
-        <div>{top ?? '\u00a0'}</div>
+        <div>{top || '\u00a0'}</div>
         <div>{x.jabatan}</div>
         <div className="ttd-space">
           {digital && s.stempel && <img className="ttd-stempel" src={s.stempel} alt="" />}
@@ -93,7 +93,7 @@ export function TandaTangan({ kiri, kanan, tanggal }: { kiri?: Ttd; kanan?: Ttd;
   return (
     <div className="ttd-row">
       {ttd(kiri, kiri ? (kiri.atas ?? 'Mengetahui,') : undefined)}
-      {ttd(kanan, `${s.kotaTtdRapor || s.kabupaten || ''}, ${fmtTanggal(tanggal ?? isoDate(new Date()))}`)}
+      {ttd(kanan, `${s.kotaTtdRapor || s.kabupaten || ''}, ${waktu ?? fmtTanggal(tanggal ?? isoDate(new Date()))}`)}
     </div>
   )
 }

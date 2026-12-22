@@ -10,7 +10,11 @@ import { useTab } from '../kelas'
 import { LaporanBulanan, bolehBulanan } from '../LaporanBulanan'
 import { LabelBuku } from '../LabelBuku'
 import { Beban, Blanko, Konversi, LabelNama, Ljk, PapanSkor, QrCode, Rekap, Terbilang } from '../AlatLain'
+import { Akreditasi } from '../BerkasAkreditasi'
+import { EksporDapodik } from '../EksporDapodik'
+import { Kelulusan } from '../SklTranskrip'
 import { linkWa, teleponOrtu } from '../keuangan'
+import { Piagam } from '../Piagam'
 import { Isian, KopSurat, TandaTangan, pejabat } from '../print'
 import { boleh, bolehBidang } from '../security/sesi'
 import { useCol, useSekolah } from '../store'
@@ -190,42 +194,6 @@ function Hadir() {
   </>
 }
 
-const WARNA: [string, string][] = [['Hijau', '150'], ['Biru', '215'], ['Marun', '350'], ['Ungu', '275'], ['Emas', '40']]
-function Piagam() {
-  const { isi, pilih } = usePilihKelas(), sekolah = useSekolah(), pegawai = useCol('pegawai')
-  const [sumber, setSumber] = useState<'siswa' | 'pegawai' | 'tulis'>('siswa'), [pakai, setPakai] = useState<string[]>([]), [tulis, setTulis] = useState('')
-  const [judul, setJudul] = useState('PIAGAM PENGHARGAAN'), [nomor, setNomor] = useState(''), [sebagai, setSebagai] = useState('Juara 1'), [uraian, setUraian] = useState('Lomba Cerdas Cermat Tingkat Sekolah'), [tgl, setTgl] = useState(today()), [warna, setWarna] = useState('150')
-  const calon: [string, string][] = sumber === 'siswa' ? isi.map((s) => [s.id, s.nama]) : sumber === 'pegawai' ? pegawai.filter((p) => p.aktif).map((p) => [p.id, namaPegawai(p)]) : []
-  const nama = sumber === 'tulis' ? tulis.split('\n').map((x) => x.trim()).filter(Boolean) : calon.filter(([id]) => pakai.includes(id)).map(([, n]) => n)
-  const semua = calon.length > 0 && calon.every(([id]) => pakai.includes(id))
-  const lembar = (n: string, i: number) => (
-    <div key={i} className="doc landscape">
-      <div className="al-pg" style={{ '--h': warna } as CSSProperties}><div className="al-pg-isi">
-        {sekolah.logo && <img src={sekolah.logo} alt="" />}
-        <div className="al-pg-sek">{sekolah.nama}</div><h1>{judul}</h1>{nomor && <div>Nomor: {nomor.replace('{no}', String(i + 1).padStart(3, '0'))}</div>}
-        <span className="al-pg-ket">Diberikan kepada</span><div className="al-pg-nama">{n}</div>
-        {sebagai && <><span className="al-pg-ket">sebagai</span><div className="al-pg-seb">{sebagai}</div></>}
-        <div className="al-pg-ur">{uraian}</div>
-        <TandaTangan kanan={pejabat('kepsek')} tanggal={tgl} />
-      </div></div>
-    </div>)
-  return <>
-    <Atur aksi={<><Btn icon="print" kind="primary" onClick={() => printDoc(<>{nama.map(lembar)}</>)} disabled={!nama.length}>Pratinjau {nama.length || ''} lembar</Btn><Btn icon="print" onClick={() => printDoc(lembar('................................', 0))}>Lembar kosong</Btn></>}>
-      <Field label="Judul"><input list="al-judul" value={judul} onChange={(e) => setJudul(e.target.value)} /></Field>
-      <datalist id="al-judul"><option value="PIAGAM PENGHARGAAN" /><option value="SERTIFIKAT" /><option value="PIAGAM KEJUARAAN" /></datalist>
-      <Field label="Nomor (opsional)" hint="{no} diganti nomor urut"><input value={nomor} placeholder="{no}/PG/2026" onChange={(e) => setNomor(e.target.value)} /></Field>
-      <Field label="Sebagai"><input value={sebagai} onChange={(e) => setSebagai(e.target.value)} /></Field>
-      <Field label="Tanggal"><input type="date" value={tgl} onChange={(e) => setTgl(e.target.value || today())} /></Field>
-      <Field label="Kegiatan atau alasan" span={3}><input value={uraian} onChange={(e) => setUraian(e.target.value)} /></Field>
-      <Field label="Warna"><select value={warna} onChange={(e) => setWarna(e.target.value)}>{WARNA.map(([l, v]) => <option key={v} value={v}>{l}</option>)}</select></Field>
-    </Atur>
-    <Card title="Penerima" actions={calon.length > 0 && <button className="link" onClick={() => setPakai(semua ? [] : calon.map(([id]) => id))}>{semua ? 'Kosongkan' : 'Pilih semua'}</button>}>
-      <div className="form-grid"><Field label="Diambil dari"><select value={sumber} onChange={(e) => { setSumber(e.target.value as typeof sumber); setPakai([]) }}><option value="siswa">Siswa</option><option value="pegawai">Guru dan karyawan</option><option value="tulis">Tulis sendiri</option></select></Field>{sumber === 'siswa' && pilih}</div>
-      {sumber === 'tulis' ? <textarea rows={6} value={tulis} aria-label="Nama penerima" placeholder="Satu nama tiap baris" onChange={(e) => setTulis(e.target.value)} /> : <div className="al-chip">{calon.map(([id, n]) => <label key={id} className={pakai.includes(id) ? 'on' : ''}><input type="checkbox" checked={pakai.includes(id)} onChange={(e) => setPakai(e.target.checked ? [...pakai, id] : pakai.filter((x) => x !== id))} />{n}</label>)}</div>}
-    </Card>
-  </>
-}
-
 const PESAN: [string, string][] = [
   ['Undangan rapat orang tua', 'Yth. Bapak/Ibu {ortu}, orang tua/wali dari {nama} ({kelas}).\n\nKami mengundang Bapak/Ibu hadir dalam rapat orang tua siswa pada hari ........, tanggal ........, pukul ........, di sekolah.\n\nTerima kasih.\n{sekolah}'],
   ['Pemberitahuan libur', 'Yth. Bapak/Ibu {ortu}, orang tua/wali dari {nama} ({kelas}).\n\nKegiatan belajar diliburkan pada tanggal ........ sampai ........ dan masuk kembali pada tanggal ........\n\nTerima kasih.\n{sekolah}'],
@@ -340,7 +308,10 @@ const ALAT: { id: string; nama: string; ket: string; ikon: string; h: number; gr
   { id: 'efektif', nama: 'Hari dan Pekan Efektif', ket: 'Dihitung dari Kalender Pendidikan', ikon: 'alEfektif', h: 92, grup: 'Kalender', isi: () => <Efektif /> },
   { id: 'bulanan', nama: 'Laporan Bulanan Sekolah', ket: 'Kehadiran, keuangan, dan akademik sebulan', ikon: 'rapor', h: 152, grup: 'Tata usaha', hak: bolehBulanan, isi: () => <LaporanBulanan /> },
   { id: 'hadir', nama: 'Daftar Hadir Kegiatan', ket: 'Rapat, orang tua, siswa, atau tamu', ikon: 'alHadir', h: 178, grup: 'Tata usaha', isi: () => <Hadir /> },
-  { id: 'piagam', nama: 'Piagam dan Sertifikat', ket: 'Buat banyak lembar sekaligus', ikon: 'alPiagam', h: 40, grup: 'Tata usaha', isi: () => <Piagam /> },
+  { id: 'lulus', nama: 'SKL dan Transkrip Nilai', ket: 'Surat lulus dan nilai kelas tingkat akhir', ikon: 'rapor', h: 128, grup: 'Tata usaha', hak: () => boleh('rapor'), isi: () => <Kelulusan /> },
+  { id: 'akreditasi', nama: 'Berkas Akreditasi', ket: 'Bukti tiap butir dan kesiapan sekolah', ikon: 'alButir', h: 262, grup: 'Tata usaha', hak: () => bolehBidang('kepsek'), isi: () => <Akreditasi /> },
+  { id: 'dapodik', nama: 'Data Siswa Format Dapodik', ket: 'Excel untuk mencocokkan data dan cek kelengkapan', ikon: 'alRekap', h: 195, grup: 'Tata usaha', hak: () => boleh('siswa'), isi: () => <EksporDapodik /> },
+  { id: 'piagam', nama: 'Piagam dan Sertifikat', ket: 'Juara lomba, penghargaan, dan kelulusan', ikon: 'alPiagam', h: 40, grup: 'Tata usaha', isi: () => <Piagam /> },
   { id: 'pesan', nama: 'Pesan Orang Tua', ket: 'Pesan WhatsApp dengan nama tiap siswa', ikon: 'alPesan', h: 140, grup: 'Tata usaha', hak: () => boleh('siswa'), isi: () => <Pesan /> },
   { id: 'usia', nama: 'Hitung Usia Siswa', ket: 'Usia per tanggal tertentu, misalnya 1 Juli', ikon: 'alUsia', h: 325, grup: 'Tata usaha', hak: () => boleh('siswa'), isi: () => <Usia /> },
   { id: 'rekap', nama: 'Rekap Siswa', ket: 'Jumlah per kelas, jenis kelamin, agama, usia', ikon: 'alRekap', h: 165, grup: 'Tata usaha', hak: () => boleh('siswa'), isi: () => <Rekap /> },
