@@ -166,9 +166,9 @@ export async function terapkanTandaAir(logo: string | undefined, on: boolean, uk
   if (giliran !== urutan) return // pengaturan sudah berubah lagi selama gambar disiapkan
   if (!g) { st.textContent = ''; return }
   const { url, rasio } = g
-  const ubin = (w: number, h: number) => {
+  const ubin = (w: number, h: number, ukur = ukuran) => {
     // kotak logo = persen dari sisi pendek kertas, rasio gambar dipertahankan, di tengah halaman
-    const maks = Math.min(w, h) * (ukuran / 100)
+    const maks = Math.min(w, h) * (ukur / 100)
     const lw = rasio >= 1 ? maks : maks * rasio, lh = rasio >= 1 ? maks / rasio : maks
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"><image href="${url}" x="${(w - lw) / 2}" y="${(h - lh) / 2}" width="${lw}" height="${lh}" preserveAspectRatio="xMidYMid meet"/></svg>`
     return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
@@ -176,6 +176,8 @@ export async function terapkanTandaAir(logo: string | undefined, on: boolean, uk
   const { w, h } = kertas
   const cetakP = { w: w - 2 * MARGIN.potret.x, h: h - MARGIN.potret.y - MARGIN.potret.b }
   const cetakL = { w: h - 2 * MARGIN.lanskap.x, h: w - MARGIN.lanskap.y - MARGIN.lanskap.b }
+  // Lembar kwitansi pendek (UKURAN_KW): persen yang sama dari sisi 10 cm terlalu kecil, jadi diperbesar sebatas lembar.
+  const kw = (w: number, h: number) => `background:${ubin(w, h, Math.min(88, ukuran * 1.4))} 0 0/${w}mm ${h}mm no-repeat`
   const bg = (d: { w: number; h: number }, o: string) => `background:${ubin(d.w, d.h)} ${o}/${d.w}mm ${d.h}mm repeat-y`
   // Layar/pratinjau: satu halaman penuh per ubin. Cetak: isi halaman (tanpa margin), sehingga logo tepat di tengah tiap halaman fisik.
   // multiply: tinta tanda air menyatu dengan kertas, sehingga teks hitam di depannya tetap hitam pekat pada opasitas berapa pun.
@@ -184,5 +186,6 @@ export async function terapkanTandaAir(logo: string | undefined, on: boolean, uk
 .doc::before,.pp-sheet::before{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;opacity:var(--ta-opasitas);mix-blend-mode:multiply;${bg({ w, h }, '50% 0')};-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .doc.landscape::before,.pp-sheet.landscape::before{${bg({ w: h, h: w }, '50% 0')}}
 .doc.label-sheet::before{display:none}
-@media print{.doc::before{${bg(cetakP, '0 0')}}.doc.landscape::before{${bg(cetakL, '0 0')}}}`
+.doc.kw-asli::before{${kw(198, 87.5)}}.pp-sheet:has(.kw-asli)::before{${kw(210, 100)}}
+@media print{.doc::before{${bg(cetakP, '0 0')}}.doc.landscape::before{${bg(cetakL, '0 0')}}.doc.kw-asli::before{${kw(198, 87.5)}}}`
 }

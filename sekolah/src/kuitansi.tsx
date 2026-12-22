@@ -24,16 +24,16 @@ export function KuitansiDoc({ judul, no, baris: [dari, ...lain], jumlah, ttd }: 
   const huruf = <i>{terbilang(jumlah).replace(/^./, (c) => c.toUpperCase())} rupiah</i>
   const semua: [string, ReactNode][] = [dari, ['Uang sejumlah', huruf], ...lain]
   const tabel = <table className={u.tepi ? 'kw-baris' : 'ident'}><tbody>{semua.map(([l, v]) => <tr key={l}><td style={u.tepi ? undefined : { width: 170 }}>{l}</td><td className={v === huruf ? 'kw-huruf' : undefined}><span className="kl">:&nbsp;</span>{v}</td></tr>)}</tbody></table>
-  const logo = k.logoKiri || s.logo
+  const logo = k.logoKiri || s.logo, nama = k.namaTampil || s.nama
   return (
     <div className={`doc kuitansi${u.tepi ? ' kw-asli' : ''}`} data-ukuran={`${u.w}x${u.h}`} data-tepi={u.tepi}>
       {u.tepi ? (
         <div className="kw-lembar">
           <table className="kw-kepala"><tbody><tr>
             {logo && <td className="kw-logo"><img src={logo} alt="" /></td>}
-            <td><b>{k.namaTampil || s.nama}</b><div>{k.alamatTampil || alamatLengkap(s)}</div><div>{k.kontakTampil || kontakLengkap(s)}</div></td>
-            <td className="kw-judul"><h1 className="doc-title">{judul}</h1><div>No. {no}</div></td>
+            <td><b style={{ fontSize: `${Math.min(1.75, 64 / nama.length)}em` }}>{nama}</b><div>{k.alamatTampil || alamatLengkap(s)}</div><div>{k.kontakTampil || kontakLengkap(s)}</div></td>
           </tr></tbody></table>
+          <div className="kw-judul"><h1 className="doc-title">{judul}</h1><span>No. {no}</span></div>
           {tabel}
           <div className="kw-kaki"><div className="kw-jml">{rp(jumlah)}</div>{ttd}</div>
         </div>

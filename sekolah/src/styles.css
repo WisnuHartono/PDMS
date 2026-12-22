@@ -1891,10 +1891,10 @@ ul.lampiran { display: grid; gap: 6px; } ul.lampiran:empty { display: none; } ul
 .kw-lembar { display: flex; flex-direction: column; height: 87.5mm; overflow: hidden; font-size: 100%; line-height: 1.3; }
 .doc.kw-asli { font-size: 10.5pt; }
 .kw-lembar table { width: 100%; border-collapse: collapse; } .kw-lembar td { padding: 0; vertical-align: middle; }
-.kw-kepala { border-bottom: .6mm double #000; } .kw-kepala td { padding-bottom: 1.5mm; font-size: .78em; } .kw-kepala b { font-size: 1.5em; text-transform: uppercase; }
-.kw-lembar .kw-logo { width: 15mm; } .kw-logo img { display: block; width: 13mm; height: 13mm; object-fit: contain; }
-.kw-lembar .kw-judul { width: 72mm; white-space: nowrap; padding-left: 4mm; text-align: right; font-size: .95em; } .kw-judul .doc-title { margin: 0; text-align: right; text-decoration: none; font-size: 1.3em; letter-spacing: .04em; }
-.kw-lembar .kw-baris { margin-top: 1.5mm; } .kw-baris td { padding: 1mm 0; } .kw-baris td:first-child { width: 36mm; } .kw-baris td + td { border-bottom: .25mm dotted #000; } .kw-baris .kw-huruf { background: #ececec; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.kw-kepala { border-bottom: .6mm double #000; } .kw-kepala td { padding-bottom: 1.5mm; line-height: 1.25; } .kw-kepala td div { font-size: .88em; } .kw-kepala b { display: block; line-height: 1.15; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; }
+.kw-lembar .kw-logo { width: 1px; padding-right: 4mm; } .kw-logo img { display: block; width: auto; height: 19mm; max-width: 34mm; object-fit: contain; }
+.kw-judul { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; margin-top: 1.8mm; white-space: nowrap; } .kw-judul .doc-title { grid-column: 2; margin: 0; font-size: 1.3em; line-height: 1.2; letter-spacing: .08em; } .kw-judul span { justify-self: end; font-size: .92em; }
+.kw-lembar .kw-baris { margin-top: .8mm; } .kw-baris td { padding: .8mm 0; } .kw-baris td:first-child { width: 36mm; } .kw-baris td + td { border-bottom: .25mm dotted #000; } .kw-baris .kw-huruf { background: #ececec; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .kw-kaki { display: flex; align-items: flex-end; gap: 6mm; margin-top: auto; } .kw-kaki .kw-jml { flex: none; margin: 0 0 2mm; padding: 1.5mm 5mm; font-size: 1.35em; white-space: nowrap; }
 .kw-kaki .ttd-row { flex: 1; margin: 1mm 0 0; gap: 4mm; font-size: .92em; } .kw-kaki .ttd { flex: 1; min-width: 0; line-height: 1.25; } .kw-kaki .ttd > div { margin: 0; padding: 0; } .kw-kaki .ttd-space { height: 11mm; } .kw-kaki .ttd-img { max-height: 13mm; max-width: 34mm; } .kw-kaki .ttd-stempel { width: 15mm; height: 15mm; }
 .pp-aksi .pp-ukuran, .pp-ukuran { width: auto; min-width: 190px; height: 34px; padding: 0 30px 0 12px; color: #14213d; background-color: #fff; }
