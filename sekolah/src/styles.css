@@ -2210,3 +2210,15 @@ button.pj-kartu { cursor: pointer; transition: transform .15s, box-shadow .15s; 
 .tpl-saring select { max-width: 230px; }
 .modal.besar .modal-b:has(> .tpl-saring) { padding: 14px 18px; overflow-y: auto; }
 @media (max-width: 800px) { .tpl { grid-template-columns: 1fr; } .tpl-saring select, .tpl-saring input { max-width: none; flex: 1 1 130px; min-width: 0; } }
+
+/* Leger, remedial, dan riwayat nilai */
+.lg .lg-nama { min-width: 150px; text-align: left; } .lg .lg-kaki td { font-weight: 600; background: #f3f6f4; } .lg .lg-kurang { color: #b42318; text-decoration: underline; font-weight: 600; }
+.tbl.lg .lg-nama { position: sticky; left: 0; background: #fff; z-index: 1; } .tbl.lg th.lg-nama { z-index: 2; background: var(--thead, #eef3f0); }
+.tbl.lg :is(th, td) { padding-left: 6px; padding-right: 6px; } .tbl.lg th.lg-mapel { min-width: 66px; max-width: 110px; font-size: 11.5px; white-space: normal; text-align: center; vertical-align: bottom; line-height: 1.25; } .lg-mapel small { display: block; font-weight: 400; opacity: .75; margin-top: 2px; white-space: nowrap; }
+.tbl.lg :is(td, th).c { text-align: center; }
+.doc table.lg { font-size: 8.5pt; } .doc table.lg :is(th, td) { padding: 2px 3px; vertical-align: middle; } .doc table.lg th { text-align: center; } .doc table.lg .lg-nama { min-width: 0; width: 24%; } .doc table.lg th.lg-mapel { height: 34mm; vertical-align: bottom; } .doc .lg-mapel span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); max-height: 30mm; line-height: 1.1; font-weight: 600; text-align: left; } .doc .lg-mapel small { font-size: 6.5pt; white-space: normal; line-height: 1; }
+.rm input { width: 100%; min-width: 120px; } .rm td { vertical-align: middle; }
+.rw { display: grid; gap: 8px; margin-top: 10px; } .rw details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; } .rw summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; } .rw summary::before { content: '▸'; color: var(--accent); } .rw details[open] > summary::before { content: '▾'; } .rw details .table-wrap { margin-top: 8px; } .rw td { overflow-wrap: anywhere; }
+@media (max-width: 760px) { :is(.rw, .rm) td[data-l] { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px; align-items: center; } :is(.rw, .rm) td[data-l]::before { content: attr(data-l); color: var(--muted); font-size: 12px; font-weight: 400; } :is(.rw, .rm) td .pill { justify-self: start; } .rm.tumpuk td.c { grid-template-columns: 104px max-content max-content; } }
+/* Kelas kecil: leger dirapatkan agar tanda tangan tetap di lembar yang sama. */
+.doc.lg-rapat table.lg { font-size: 8pt; margin: 4px 0; } .doc.lg-rapat table.lg :is(th, td) { padding: .5px 3px; line-height: 1.2; } .doc.lg-rapat table.lg th.lg-mapel { height: 27mm; } .doc.lg-rapat .lg-mapel span { max-height: 23mm; font-size: 7pt; } .doc.lg-rapat > p { margin: 2px 0 0; font-size: 8pt; } .doc.lg-rapat > .ttd-row, .doc.lg-rapat > p + div { margin-top: 2mm; font-size: 9pt; }

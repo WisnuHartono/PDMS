@@ -9,12 +9,15 @@ import { PilihTemplate } from '../PilihTemplate'
 import { isiTemplate } from '../templateRapor'
 import { LABEL_BANK, buatNarasi, bintang, elemenDari, kelompokUsia, type Capaian } from '../narasiPaud'
 import { NilaiExcel } from '../PanelNilaiExcel'
+import { PanelLeger, PanelRemedial, PanelRiwayat, terapkanRemedial } from '../PanelLeger'
+import { bandingNilai, buatRiwayat } from '../legerNilai'
 import { gabungDraf } from '../gabung'
+import { getSesi } from '../security/sesi'
 import { put, useCol, useSekolah } from '../store'
 import type { LembarNilai } from '../types'
 import { useCakupan } from '../security/cakupan'
-import { Btn, Card, Empty, PageHead, toast } from '../ui'
-import { fotoKecil, parseIso } from '../util'
+import { Btn, Card, Empty, PageHead, Tabs, toast } from '../ui'
+import { fotoKecil, parseIso, uid } from '../util'
 
 export default function Penilaian() {
   const sekolah = useSekolah()
@@ -45,6 +48,7 @@ export default function Penilaian() {
   const [varian, setVarian] = useState<Record<string, number>>({})
   const [sibukAi, setSibukAi] = useState<Record<string, boolean>>({})
   const [excel, setExcel] = useState(false)
+  const [tab, setTab] = useState<'isi' | 'leger' | 'remedial' | 'riwayat'>('isi')
   const [progAi, setProgAi] = useState('')
   useEffect(() => {
     // Lembar yang sama diperbarui perangkat lain: isian yang sedang diketik tetap dipertahankan.
@@ -153,9 +157,12 @@ export default function Penilaian() {
     setDirty(true)
   }
   const simpan = async () => {
-    await put('nilai', { id, tahunAjaran: r.tahunAjaran, semester: sem, rombelId: r.id, mapelId: m.id, tujuan, data })
+    const l: LembarNilai = { id, tahunAjaran: r.tahunAjaran, semester: sem, rombelId: r.id, mapelId: m.id, tujuan, data }, ubah = bandingNilai(ada, l)
+    await put('nilai', l)
     setDirty(false)
-    toast(`Nilai ${m.nama} ${r.nama} disimpan`)
+    if (ubah.length) await put('arsip', buatRiwayat(uid(), l, ubah, getSesi()?.akun))
+    const baru = await terapkanRemedial(l, r, m)
+    toast(`Nilai ${m.nama} ${r.nama} disimpan${baru ? `. ${baru} siswa masuk daftar remedial` : ''}`)
   }
 
   const cols = kur.komponen.flatMap((k) => (k.perTujuan ? tujuan.map((t, i) => ({ ...k, key: `tp${i}`, label: `${k.perTujuan ? 'TP' : ''}${i + 1}`, title: t })) : [{ ...k, title: k.label }]))
@@ -163,19 +170,25 @@ export default function Penilaian() {
   return (
     <div>
       <PageHead title="Penilaian" sub={`${kur.nama}${kur.naratif ? '' : ` · KKM/KKTP ${kkm}`} · TA ${r.tahunAjaran} Semester ${sem}`}>
-        {aiOn && kunciTeks && <Btn icon="ai" onClick={narasiAiSemua} disabled={!!progAi} title="Susun narasi dengan AI untuk baris yang masih kosong, berdasarkan nilai/capaian">{progAi ? `Narasi AI ${progAi}` : 'Narasi AI (yang kosong)'}</Btn>}
+        {tab === 'isi' && <>{aiOn && kunciTeks && <Btn icon="ai" onClick={narasiAiSemua} disabled={!!progAi} title="Susun narasi dengan AI untuk baris yang masih kosong, berdasarkan nilai/capaian">{progAi ? `Narasi AI ${progAi}` : 'Narasi AI (yang kosong)'}</Btn>}
         {kur.naratif && <Btn icon="edit" onClick={narasiSemua} title="Isi narasi untuk anak yang capaiannya sudah dipilih tetapi narasinya masih kosong">Buat narasi yang kosong</Btn>}
         <Btn icon="upload" onClick={() => setExcel(true)} disabled={!anggota.length}>Excel</Btn>
-        <Btn kind="primary" onClick={simpan} disabled={!dirty}>{ada && !dirty ? 'Tersimpan' : 'Simpan nilai'}</Btn>
+        <Btn kind="primary" onClick={simpan} disabled={!dirty}>{ada && !dirty ? 'Tersimpan' : 'Simpan nilai'}</Btn></>}
       </PageHead>
       {excel && <NilaiExcel cols={cols} siswa={anggota} data={data} info={{ id, mapel: m.nama, kelas: r.nama, semester: sem, tahunAjaran: r.tahunAjaran }} catatan={pakaiTujuan && !tujuan.length && !kur.naratif ? `Tambahkan ${kur.istilahTujuan.split(' (')[0].toLowerCase()} lebih dahulu agar kolom nilai per tujuan ikut di template.` : ''} onClose={() => setExcel(false)} onTerap={(b) => { for (const x of b) for (const [k, v] of Object.entries(x.ubah)) setCell(x.sid!, k, v) }} />}
+      <Tabs tabs={[['isi', 'Isi nilai'], ['leger', 'Leger kelas'], ['remedial', 'Remedial'], ['riwayat', 'Riwayat perubahan']]} value={tab} onChange={setTab} />
       <div className="filters bar">
         <select value={r.id} onChange={(e) => { setRid(e.target.value); setMid('') }} aria-label="Rombel">{rombelAktif.map((x) => <option key={x.id} value={x.id}>{x.nama} ({x.jenjang})</option>)}</select>
-        <select value={m.id} onChange={(e) => setMid(e.target.value)} aria-label="Mata pelajaran">{mapelR.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</select>
+        {tab === 'isi' && <select value={m.id} onChange={(e) => setMid(e.target.value)} aria-label="Mata pelajaran">{mapelR.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</select>}
         <select value={sem} onChange={(e) => setSem(Number(e.target.value) as 1 | 2)} aria-label="Semester"><option value={1}>Semester 1 (Ganjil)</option><option value={2}>Semester 2 (Genap)</option></select>
       </div>
 
-      {pakaiTujuan && (
+      {tab !== 'isi' && dirty && <p className="notice">Nilai {m.nama} yang baru diketik belum disimpan, jadi belum masuk ke tab ini.</p>}
+      {tab === 'leger' && <PanelLeger r={r} sem={sem} mapel={mapelR} anggota={anggota} sebagian={cak.terbatas && !cak.wali(r)} />}
+      {tab === 'remedial' && <PanelRemedial r={r} sem={sem} mapel={mapelR} anggota={anggota} />}
+      {tab === 'riwayat' && <PanelRiwayat r={r} sem={sem} mapel={mapelR} anggota={anggota} />}
+
+      {tab === 'isi' && <>{pakaiTujuan && (
         <Card title={kur.istilahTujuan} className="mb">
           <ol className="tp-list">
             {tujuan.map((t, i) => (
@@ -283,7 +296,7 @@ export default function Penilaian() {
           </div>
         )}
       </Card>
-      {pilih && jendela(pilih)}
+      {pilih && jendela(pilih)}</>}
     </div>
   )
 }
