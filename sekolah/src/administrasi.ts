@@ -248,6 +248,14 @@ const guru: Bidang = {
       ],
     }),
     reg({
+      id: 'pengganti', nama: 'Guru Pengganti', ket: 'Penugasan guru pengganti; diisi dari Absensi Guru & Pegawai, tab Guru Pengganti', tanggal: 'tanggal',
+      fields: [
+        { k: 'tanggal', l: 'Tanggal', t: 'date', wajib: true, daftar: true }, { k: 'jam', l: 'Jam', daftar: true }, { k: 'rombel', l: 'Rombel', t: 'rombel', daftar: true }, { k: 'mapel', l: 'Mapel', t: 'mapel', daftar: true },
+        { k: 'guru', l: 'Guru tidak hadir', t: 'pegawai', span: 2, daftar: true }, { k: 'pengganti', l: 'Guru pengganti', t: 'pegawai', span: 2, wajib: true, daftar: true },
+        { k: 'alasan', l: 'Alasan', daftar: true }, { k: 'tugas', l: 'Tugas untuk siswa', span: 3, daftar: true },
+      ],
+    }),
+    reg({
       id: 'jurnal', nama: 'Jurnal Mengajar', ket: 'Catatan harian pelaksanaan pembelajaran', tanggal: 'tanggal',
       fields: [
         { k: 'tanggal', l: 'Tanggal', t: 'date', wajib: true, daftar: true }, { k: 'guru', l: 'Guru', t: 'pegawai', daftar: true },

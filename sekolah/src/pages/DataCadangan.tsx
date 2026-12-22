@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { adaAppsScript, adaDesktop, awalanBerkas, daftar, folderSiap, izinkanFolder, googleTerhubung, hubungkanGoogle, jatuhTempo, KOSONG, putusGoogle, siapkanFolderBersama, unduh, unggah, uji, type BerkasCloud } from '../cloud'
-import { MIME_XLSX, buatXlsx, buatZip, csvDari, susunLembar } from '../ekspor'
+import { MIME_XLSX, NAMA_KOLEKSI, buatXlsx, buatZip, csvDari, susunLembar } from '../ekspor'
 import { ambilDariCloud, gabungCloud, lupakanCloud, sinkronSekarang, timpaCloud, useStatusSinkron } from '../sinkron'
 import { LampuKoneksi } from '../koneksi'
 import { IsianLokasi, TUJUAN, lokasiLengkap } from '../lokasiCloud'
 import { seedDemo } from '../seed'
-import { DEFAULT_SEKOLAH, cadanganTerenkripsi, exportTerenkripsi, getState, importJson, put, resetAll, useSekolah } from '../store'
+import { DEFAULT_SEKOLAH, cadanganTerenkripsi, exportTerenkripsi, getSekolah, getState, importJson, put, resetAll, ujiCadangan, useSekolah, type HasilUji } from '../store'
 import type { CloudSetting, TujuanCadangan } from '../types'
 import { Btn, Card, Field, toast, tanya } from '../ui'
 import { download, fmtTanggal, readFileAsText, today } from '../util'
@@ -33,7 +33,8 @@ export default function DataCadangan() {
   const [pilihan, setPilihan] = useState<BerkasCloud[] | null>(null)
   const [lembarDipilih, setLembarDipilih] = useState('')
   const [pemisah, setPemisah] = useState<';' | ','>(';')
-  const fileRef = useRef<HTMLInputElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null), ujiRef = useRef<HTMLInputElement>(null)
+  const [hasilUji, setHasilUji] = useState<{ sumber: string; h?: HasilUji; galat?: string } | null>(null)
   useEffect(() => { setC({ ...KOSONG, ...sekolah.cloud }) }, [sekolah.cloud])
   const ubah = (p: Partial<CloudSetting>) => setC((o) => ({ ...o, ...p }))
   const berubah = JSON.stringify(c) !== JSON.stringify(tersimpan)
@@ -158,13 +159,20 @@ export default function DataCadangan() {
             {adaCloud && <Btn icon="upload" disabled={!!sibuk} onClick={() => jalan('daftar', async () => setPilihan(await daftar(c)))}>{sibuk === 'daftar' ? 'Membaca…' : 'Pulihkan dari cloud'}</Btn>}
             <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) await pulihkan(await readFileAsText(f)) }} />
           </div>
+          <div className="filters">
+            <Btn icon="cek" disabled={!!sibuk || (kunci.length < 12)} title={kunci.length < 12 ? 'Isi kata sandi cadangan terlebih dahulu' : undefined} onClick={() => jalan('ujicad', ujiSekarang)}>{sibuk === 'ujicad' ? 'Menguji…' : 'Uji cadangan'}</Btn>
+            <Btn icon="upload" onClick={() => ujiRef.current?.click()}>Uji dari berkas</Btn>
+            <input ref={ujiRef} type="file" accept=".json,application/json" hidden aria-label="Berkas cadangan yang diuji" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) await jalanUji(`Berkas ${f.name}`, () => readFileAsText(f)) }} />
+            <span className="small muted">{tersimpan.diuji ? `Terakhir berhasil diuji ${fmtTanggal(tersimpan.diuji.slice(0, 10))}` : 'Belum pernah diuji'}. Data tidak berubah saat pengujian.</span>
+          </div>
+          {hasilUji && <HasilUjiKotak {...hasilUji} onTutup={() => setHasilUji(null)} />}
           {pilihan && (
             <div className="table-wrap dc-gap">
               {pilihan.length === 0 ? <p className="muted small">Belum ada cadangan di cloud.</p> : (
                 <table className="tbl"><thead><tr><th>Berkas</th><th>Waktu</th><th>Ukuran</th><th /></tr></thead><tbody>
                   {pilihan.map((b) => (
                     <tr key={b.id}><td>{b.nama}</td><td className="nowrap">{b.waktu ? fmtTanggal(b.waktu.slice(0, 10)) : '-'}</td><td>{ukuran(b.ukuran)}</td>
-                      <td className="row-actions"><Btn kind="ghost" disabled={!!sibuk} onClick={() => jalan('unduh', async () => { await pulihkan(await unduh(c, b)); setPilihan(null) })}>Pulihkan</Btn></td></tr>
+                      <td className="row-actions"><Btn kind="ghost" disabled={!!sibuk} onClick={() => jalan('ujicad', () => jalanUji(`Berkas ${b.nama}`, () => unduh(c, b)))}>Uji</Btn><Btn kind="ghost" disabled={!!sibuk} onClick={() => jalan('unduh', async () => { await pulihkan(await unduh(c, b)); setPilihan(null) })}>Pulihkan</Btn></td></tr>
                   ))}
                 </tbody></table>
               )}
@@ -191,9 +199,35 @@ export default function DataCadangan() {
     </div>
   )
 
+  async function jalanUji(sumber: string, ambil: () => Promise<string>) {
+    try {
+      const teks = await ambil()
+      if (cadanganTerenkripsi(teks) && !kunci) throw new Error('Isi kata sandi cadangan terlebih dahulu.')
+      const h = await ujiCadangan(teks, kunci)
+      setHasilUji({ sumber, h })
+      if (h.utuh) { const s = getSekolah(); await put('sekolah', { ...s, cloud: { ...KOSONG, ...s.cloud, diuji: new Date().toISOString() } }) }
+    } catch (e) { setHasilUji({ sumber, galat: (e as Error).message }) }
+  }
+  /** Cadangan terbaru di cloud bila ada; selain itu buat cadangan dari data sekarang dan buka kembali. */
+  async function ujiSekarang() {
+    const b = adaCloud ? (await daftar(c)).filter((x) => x.nama.includes('-cadangan-')).sort((x, y) => (y.waktu ?? y.nama).localeCompare(x.waktu ?? x.nama))[0] : undefined
+    if (b) await jalanUji(`Cadangan terbaru di cloud, ${b.nama}`, () => unduh(c, b))
+    else await jalanUji('Cadangan baru dari data saat ini', () => exportTerenkripsi(kunci))
+  }
+
   async function pulihkan(teks: string) {
     if (cadanganTerenkripsi(teks) && !kunci) return toast('Isi kata sandi cadangan terlebih dahulu.')
     if (!await tanya(tersimpan.sinkron ? 'Pulihkan akan MENGGANTI seluruh data saat ini, juga di semua perangkat yang memakai data bersama. Lanjutkan?' : 'Pulihkan akan MENGGANTI seluruh data saat ini. Lanjutkan?')) return
     try { await importJson(teks, kunci); toast('Data berhasil dipulihkan') } catch (err) { toast(`Gagal: ${(err as Error).message}`) }
   }
+}
+
+function HasilUjiKotak({ sumber, h, galat, onTutup }: { sumber: string; h?: HasilUji; galat?: string; onTutup: () => void }) {
+  const isi = h?.baris.filter((b) => b.berkas || b.kini) ?? [], beda = isi.filter((b) => b.berkas !== b.kini).length
+  return (
+    <div className={`notice ${h?.utuh ? 'ok' : 'warn'} uc`} role="status">
+      <div className="uc-atas"><span><b>{h?.utuh ? 'Cadangan bisa dipulihkan' : 'Cadangan tidak bisa dipulihkan'}</b><br />{sumber}{h?.dibuat ? `, dibuat ${new Date(h.dibuat).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}. {galat ?? (h!.utuh ? `${h!.total.toLocaleString('id-ID')} catatan terbaca.` : 'Isinya kosong atau ada catatan yang rusak.')}{h?.utuh && beda > 0 ? ` ${beda} jenis data jumlahnya berbeda dari data saat ini, jadi buat cadangan baru bila perlu.` : ''}</span><Btn onClick={onTutup}>Tutup</Btn></div>
+      {h && isi.length > 0 && <ul className="uc-isi">{isi.map((b) => <li key={b.col} className={b.berkas === b.kini && !b.rusak ? '' : 'beda'}><span>{NAMA_KOLEKSI[b.col]}</span><b>{b.berkas.toLocaleString('id-ID')}</b><small>{b.rusak ? `${b.rusak} rusak` : `kini ${b.kini.toLocaleString('id-ID')}`}</small></li>)}</ul>}
+    </div>
+  )
 }

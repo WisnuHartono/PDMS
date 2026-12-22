@@ -1,13 +1,16 @@
+import { fmtTanggal, today } from '../util'
 import { buatCatatanWali } from '../catatanWali'
 import { useState } from 'react'
 import { getKurikulum } from '../curricula'
 import { aiSiap, isiNama, variasiHint, panggilAi, promptCatatan, systemPrompt } from '../ai'
 import { asesmenSiswa } from '../asesmen'
 import { RaporDoc, catatanId, dataRapor } from '../rapor'
+import { REG_RAPOR, bolehSahkan, idRapor, sidikRapor } from '../aturanPersetujuan'
+import { useSesi } from '../security/sesi'
 import { useCakupan } from '../security/cakupan'
 import { getState, put, useCol, useSekolah } from '../store'
 import type { CatatanRapor, Rombel, Siswa } from '../types'
-import { Btn, Card, Empty, Field, Modal, PageHead, printDoc, toast } from '../ui'
+import { Btn, Card, Empty, Field, Modal, PageHead, printDoc, toast, useNav } from '../ui'
 
 export default function Rapor() {
   const sekolah = useSekolah()
@@ -36,6 +39,7 @@ export default function Rapor() {
         <select value={r.id} onChange={(e) => setRid(e.target.value)} aria-label="Rombel">{rombelAktif.map((x) => <option key={x.id} value={x.id}>{x.nama} ({x.jenjang})</option>)}</select>
         <select value={sem} onChange={(e) => setSem(Number(e.target.value) as 1 | 2)} aria-label="Semester"><option value={1}>Semester 1 (Ganjil)</option><option value={2}>Semester 2 (Genap)</option></select>
       </div>
+      <SetujuRapor r={r} sem={sem} />
       <Card title={`Peserta didik ${r.nama}`}>
         {!anggota.length ? <Empty>Rombel belum memiliki anggota.</Empty> : (
           <div className="table-wrap">
@@ -71,6 +75,24 @@ export default function Rapor() {
         )}
       </Card>
       {edit && <CatatanForm siswa={edit} rombel={r} semester={sem} onClose={() => setEdit(null)} />}
+    </div>
+  )
+}
+
+/** Status persetujuan rapor satu kelas; wali kelas mengajukan, kepala sekolah mengesahkan. */
+function SetujuRapor({ r, sem }: { r: Rombel; sem: 1 | 2 }) {
+  const arsip = useCol('arsip'), nilai = useCol('nilai'), rapor = useCol('rapor'), sesi = useSesi(), sekolah = useSekolah(), nav = useNav()
+  const id = idRapor(r, sem), a = arsip.find((x) => x.id === id), s = a?.setuju, sah = bolehSahkan('Rapor', sesi, sekolah)
+  const berubah = s?.status === 'disetujui' && s.sidik !== sidikRapor(r, sem, nilai, rapor)
+  const ajukan = async () => {
+    await put('arsip', { id, register: REG_RAPOR, data: { rombel: r.id, tahunAjaran: r.tahunAjaran, semester: sem }, dibuat: a?.dibuat ?? new Date().toISOString(), diubah: new Date().toISOString(), setuju: { status: 'diajukan', pengaju: sesi?.akun.username, namaPengaju: sesi?.akun.nama, diajukan: today() } })
+    toast('Rapor diajukan untuk disetujui')
+  }
+  return (
+    <div className={`notice pj-rapor ${s?.status === 'disetujui' && !berubah ? 'ok' : s ? 'warn' : ''}`}>
+      <span><b>Persetujuan rapor: </b>{!s ? 'belum diajukan.' : berubah ? 'nilai atau catatan berubah setelah disetujui. Ajukan lagi.' : s.status === 'disetujui' ? `disetujui ${s.pemeriksa ?? ''}, ${fmtTanggal(s.tanggal)}.` : s.status === 'diajukan' ? `menunggu keputusan sejak ${fmtTanggal(s.diajukan)}.` : `perlu revisi. ${s.catatan ?? ''}`}</span>
+      {(!s || berubah || s.status === 'revisi') && <Btn icon="setuju" onClick={ajukan}>Ajukan persetujuan</Btn>}
+      {sah && s?.status === 'diajukan' && <Btn icon="setuju" kind="primary" onClick={() => nav.open('persetujuan')}>Periksa</Btn>}
     </div>
   )
 }

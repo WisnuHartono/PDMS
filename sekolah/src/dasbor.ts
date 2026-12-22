@@ -11,6 +11,7 @@ export interface Kotak { id: string; w: Lebar }
 
 /** Widget: nama dan halaman yang harus boleh dibuka agar widget tersedia (salah satu). */
 export const WIDGET: Record<string, { nama: string; butuh?: string[] }> = {
+  panduan: { nama: 'Panduan Awal', butuh: ['pengaturan', 'siswa'] },
   tugas: { nama: 'Perlu Dikerjakan Hari Ini' },
   jadwalKini: { nama: 'Jadwal Hari Ini' },
   agenda: { nama: 'Agenda dan Pengumuman' },
@@ -33,9 +34,9 @@ export const WIDGET: Record<string, { nama: string; butuh?: string[] }> = {
 }
 const susun = (s: string): Kotak[] => s.split(' ').map((x) => { const [id, w] = x.split(':'); return { id, w: Number(w) as Lebar } })
 const TATA: Record<string, Kotak[]> = {
-  admin: susun('tugas:2 jadwalKini:2 agenda:2 hadirSiswa:2 tren:2 perhatian:2 jadwal:6 keuangan:4 rpp:2 perKelas:4 perpus:2 hadirPegawai:4 ringkasan:2 nilai:3 ultah:3 kurikulum:3 validasi:3 sarpras:6 profil:6'),
-  kepsek: susun('tugas:2 perhatian:2 agenda:2 keuangan:4 hadirSiswa:2 hadirPegawai:4 tren:2 perKelas:4 rpp:2 jadwalKini:2 nilai:2 ringkasan:2 jadwal:6 kurikulum:3 validasi:3 sarpras:6 profil:6'),
-  operator: susun('tugas:2 jadwalKini:2 agenda:2 perKelas:4 hadirSiswa:2 hadirPegawai:4 ringkasan:2 validasi:3 ultah:3 jadwal:6 perpus:3 kurikulum:3 sarpras:6 profil:6'),
+  admin: susun('panduan:6 tugas:2 jadwalKini:2 agenda:2 hadirSiswa:2 tren:2 perhatian:2 jadwal:6 keuangan:4 rpp:2 perKelas:4 perpus:2 hadirPegawai:4 ringkasan:2 nilai:3 ultah:3 kurikulum:3 validasi:3 sarpras:6 profil:6'),
+  kepsek: susun('panduan:6 tugas:2 perhatian:2 agenda:2 keuangan:4 hadirSiswa:2 hadirPegawai:4 tren:2 perKelas:4 rpp:2 jadwalKini:2 nilai:2 ringkasan:2 jadwal:6 kurikulum:3 validasi:3 sarpras:6 profil:6'),
+  operator: susun('panduan:6 tugas:2 jadwalKini:2 agenda:2 perKelas:4 hadirSiswa:2 hadirPegawai:4 ringkasan:2 validasi:3 ultah:3 jadwal:6 perpus:3 kurikulum:3 sarpras:6 profil:6'),
   wali: susun('tugas:2 jadwalKini:2 agenda:2 jadwal:6 hadirSiswa:2 perhatian:2 nilai:2 tren:2 rpp:2 ultah:2'),
   guru: susun('jadwalKini:2 tugas:2 agenda:2 jadwal:6 nilai:2 rpp:2 perhatian:2'),
   bendahara: susun('keuangan:4 tugas:2 perhatian:3 agenda:3 ringkasan:3 ultah:3'),

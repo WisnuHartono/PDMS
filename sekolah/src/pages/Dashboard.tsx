@@ -8,10 +8,16 @@ import { LEBAR, NAMA_LEBAR, WIDGET, acaraPada, bacaTata, daftarAcara, hariSekola
 import { semuaBentrok } from '../jadwal'
 import { AngkaUtama, KartuAgenda, KartuJadwal, KartuJadwalKini, KartuKeuangan, KartuPerhatian, KartuPerpus, KartuRpp, KartuTugas, Selisih, type Tugas } from '../WidgetDasbor'
 import { keBuku } from './Administrasi'
+import { useAjuan } from './Persetujuan'
+import { bolehSahkan } from '../aturanPersetujuan'
+import { REG_PENGGANTI } from '../cariPengganti'
+import { useJamKosong } from '../GuruPengganti'
+import { bolehBulanan } from '../LaporanBulanan'
+import { KartuPanduan, useLangkahAwal } from '../PanduanAwal'
 import { ringkasPengingat, rp } from '../keuangan'
 import { Icon } from '../icons'
 import { getState, useCol, useSekolah } from '../store'
-import { Avatar, Btn, Card, useNav, type PageId } from '../ui'
+import { Avatar, Btn, Card, useNav, type PageId, toast } from '../ui'
 import { KET_STATUS, klasifikasiKerusakan, pengajuanAktif, pillKerusakan } from '../prasarana'
 import { alamatLengkap } from '../print'
 import { LogoSekolah, tampilanDari } from '../logo'
@@ -169,6 +175,7 @@ export default function Dashboard() {
     semester: sekolah.semesterAktif, tunggak: ingat?.tunggak ?? [], hariIni: kini, bolehMapel: cak.mapel,
   }), [rombel, absensi, nilai, mapel, sekolah, ingat, kini, cak])
 
+  const ajuan = useAjuan(), { kosong } = useJamKosong(kini), langkah = useLangkahAwal()
   const ke = (p: PageId, tab?: string) => () => { nav.open(p); if (tab) keTab(p, tab) }
   const siswaAktif = new Set(siswa.filter((s) => s.status === 'Aktif').map((s) => s.id))
   const belumDiabsen = rombelku.filter((r) => belumTercatat(r.siswaIds.filter((i) => siswaAktif.has(i)), absensi.find((a) => a.id === `siswa|${kini}|${r.id}`))).length
@@ -177,7 +184,10 @@ export default function Dashboard() {
     masuk && boleh('absensiSiswa') && { k: 'abs', n: belumDiabsen, teks: 'Kelas belum lengkap diabsen', ket: 'Isi kehadiran siswa hari ini', ikon: 'absensi', level: 'merah', buka: ke('absensiSiswa', 'harian') },
     masuk && boleh('absensiPegawai') && { k: 'absp', n: pegAktif.filter((p) => !pegHariIni?.data[p.id]).length, teks: 'Pegawai belum diabsen', ket: 'Kehadiran guru dan pegawai hari ini', ikon: 'absenPegawai', level: 'kuning', buka: ke('absensiPegawai') },
     boleh('nilai') && { k: 'nilai', n: nilaiKurang, teks: 'Kelas dengan nilai belum lengkap', ket: `Semester ${sekolah.semesterAktif === 1 ? 'ganjil' : 'genap'}`, ikon: 'nilai', level: 'kuning', buka: ke('nilai') },
-    boleh('rpp') && pengesah && { k: 'rppa', n: rppku.filter((r) => r.status === 'diajukan').length, teks: 'RPP menunggu persetujuan', ket: 'Periksa lalu setujui atau minta revisi', ikon: 'rpp', level: 'kuning', buka: ke('rpp') },
+    { k: 'setuju', n: ajuan.filter((x) => x.status === 'diajukan' && bolehSahkan(x.jenis, sesi, sekolah)).length, teks: 'Ajuan menunggu persetujuan', ket: 'RPP, cuti, surat, dan rapor', ikon: 'setuju', level: 'kuning', buka: ke('persetujuan') },
+    { k: 'revisi', n: ajuan.filter((x) => x.status === 'revisi' && x.milik && !x.rpp).length, teks: 'Ajuan perlu direvisi', ket: 'Ada catatan dari kepala sekolah', ikon: 'setuju', level: 'merah', buka: ke('persetujuan') },
+    masuk && boleh('absensiPegawai') && { k: 'ganti', n: kosong.filter((k) => !k.tugas).length, teks: 'Jam pelajaran tanpa guru', ket: 'Tentukan guru pengganti hari ini', ikon: 'absenPegawai', level: 'merah', buka: ke('absensiPegawai', 'pengganti') },
+    !!pid && { k: 'gantiku', n: arsip.filter((a) => a.register === REG_PENGGANTI && a.data.tanggal === kini && a.data.pengganti === pid).length, teks: 'Anda menjadi guru pengganti', ket: 'Lihat kelas dan tugasnya hari ini', ikon: 'absenPegawai', level: 'merah', buka: () => { keBuku('guru', 'pengganti'); nav.open('administrasi') } },
     boleh('rpp') && { k: 'rppr', n: rppku.filter((r) => r.status === 'revisi' && (!pengesah || r.guruId === pid)).length, teks: 'RPP perlu direvisi', ket: 'Ada catatan dari pemeriksa', ikon: 'rpp', level: 'merah', buka: ke('rpp') },
     ingat && { k: 'tunggak', n: ingat.tunggak.length, teks: 'Siswa menunggak', ket: `Total ${rp(ingat.tunggak.reduce((a, t) => a + t.total, 0))}`, ikon: 'uang', level: 'merah', buka: ke('keuangan', 'tunggak') },
     ingat && { k: 'segera', n: ingat.segera.siswa, teks: 'Tagihan segera jatuh tempo', ket: `Dalam 3 hari, total ${rp(ingat.segera.total)}`, ikon: 'uang', level: 'biru', buka: ke('keuangan') },
@@ -206,6 +216,7 @@ export default function Dashboard() {
 
   // ---------- Isi widget ----------
   const isi: Record<string, () => ReactNode> = {
+    panduan: () => <KartuPanduan langkah={langkah} onSembunyi={() => { simpan(tata.filter((k) => k.id !== 'panduan')); toast('Panduan disembunyikan. Tampilkan lagi lewat Atur tampilan.') }} />,
     tugas: () => <KartuTugas tugas={tugas} />,
     jadwalKini: () => <KartuJadwalKini acara={acara} />,
     jadwal: () => <KartuJadwal />,
@@ -433,7 +444,9 @@ export default function Dashboard() {
   const [atur, setAtur] = useState(false), [seret, setSeret] = useState<string>(), [rinci, setRinci] = useState(false)
   const simpan = (t: Kotak[] | null) => { setTata(t ?? tataBawaan(peranId, boleh)); try { if (t) localStorage.setItem(kunci, JSON.stringify(t)); else localStorage.removeItem(kunci) } catch { /* abaikan */ } }
   const pindah = (id: string, tujuan: number) => { const t = tata.filter((k) => k.id !== id), k = tata.find((x) => x.id === id); if (k) { t.splice(Math.max(0, tujuan), 0, k); simpan(t) } }
-  const lebar = isiBaris(tata), belum = Object.keys(WIDGET).filter((id) => tersedia(id, boleh) && !tata.some((k) => k.id === id))
+  // Panduan awal hilang sendiri setelah semua langkahnya selesai.
+  const tampil = atur ? tata : tata.filter((k) => k.id !== 'panduan' || langkah?.some((l) => !l.beres))
+  const lebar = isiBaris(tampil), belum = Object.keys(WIDGET).filter((id) => tersedia(id, boleh) && !tata.some((k) => k.id === id))
 
   return (
     <div className="dash">
@@ -463,6 +476,7 @@ export default function Dashboard() {
       <div className="toolbar">
         <div className="filters">
           <Btn icon={atur ? 'cek' : 'pengaturan'} kind={atur ? 'primary' : 'default'} aria-pressed={atur} onClick={() => setAtur(!atur)}>{atur ? 'Selesai mengatur' : 'Atur tampilan'}</Btn>
+          {!atur && bolehBulanan() && <Btn icon="rapor" onClick={ke('alat', 'bulanan')}>Laporan bulanan</Btn>}
           {atur && <Btn icon="refresh" onClick={() => simpan(null)}>Kembalikan bawaan</Btn>}
         </div>
         <div className="datenav">
@@ -475,11 +489,11 @@ export default function Dashboard() {
       {atur && (
         <div className="ws-atur">
           <p>Seret kartu ke tempat baru, atau pakai tombol panah. Lebar kartu terakhir di tiap baris menyesuaikan agar tidak ada ruang kosong. Susunan ini tersimpan untuk akun Anda di perangkat ini.</p>
-          {belum.length > 0 && <div><b>Tambahkan:</b>{belum.map((id) => <button key={id} type="button" className="chip" onClick={() => simpan([...tata, { id, w: id === 'jadwal' || id === 'sarpras' || id === 'profil' ? 6 : 2 }])}>+ {WIDGET[id].nama}</button>)}</div>}
+          {belum.length > 0 && <div><b>Tambahkan:</b>{belum.map((id) => <button key={id} type="button" className="chip" onClick={() => simpan([...tata, { id, w: id === 'panduan' || id === 'jadwal' || id === 'sarpras' || id === 'profil' ? 6 : 2 }])}>+ {WIDGET[id].nama}</button>)}</div>}
         </div>
       )}
       <div className={`ws${atur ? ' atur' : ''}`}>
-        {tata.map((k, i) => (
+        {tampil.map((k, i) => (
           <div key={k.id} className={`ws-kotak w${lebar[i]}${seret === k.id ? ' seret' : ''}`} draggable={atur} onDragStart={(e) => { setSeret(k.id); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', k.id) }} onDragEnd={() => setSeret(undefined)}
             onDragOver={(e) => { if (seret) e.preventDefault() }} onDrop={(e) => { e.preventDefault(); if (seret && seret !== k.id) pindah(seret, i); setSeret(undefined) }}>
             {atur && (

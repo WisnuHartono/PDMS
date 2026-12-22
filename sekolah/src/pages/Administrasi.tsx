@@ -5,13 +5,14 @@ import {
   BIDANG_REGISTER, IKON_BIDANG, TEMA_BIDANG, bidangDefId, bidangEfektif, DOKDEF_REGISTER, DOK_REGISTER, STATUS_DOKUMEN, barisRegister, dokDefId, dokId, dokumenBidang, dokumenJatuhTempo, nomorOtomatis, ringkasBidang, totalKolom, fieldTahun,
   type Bidang, type FieldDef, type ItemDef, type RegisterDef,
 } from '../administrasi'
+import { LABEL_AJUAN, bolehSahkan, registerSurat } from '../aturanPersetujuan'
 import { LabelInventaris, OpnameInventaris, butirInventaris } from '../inventaris'
 import { CetakDaftar, CetakItem, labelNilai } from '../cetakAdministrasi'
 import { Icon } from '../icons'
 import { JadwalMingguan } from '../JadwalMingguan'
 import { siapDiterima, siswaDariPendaftar } from '../spmb'
 import { TerimaSiswa } from '../TerimaSiswa'
-import { put, remove, useCol } from '../store'
+import { getSekolah, put, remove, useCol } from '../store'
 import { useCakupan } from '../security/cakupan'
 import { boleh, bolehBidang, getSesi } from '../security/sesi'
 import type { Arsip, Lampiran, NilaiArsip } from '../types'
@@ -296,6 +297,12 @@ function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDe
   const butirInv = useMemo(() => (reg.id === 'inventaris' ? butirInventaris(arsip) : []), [reg.id, arsip])
   useEffect(() => { if (!hapus) return; const t = setTimeout(() => setHapus(''), 4000); return () => clearTimeout(t) }, [hapus])
 
+  const surat = registerSurat(reg), sah = bolehSahkan(surat ? 'Surat' : 'Cuti', getSesi(), getSekolah())
+  const ajukan = async (a: Arsip) => {
+    const s = getSesi()
+    await put('arsip', { ...a, setuju: { ...(a.setuju ?? { pengaju: s?.akun.username, namaPengaju: s?.akun.nama, diajukan: today() }), ...(sah ? { status: 'disetujui', pemeriksa: s?.akun.nama, tanggal: today(), catatan: undefined } : { status: 'diajukan', diajukan: today() }) } })
+    toast(sah ? 'Surat disetujui' : 'Surat diajukan ke kepala sekolah')
+  }
   const cak = useCakupan()
   const siswa = useCol('siswa')
   // Guru dan wali kelas hanya melihat catatan siswa di kelasnya sendiri
@@ -386,6 +393,7 @@ function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDe
                   {reg.kolomHitung?.map((k) => <th key={k.k} className={k.rupiah ? 'r' : ''}>{k.l}</th>)}
                   {reg.kas && <th className="r">Saldo</th>}
                   {reg.lampiran && <th>Berkas</th>}
+                  {surat && <th className="c">Persetujuan</th>}
                   <th></th>
                 </tr>
               </thead>
@@ -398,7 +406,9 @@ function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDe
                     {reg.kolomHitung?.map((k) => <td key={k.k} className={k.rupiah ? 'r nowrap' : ''}>{k.rupiah ? rupiah(r.d[k.k]) : <Predikat v={r.d[k.k]} />}</td>)}
                     {reg.kas && <td className="r nowrap strong">{rupiah(r.saldo)}</td>}
                     {reg.lampiran && <td>{r.a.lampiran?.length ? <LampiranLink l={r.a.lampiran[0]} n={r.a.lampiran.length} /> : ''}</td>}
+                    {surat && <td className="c nowrap">{r.a.setuju ? <span className={`pill ${LABEL_AJUAN[r.a.setuju.status][1]}`} title={r.a.setuju.catatan || r.a.setuju.pemeriksa}>{LABEL_AJUAN[r.a.setuju.status][0]}</span> : <span className="muted small">Belum diajukan</span>}</td>}
                     <td className="row-actions nowrap">
+                      {surat && (sah ? r.a.setuju?.status !== 'disetujui' : !r.a.setuju || r.a.setuju.status === 'revisi') && <Btn kind="ghost" icon="setuju" onClick={() => ajukan(r.a)}>{sah ? 'Setujui' : 'Ajukan'}</Btn>}
                       {reg.id === 'spmb' && siswaDariPendaftar(r.a, siswa) && <span className="pill ok">Sudah terdaftar</span>}
                       {reg.cetak && <Btn icon="print" kind="ghost" title="Cetak" onClick={() => printDoc(<CetakItem reg={reg} a={r.a} d={r.d} />)} />}
                       <Btn icon="edit" kind="ghost" title="Ubah" onClick={() => setEdit(r.a)} />
@@ -432,9 +442,12 @@ function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDe
       {alat === 'opname' && <OpnameInventaris butir={butirInv} onClose={() => setAlat('')} />}
       {edit && (
         <FormArsip
-          judul={reg.nama} fields={reg.fields} awal={edit} lampiran={reg.lampiran} reg={reg} onClose={() => setEdit(null)}
+          judul={reg.nama} fields={reg.id === 'cuti' && !sah ? reg.fields.filter((f) => f.k !== 'status' && f.k !== 'catatan') : reg.fields} awal={edit} lampiran={reg.lampiran} reg={reg} onClose={() => setEdit(null)}
           onSimpan={async (a) => {
             const data = nomorOtomatis(reg, arsip.filter((x) => x.id !== a.id), a.data)
+            // Isi yang diubah setelah disetujui harus diajukan lagi, kecuali diubah oleh pengesah sendiri.
+            if (reg.id === 'cuti' && !sah) { data.status = 'Diajukan'; delete a.setuju }
+            else if (surat && !sah && a.setuju) { delete a.setuju; toast('Surat berubah. Ajukan kembali untuk disetujui.') }
             await put('arsip', { ...a, data })
             await reg.onSimpan?.(data, { ...a, data })
             toast('Catatan disimpan')

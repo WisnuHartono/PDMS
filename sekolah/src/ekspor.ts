@@ -6,7 +6,7 @@ import type { CollectionName } from './types'
 export type Sel = string | number | boolean | undefined
 export interface Lembar { nama: string; kolom: string[]; baris: Sel[][]; /** kolom (mulai 0) berisi rupiah: ditampilkan dengan pemisah ribuan */ rupiah?: number[] }
 
-const NAMA_KOLEKSI: Record<CollectionName, string> = {
+export const NAMA_KOLEKSI: Record<CollectionName, string> = {
   rpp: 'RPP', buku: 'Katalog Buku', pinjam: 'Peminjaman Buku',
   sekolah: 'Profil Sekolah', siswa: 'Peserta Didik', pegawai: 'GTK', rombel: 'Rombel', mapel: 'Mata Pelajaran', absensi: 'Absensi',
   nilai: 'Nilai', rapor: 'Catatan Rapor', ekskul: 'Ekstrakurikuler', tanah: 'Tanah', bangunan: 'Bangunan', ruang: 'Ruang',

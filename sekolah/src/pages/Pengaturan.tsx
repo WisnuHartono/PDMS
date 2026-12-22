@@ -16,6 +16,7 @@ import { LampuKoneksi } from '../koneksi'
 import { getSesi } from '../security/sesi'
 import { AI_DEFAULT, PANDUAN, PENYEDIA, aiSiap, panggilAi } from '../ai'
 import { Btn, Card, Field, Inp, Modal, PageHead, Sel, toast } from '../ui'
+import { useTab } from '../kelas'
 import { fotoKecil, namaPegawai, today } from '../util'
 
 type Bagian = 'tema' | 'identitas' | 'lokasi' | 'pelengkap' | 'pejabat' | 'kop' | 'cetak' | 'kurikulum' | 'tampilan' | 'ai' | 'data' | 'lisensi'
@@ -40,7 +41,7 @@ export default function Pengaturan() {
   const sekolah = useSekolah()
   const pegawai = useCol('pegawai')
   const [s, setS] = useState<Sekolah>(sekolah)
-  const [bagian, setBagian] = useState<Bagian>('identitas')
+  const [bagian, setBagian] = useTab<Bagian>('pengaturan', 'identitas')
   const [ubah, setUbah] = useState(false)
   const [jenisPrev, setJenisPrev] = useState<'rapor' | 'surat' | 'adm'>('rapor')
   useEffect(() => { setS(sekolah); setUbah(false) }, [sekolah])

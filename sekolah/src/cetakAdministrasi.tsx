@@ -287,7 +287,7 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
           <table className="ident">
             <tbody>
               <tr><td style={{ width: 190 }}>Alasan</td><td><span className="kl">:&nbsp;</span>{f('alasan')}</td></tr>
-              <tr><td>Lamanya</td><td><span className="kl">:&nbsp;</span>{lama ? `${lama} (${terbilang(lama)}) hari kerja` : '-'}</td></tr>
+              <tr><td>Lamanya</td><td><span className="kl">:&nbsp;</span>{lama ? `${lama} (${terbilang(lama)}) hari` : '-'}</td></tr>
               <tr><td>Mulai tanggal</td><td><span className="kl">:&nbsp;</span>{f('mulai')}</td></tr>
               <tr><td>Sampai dengan</td><td><span className="kl">:&nbsp;</span>{f('selesai') || f('mulai')}</td></tr>
               <tr><td>Alamat selama cuti</td><td><span className="kl">:&nbsp;</span>{f('alamatCuti') || (p && alamatLengkap(p)) || '-'}</td></tr>

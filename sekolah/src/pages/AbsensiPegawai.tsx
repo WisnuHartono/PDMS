@@ -1,5 +1,6 @@
 import { InfoLibur } from '../KalenderPendidikan'
 import { useMemo, useState } from 'react'
+import { GuruPengganti } from '../GuruPengganti'
 import { KopSurat, RekapBulanan, TandaTangan } from '../print'
 import { PapanHadir, PilihHari } from '../PapanHadir'
 import { PindaiKartu } from '../PindaiKartu'
@@ -11,12 +12,12 @@ import { Btn, Card, Empty, PageHead, Tabs, printDoc } from '../ui'
 import { BULAN, fmtTanggalHari, namaPegawai, today } from '../util'
 
 export default function AbsensiPegawai() {
-  const [tab, setTab] = useTab<'harian' | 'pindai' | 'rekap'>('absensiPegawai', 'harian')
+  const [tab, setTab] = useTab<'harian' | 'pindai' | 'pengganti' | 'rekap'>('absensiPegawai', 'harian')
   return (
     <div>
       <PageHead title="Absensi Guru & Pegawai" sub="Kehadiran pendidik, tenaga kependidikan, dan pegawai yayasan" />
-      <Tabs tabs={[['harian', 'Input Harian'], ['pindai', 'Pindai Kartu'], ['rekap', 'Rekap Bulanan']]} value={tab} onChange={setTab} />
-      {tab === 'harian' ? <Harian /> : tab === 'pindai' ? <PindaiKartu rombel={[]} pegawai /> : <Rekap />}
+      <Tabs tabs={[['harian', 'Input Harian'], ['pindai', 'Pindai Kartu'], ['pengganti', 'Guru Pengganti'], ['rekap', 'Rekap Bulanan']]} value={tab} onChange={setTab} />
+      {tab === 'harian' ? <Harian /> : tab === 'pindai' ? <PindaiKartu rombel={[]} pegawai /> : tab === 'pengganti' ? <GuruPengganti /> : <Rekap />}
     </div>
   )
 }

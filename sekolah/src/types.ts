@@ -444,6 +444,8 @@ export interface CloudSetting {
   sandiOto?: string
   terakhir?: string
   hasilTerakhir?: string
+  /** Waktu cadangan terakhir kali berhasil diuji. */
+  diuji?: string
   /** Jumlah cadangan otomatis yang disimpan di folder/WebDAV sebelum yang lama dihapus (folder saja). */
   simpanTerbaru?: number
 }
@@ -619,9 +621,12 @@ export interface Lampiran { nama: string; ukuran: number; tipe: string; data: st
 export type NilaiArsip = string | number | undefined
 
 /** Satu baris buku/register administrasi (BKU, surat masuk, inventaris, notulen, dll.) atau status dokumen wajib. */
+export interface Setuju { status: 'diajukan' | 'revisi' | 'ditolak' | 'disetujui'; pengaju?: string; namaPengaju?: string; diajukan?: string; pemeriksa?: string; tanggal?: string; catatan?: string; /** sidik isi rapor saat disetujui */ sidik?: string }
 export interface Arsip {
   id: string
   register: string // id register, atau '_dok' untuk daftar dokumen kelembagaan
+  /** Persetujuan kepala sekolah untuk surat, cuti, dan rapor. */
+  setuju?: Setuju
   data: Record<string, NilaiArsip>
   lampiran?: Lampiran[]
   dibuat: string

@@ -5,6 +5,8 @@ import { Atur, Centang, Kosong, batas, potong, salin, useKelas, usePilihKelas } 
 import { daftarAcara } from '../dasbor'
 import { Icon } from '../icons'
 import { KalenderPendidikan } from '../KalenderPendidikan'
+import { useTab } from '../kelas'
+import { LaporanBulanan, bolehBulanan } from '../LaporanBulanan'
 import { LabelBuku } from '../LabelBuku'
 import { Beban, Blanko, Konversi, LabelNama, Ljk, PapanSkor, QrCode, Rekap, Terbilang } from '../AlatLain'
 import { linkWa, teleponOrtu } from '../keuangan'
@@ -326,6 +328,7 @@ const ALAT: { id: string; nama: string; ket: string; ikon: string; h: number; gr
   { id: 'butir', nama: 'Analisis Butir Soal', ket: 'Kesukaran, daya beda, pengecoh, reliabilitas', ikon: 'alButir', h: 215, grup: 'Ujian dan penilaian', isi: () => <Butir /> },
   { id: 'kaldik', nama: 'Kalender Pendidikan', ket: 'Hari libur nasional dan agenda sekolah setahun', ikon: 'alKaldik', h: 0, grup: 'Kalender', isi: () => <KalenderPendidikan /> },
   { id: 'efektif', nama: 'Hari dan Pekan Efektif', ket: 'Dihitung dari Kalender Pendidikan', ikon: 'alEfektif', h: 92, grup: 'Kalender', isi: () => <Efektif /> },
+  { id: 'bulanan', nama: 'Laporan Bulanan Sekolah', ket: 'Kehadiran, keuangan, dan akademik sebulan', ikon: 'rapor', h: 152, grup: 'Tata usaha', hak: bolehBulanan, isi: () => <LaporanBulanan /> },
   { id: 'hadir', nama: 'Daftar Hadir Kegiatan', ket: 'Rapat, orang tua, siswa, atau tamu', ikon: 'alHadir', h: 178, grup: 'Tata usaha', isi: () => <Hadir /> },
   { id: 'piagam', nama: 'Piagam dan Sertifikat', ket: 'Buat banyak lembar sekaligus', ikon: 'alPiagam', h: 40, grup: 'Tata usaha', isi: () => <Piagam /> },
   { id: 'pesan', nama: 'Pesan Orang Tua', ket: 'Pesan WhatsApp dengan nama tiap siswa', ikon: 'alPesan', h: 140, grup: 'Tata usaha', hak: () => boleh('siswa'), isi: () => <Pesan /> },
@@ -338,7 +341,7 @@ const ALAT: { id: string; nama: string; ket: string; ikon: string; h: number; gr
   { id: 'bilang', nama: 'Terbilang', ket: 'Angka dan tanggal menjadi kata', ikon: 'alBilang', h: 110, grup: 'Tata usaha', isi: () => <Terbilang /> },
 ]
 export default function Alat() {
-  const [id, setId] = useState(''), daftar = ALAT.filter((a) => !a.hak || a.hak()), a = daftar.find((x) => x.id === id)
+  const [id, setId] = useTab<string>('alat', ''), daftar = ALAT.filter((a) => !a.hak || a.hak()), a = daftar.find((x) => x.id === id)
   if (a) return <div className="al">
     <PageHead title={a.nama} sub={a.ket}>
       <select aria-label="Pindah ke alat lain" value={id} onChange={(e) => setId(e.target.value)}>{daftar.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</select>

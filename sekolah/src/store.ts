@@ -141,6 +141,18 @@ export async function bukaPaket(text: string, sandi?: string): Promise<Paket> {
   return parsed
 }
 
+export interface HasilUji { dibuat?: string; baris: { col: CollectionName; berkas: number; kini: number; rusak: number }[]; total: number; utuh: boolean }
+/** Buka cadangan seperti saat memulihkan lalu hitung isinya, tanpa mengubah data yang sedang dipakai. */
+export async function ujiCadangan(text: string, sandi?: string): Promise<HasilUji> {
+  const p = await bukaPaket(text, sandi).catch((e) => { throw e instanceof SyntaxError ? new Error('Berkas rusak atau tidak lengkap.') : e })
+  const baris = COLLECTIONS.map((col) => {
+    const isi = p.data[col] as { id?: unknown }[] | undefined
+    return { col, berkas: Array.isArray(isi) ? isi.length : 0, kini: state[col].length, rusak: Array.isArray(isi) ? isi.filter((d) => typeof d?.id !== 'string').length : isi === undefined ? 0 : 1 }
+  })
+  const total = baris.reduce((a, b) => a + b.berkas, 0)
+  return { dibuat: (p as { exportedAt?: string }).exportedAt, baris, total, utuh: total > 0 && !baris.some((b) => b.rusak) }
+}
+
 export interface Paket { data: Partial<Data>; jejak?: PetaJejak; akun?: unknown }
 
 /** Isi berkas data bersama: seluruh data dengan jejaknya, tanpa pengaturan cloud milik perangkat ini. */

@@ -19,6 +19,7 @@ const P: Record<string, ReactNode> = {
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>,
   help: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01" /></>,
   bell: <><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" /><path d="M10 20a2 2 0 0 0 4 0" /></>,
+  setuju: <><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" /><path d="M14 3v5h5M8.5 14.5l2.3 2.3 4.7-4.8" /></>,
   cek: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   minus: <path d="M6 12h12" />,
   bawah: <path d="m6.5 9.5 5.5 5.5 5.5-5.5" />,

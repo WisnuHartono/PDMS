@@ -36,6 +36,7 @@ export const MENU: MenuItem[] = [
   { id: 'nilai', label: 'Penilaian', icon: 'nilai', group: 'Penilaian' },
   { id: 'asesmen', label: 'Asesmen Siswa', icon: 'asesmen', group: 'Penilaian' },
   { id: 'rapor', label: 'Cetak Rapor', icon: 'rapor', group: 'Penilaian' },
+  { id: 'persetujuan', label: 'Persetujuan', icon: 'setuju', group: 'Administrasi' },
   { id: 'perpus', label: 'Perpustakaan', icon: 'mapel', group: 'Administrasi' },
   { id: 'administrasi', label: 'Administrasi Sekolah', icon: 'administrasi', group: 'Administrasi' },
   { id: 'prasarana', label: 'Prasarana (Sarpras)', icon: 'prasarana', group: 'Administrasi' },
@@ -64,6 +65,7 @@ const Pengaturan = lazy(() => import('./pages/Pengaturan'))
 const Prasarana = lazy(() => import('./pages/Prasarana'))
 const Keuangan = lazy(() => import('./pages/Keuangan'))
 const Perpustakaan = lazy(() => import('./pages/Perpustakaan'))
+const Persetujuan = lazy(() => import('./pages/Persetujuan'))
 const Administrasi = lazy(() => import('./pages/Administrasi'))
 
 const PAGES: Record<PageId, () => ReactNode> = {
@@ -84,6 +86,7 @@ const PAGES: Record<PageId, () => ReactNode> = {
   prasarana: () => <Prasarana />,
   keuangan: () => <Keuangan />,
   perpus: () => <Perpustakaan />,
+  persetujuan: () => <Persetujuan />,
   administrasi: () => <Administrasi />,
   validasi: () => <Validasi />,
   pengaturan: () => <Pengaturan />,
