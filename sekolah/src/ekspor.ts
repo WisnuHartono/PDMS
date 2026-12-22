@@ -9,7 +9,7 @@ export interface Lembar { nama: string; kolom: string[]; baris: Sel[][] }
 const NAMA_KOLEKSI: Record<CollectionName, string> = {
   sekolah: 'Profil Sekolah', siswa: 'Peserta Didik', pegawai: 'GTK', rombel: 'Rombel', mapel: 'Mata Pelajaran', absensi: 'Absensi',
   nilai: 'Nilai', rapor: 'Catatan Rapor', ekskul: 'Ekstrakurikuler', tanah: 'Tanah', bangunan: 'Bangunan', ruang: 'Ruang',
-  pengajuan: 'Pengajuan Prasarana', arsip: 'Administrasi',
+  pengajuan: 'Pengajuan Prasarana', arsip: 'Administrasi', jenisBayar: 'Jenis Pembayaran', tagihan: 'Tagihan', pembayaran: 'Pembayaran',
 }
 const ABAIKAN = new Set(['ai', 'cloud']) // kunci API & kata sandi cloud tidak diekspor
 

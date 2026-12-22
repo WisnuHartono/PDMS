@@ -12,7 +12,7 @@ export interface Backend {
 }
 
 const DB_NAME = 'simas-sekolah'
-const DB_VERSION = 3 // v2: tanah, bangunan, ruang, pengajuan · v3: arsip (administrasi)
+const DB_VERSION = 4 // v2: tanah, bangunan, ruang, pengajuan · v3: arsip (administrasi) · v4: jenisBayar, tagihan, pembayaran (keuangan)
 
 function req<T>(r: IDBRequest<T>): Promise<T> {
   return new Promise((res, rej) => {
