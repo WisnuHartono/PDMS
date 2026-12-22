@@ -4,6 +4,7 @@ import App from './App'
 import { EncryptedBackend, IndexedDbBackend } from './db'
 import { GerbangLisensi, useLisensi } from './pages/Lisensi'
 import { Masuk, Pasang } from './pages/Login'
+import { simpanSampul } from './pages/LoginSuasana'
 import { seedDemo } from './seed'
 import { adaAkun, kebijakan, type Sesi } from './security/akun'
 import { pasangIdle, setSesi } from './security/sesi'
@@ -15,6 +16,8 @@ async function bukaData(s: Sesi, demo = false) {
   await initStore(new EncryptedBackend(new IndexedDbBackend(), s.dek))
   if (demo) await seedDemo()
   else if (!getState().sekolah.length) await put('sekolah', DEFAULT_SEKOLAH)
+  const sekolah = getState().sekolah[0]
+  if (sekolah) simpanSampul(sekolah)
   setSesi(s)
   pasangIdle((await kebijakan()).idleMenit)
 }
