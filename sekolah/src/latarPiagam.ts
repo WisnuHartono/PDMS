@@ -33,13 +33,13 @@ export function latarPiagam(desain: string, w: WarnaPiagam, motif = 'megamendung
       + kotak(15, 'fill="#fffdf7" stroke="url(#e)" stroke-width="1.4"', 3) + kotak(17.6, `fill="none" stroke="${w.tua}" stroke-width=".35"`, 2) + mawar(L / 2, T / 2, 62, w.muda, 0.16)
   } else if (desain === 'gelombang') {
     const atas = (dx: number, f: string, o = 1) => `<path fill="${f}" opacity="${o}" d="M${118 + dx} 0C${150 + dx} 26 ${196 + dx} 6 ${226 + dx} 25S${262 + dx * 0.4} 66 ${L} ${70 - dx}V0Z"/>`
-    const bawah = (dx: number, f: string, o = 1) => `<path fill="${f}" opacity="${o}" d="M0 ${132 + dx}C26 ${136 + dx} 34 ${166 + dx * 0.6} 66 ${172 + dx * 0.6}S${120 - dx} 184 ${150 - dx * 1.4} ${T}H0Z"/>`
+    const bawah = (dx: number, f: string, o = 1) => `<path fill="${f}" opacity="${o}" d="M0 ${126 + dx}C14 ${146 + dx} 16 ${182 + dx * 0.6} 62 ${186 + dx * 0.6}S${128 - dx} 188 ${158 - dx * 1.4} ${T}H0Z"/>`
     isi += mawar(L / 2, T / 2, 70, w.muda, 0.13) + atas(-16, w.muda, 0.16) + atas(-5, w.aksen, 0.55) + atas(0, 'url(#e)') + atas(3, 'url(#g)') + `<path fill="#fff" opacity=".07" d="M196 0C214 20 246 14 ${L} 44V0Z"/>`
-      + bawah(-13, w.muda, 0.16) + bawah(-4, w.aksen, 0.55) + bawah(0, 'url(#e)') + bawah(3, 'url(#g)') + `<path fill="#fff" opacity=".07" d="M0 158C30 164 40 188 76 ${T}H0Z"/>` + kotak(5, `fill="none" stroke="${w.aksen}" stroke-width=".35"`)
+      + bawah(-13, w.muda, 0.16) + bawah(-4, w.aksen, 0.55) + bawah(0, 'url(#e)') + bawah(3, 'url(#g)') + `<path fill="#fff" opacity=".07" d="M0 158C12 172 26 190 66 ${T}H0Z"/>` + kotak(5, `fill="none" stroke="${w.aksen}" stroke-width=".35"`)
   } else if (desain === 'panel') {
     isi += mawar(182, 104, 70, w.muda, 0.13) + `<path fill="${w.aksen}" opacity=".35" d="M0 0H84L58 ${T}H0Z"/><path fill="url(#e)" d="M0 0H79L53 ${T}H0Z"/><path fill="url(#g)" d="M0 0H76L50 ${T}H0Z"/>`
       + `<g fill="#fff" opacity=".06"><path d="M0 0H38L0 ${T * 0.72}Z"/><path d="M0 ${T}H50L62 108Z"/></g>` + deret(9, (i) => `<path d="M${8 + i * 3} ${T}L${20 + i * 3} ${T - 44}" stroke="#fff" stroke-width=".25" opacity=".22"/>`)
-      + `<path fill="url(#e)" d="M${L} ${T}V${T - 34}L${L - 46} ${T}Z"/><path fill="url(#g)" d="M${L} ${T}V${T - 28}L${L - 38} ${T}Z"/><path fill="url(#g)" d="M${L} 0V20L${L - 27} 0Z"/><path stroke="${w.aksen}" stroke-width=".5" fill="none" d="M${L - 33} 0L${L} 24.500"/>`
+      + `<path fill="url(#e)" d="M${L} ${T}V${T - 25}L${L - 34} ${T}Z"/><path fill="url(#g)" d="M${L} ${T}V${T - 20}L${L - 27} ${T}Z"/><path fill="url(#g)" d="M${L} 0V20L${L - 27} 0Z"/><path stroke="${w.aksen}" stroke-width=".5" fill="none" d="M${L - 33} 0L${L} 24.500"/>`
   } else if (desain === 'deko') {
     const tangga = (j: number) => `M${j + 26} ${j}V${j + 8}H${j + 17}V${j + 17}H${j + 8}V${j + 26}H${j}`
     isi += kotak(2, `fill="none" stroke="${w.tua}" stroke-width="1.3"`) + mawar(L / 2, T / 2, 76, w.muda, 0.11)

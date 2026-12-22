@@ -1,4 +1,4 @@
-import { latarPerHalaman, MARGIN } from './kertas'
+import { cssTandaAir } from './tandaAir'
 import type { CSSProperties, ReactNode } from 'react'
 import { Icon } from './icons'
 import type { Sekolah, TampilanSetting } from './types'
@@ -7,6 +7,7 @@ export const TAMPILAN_DEFAULT: Required<TampilanSetting> = {
   logoUkuran: 42, logoBentuk: 'sudut', logoLatar: 'putih', logoBingkai: false, logoBayangan: false, logoIsi: 'contain',
   logoZoom: 100, logoGeserX: 0, logoGeserY: 0, namaUkuran: 17, tampilLegalitas: true, tampilNama: true,
   dokFont: 'times', dokUkuran: 11.5, dokJarak: 135, tandaAir: true, tandaAirUkuran: 55, tandaAirOpasitas: 18,
+  tandaAirIsi: 'logo', tandaAirTeks: '', tandaAirPosisi: 'tengah', tandaAirPutar: 0, tandaAirAbu: false, tandaAirWarna: '#1f3a5f', tandaAirDok: {},
   pengamanRapor: false, pengamanKuitansi: false, pengamanWarna: 'hijau', pengamanOpasitas: 40, appFont: 'segoe', appUkuran: 14,
   appNama: 'SIMAS', appSub: 'Administrasi Sekolah', appLogo: '', appLogoUkuran: 48, appLogoBentuk: 'sudut', appLogoLatar: 'kuning',
   appNamaUkuran: 19, appSubUkuran: 11, appNamaFont: 'segoe', appNamaTebal: true, appNamaWarna: '', appNamaSpasi: 2,
@@ -132,10 +133,11 @@ export function putihJadiBening(d: Uint8ClampedArray) {
 
 const SISI_TANDA_AIR = 1400 // piksel; ± 300 dpi pada ukuran bawaan di kertas A4
 const BATAS_URL = 290_000 // Chromium membuang nilai var() di atas ± 2 MB; gambar ini dipakai HAL_PENDEK kali dalam satu nilai (latarPerHalaman)
-let siap: { logo: string; hasil: Promise<{ url: string; rasio: number } | null> } | undefined
+const siap: Record<string, { logo: string; hasil: Promise<{ url: string; rasio: number } | null> }> = {}
 /** Logo resolusi tinggi dengan tepi dipertajam untuk tanda air. Hasil disimpan selama logonya sama. */
-export function gambarTandaAir(logo: string) {
-  if (siap?.logo === logo) return siap.hasil
+export function gambarTandaAir(logo: string, abu = false) {
+  const kunci = abu ? 'abu' : 'asli'
+  if (siap[kunci]?.logo === logo) return siap[kunci].hasil
   const hasil = (async () => {
     const im = new Image()
     im.src = logo
@@ -149,6 +151,7 @@ export function gambarTandaAir(logo: string) {
     g.drawImage(im, 0, 0, c.width, c.height)
     const px = g.getImageData(0, 0, c.width, c.height)
     tajamkan(px.data, c.width, c.height, Math.max(1, Math.min(6, Math.round(s))), s > 1.2 ? 1.4 : 0.6) // logo kecil yang diperbesar perlu lebih kuat
+    if (abu) for (let i = 0; i < px.data.length; i += 4) px.data.fill(0.3 * px.data[i] + 0.59 * px.data[i + 1] + 0.11 * px.data[i + 2], i, i + 3)
     putihJadiBening(px.data)
     g.putImageData(px, 0, 0)
     let url = c.toDataURL('image/webp', 0.92)
@@ -162,41 +165,16 @@ export function gambarTandaAir(logo: string) {
     }
     return { url, rasio: c.width / c.height }
   })()
-  siap = { logo, hasil }
+  siap[kunci] = { logo, hasil }
   return hasil
 }
 
 let urutan = 0
-/** Pasang tanda air logo sekolah di belakang semua dokumen cetak (.doc): ukuran proporsional lebar kertas, diulang tiap halaman. */
-export async function terapkanTandaAir(logo: string | undefined, on: boolean, ukuran: number, opasitas: number, kertas: { w: number; h: number } = { w: 210, h: 297 }) {
+/** Pasang tanda air di belakang semua dokumen cetak menurut Pengaturan → Tampilan (umum dan per jenis dokumen). */
+export async function terapkanTandaAir(logo: string | undefined, t: Required<TampilanSetting>, namaSekolah: string, kertas: { w: number; h: number }) {
   let st = document.getElementById('simas-tanda-air') as HTMLStyleElement | null
   if (!st) { st = document.createElement('style'); st.id = 'simas-tanda-air'; document.head.appendChild(st) }
-  if (!on || !logo || !logo.startsWith('data:image/')) { urutan++; st.textContent = ''; return }
-  const giliran = ++urutan
-  const g = await gambarTandaAir(logo)
-  if (giliran !== urutan) return // pengaturan sudah berubah lagi selama gambar disiapkan
-  if (!g) { st.textContent = ''; return }
-  const { url, rasio } = g
-  const ubin = (w: number, h: number, ukur = ukuran) => {
-    // kotak logo = persen dari sisi pendek kertas, rasio gambar dipertahankan, di tengah halaman
-    const maks = Math.min(w, h) * (ukur / 100)
-    const lw = rasio >= 1 ? maks : maks * rasio, lh = rasio >= 1 ? maks / rasio : maks
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"><image href="${url}" x="${(w - lw) / 2}" y="${(h - lh) / 2}" width="${lw}" height="${lh}" opacity="${opasitas / 100}" preserveAspectRatio="xMidYMid meet"/></svg>`
-    return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
-  }
-  const { w, h } = kertas
-  const cetakP = { w: w - 2 * MARGIN.potret.x, h: h - MARGIN.potret.y - MARGIN.potret.b }
-  const cetakL = { w: h - 2 * MARGIN.lanskap.x, h: w - MARGIN.lanskap.y - MARGIN.lanskap.b }
-  // Lembar kwitansi pendek (UKURAN_KW): persen yang sama dari sisi 10 cm terlalu kecil, jadi diperbesar sebatas lembar.
-  const kw = (w: number, h: number) => `background:${ubin(w, h, Math.min(80, ukuran * 1.15))} 0 0/${w}mm ${h}mm no-repeat`
-  const bg = (d: { w: number; h: number }, o: string) => `background:${ubin(d.w, d.h)} ${o}/${d.w}mm ${d.h}mm repeat-y`
-  // Layar/pratinjau: satu halaman penuh per ubin. Cetak: isi halaman (tanpa margin), sehingga logo tepat di tengah tiap halaman fisik.
-  // multiply: tinta tanda air menyatu dengan kertas, sehingga teks hitam di depannya tetap hitam pekat pada opasitas berapa pun.
-  // Kejelasan ditulis di dalam SVG agar ikut ke berkas arsip dan Word.
-  st.textContent = `.doc,.pp-sheet{position:relative;isolation:isolate}
-.doc::before,.pp-sheet::before{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;mix-blend-mode:multiply;${bg({ w, h }, '50% 0')};-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.doc.landscape::before,.pp-sheet.landscape::before{${bg({ w: h, h: w }, '50% 0')}}
-.doc.label-sheet::before{display:none}
-.doc.kw-asli::before{${kw(198, 87.5)}}.pp-sheet:has(.kw-asli)::before{${kw(210, 100)}}
-@media print{.doc::before{${bg(cetakP, '0 0')}}.doc.landscape::before{${bg(cetakL, '0 0')}}.doc.cetak-pendek::before{--ta:${ubin(cetakP.w, cetakP.h)};background:${latarPerHalaman('var(--ta)', cetakP.w, cetakP.h)}}.doc.landscape.cetak-pendek::before{--ta:${ubin(cetakL.w, cetakL.h)};background:${latarPerHalaman('var(--ta)', cetakL.w, cetakL.h)}}.doc.kw-asli.kw-asli::before{${kw(198, 87.5)}}}`
+  const giliran = ++urutan, sah = logo?.startsWith('data:image/') ? logo : ''
+  const [asli, abu] = await Promise.all([false, true].map((a) => sah ? gambarTandaAir(sah, a) : null))
+  if (giliran === urutan) st.textContent = cssTandaAir(t, (a) => a ? abu : asli, namaSekolah, kertas) // selain itu: pengaturan sudah berubah lagi
 }

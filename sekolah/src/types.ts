@@ -85,7 +85,19 @@ export interface Sekolah {
   perpus?: PerpusSetting
 }
 
-export interface TampilanSetting {
+/** Tanda air di belakang dokumen cetak. */
+export interface SetelanTandaAir {
+  tandaAir?: boolean
+  tandaAirUkuran?: number // persen sisi pendek kertas, 15-100
+  tandaAirOpasitas?: number // persen, 3-80
+  tandaAirIsi?: 'logo' | 'teks' | 'dua'
+  tandaAirTeks?: string // kosong = nama sekolah
+  tandaAirPosisi?: 'tengah' | 'atas' | 'bawah' | 'ulang'
+  tandaAirPutar?: number // derajat, -90 sampai 90
+  tandaAirAbu?: boolean
+  tandaAirWarna?: string // warna teks
+}
+export interface TampilanSetting extends SetelanTandaAir {
   logoUkuran?: number // px, 32-96
   logoBentuk?: 'kotak' | 'sudut' | 'lingkaran' | 'tanpa'
   logoLatar?: 'putih' | 'kaca' | 'transparan'
@@ -101,10 +113,8 @@ export interface TampilanSetting {
   dokFont?: string // kunci FONT_DOK
   dokUkuran?: number // pt, 9-14
   dokJarak?: number // tinggi baris x100, 110-180
-  /** Tanda air logo sekolah di belakang dokumen cetak. */
-  tandaAir?: boolean
-  tandaAirUkuran?: number // persen lebar kertas, 20-90
-  tandaAirOpasitas?: number // persen, 5-60
+  /** Setelan tanda air yang berbeda untuk satu jenis dokumen (kunci JENIS_TANDA_AIR); yang tidak diisi mengikuti setelan umum. */
+  tandaAirDok?: Record<string, SetelanTandaAir>
   /** Latar pengaman (guilloche) untuk mempersulit pemalsuan. */
   pengamanRapor?: boolean
   pengamanKuitansi?: boolean

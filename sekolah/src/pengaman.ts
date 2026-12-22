@@ -54,13 +54,13 @@ export function polaPengaman(w: number, h: number, warna: WarnaPengaman, teks: s
 }
 
 /** Pasang latar pengaman di rapor dan/atau kwitansi (pratinjau, cetak, PDF). Terpisah dari tanda air logo. */
-export function terapkanPengaman(t: Required<TampilanSetting>, teks: string, kertas: { w: number; h: number }, adaLogo: boolean) {
+export function terapkanPengaman(t: Required<TampilanSetting>, teks: string, kertas: { w: number; h: number }, adaLogo: (jenis: string) => boolean) {
   let st = document.getElementById('simas-pengaman')
   if (!st) { st = document.createElement('style'); st.id = 'simas-pengaman'; document.head.appendChild(st) }
   const aturan = (sel: string, k: { w: number; h: number }, m: { x: number; y: number; b: number }, bingkai = false) => {
     const w = k.w - 2 * m.x, h = k.h - m.y - m.b
     // Pola mengisi bidang di dalam margin, sama di pratinjau dan kertas, karena printer tidak mencetak sampai tepi.
-    const url = `url("data:image/svg+xml,${encodeURIComponent(polaPengaman(w, h, t.pengamanWarna, teks, bingkai, t.pengamanOpasitas / 100, adaLogo))}")`
+    const url = `url("data:image/svg+xml,${encodeURIComponent(polaPengaman(w, h, t.pengamanWarna, teks, bingkai, t.pengamanOpasitas / 100, adaLogo(sel === '.rapor' ? 'rapor' : 'kuitansi')))}")`
     return `.doc${sel}::after{background:${url} 0 0/${w}mm ${h}mm repeat-y}@media print{.doc${sel}.cetak-pendek::after{--pg:${url};background:${latarPerHalaman('var(--pg)', w, h)}}}.pp-sheet:has(${sel})::after{background:${url} ${m.x}mm ${m.y}mm/${w}mm ${h}mm no-repeat}`
   }
   const isi = [

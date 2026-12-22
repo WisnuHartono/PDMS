@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import DataCadangan from './DataCadangan'
 import { KartuLisensi } from './Lisensi'
+import PanelTandaAir from './PanelTandaAir'
 import PanelTema from './PanelTema'
 import { kodeSekolah } from '../administrasi'
 import { KERTAS, type IdKertas } from '../kertas'
@@ -11,7 +12,8 @@ import { KopSurat, alamatLengkap, kontakLengkap } from '../print'
 import { put, useCol, useSekolah } from '../store'
 import { JENJANG, type KopSetting, type Sekolah } from '../types'
 import { polaPengaman, WARNA_PENGAMAN, type WarnaPengaman } from '../pengaman'
-import { BrandApp, FONT_APP, FONT_DOK, gambarTandaAir, LogoSekolah, tampilanDari, tinggiBrand } from '../logo'
+import { adaTandaAirTengah } from '../tandaAir'
+import { BrandApp, FONT_APP, FONT_DOK, LogoSekolah, tampilanDari, tinggiBrand } from '../logo'
 import { LampuKoneksi } from '../koneksi'
 import { getSesi } from '../security/sesi'
 import { AI_DEFAULT, PANDUAN, PENYEDIA, aiSiap, panggilAi } from '../ai'
@@ -537,15 +539,7 @@ function PanelTampilan({ s, set }: { s: Sekolah; set: (p: Partial<Sekolah>) => v
         </div>
         <p className="muted small">Berlaku seragam di rapor, buku induk, surat, dan semua administrasi. Kop surat tetap memakai pilihan hurufnya sendiri di bagian Kop Surat; label inventaris selalu Arial agar mudah dipindai.</p>
       </Card>
-      <Card title="Tanda air dokumen" className="mb">
-        <div className="form-grid g4">
-          <Field label="Tanda air logo sekolah"><div className="radio-row"><input type="checkbox" checked={t.tandaAir} onChange={(e) => ubah({ tandaAir: e.target.checked })} /> Tampilkan di belakang dokumen</div></Field>
-          {geser('tandaAirUkuran', 'Ukuran (% sisi pendek kertas)', 20, 90, '%', 5)}
-          {geser('tandaAirOpasitas', 'Kejelasan (kecil = transparan)', 5, 60, '%', 1)}
-        </div>
-        {t.tandaAir && <ContohTandaAir logo={s.logo} ukuran={t.tandaAirUkuran} opasitas={t.tandaAirOpasitas} />}
-        <p className="muted small">Logo sekolah dipasang di tengah setiap halaman kuitansi, bukti bayar, surat, register, rapor, dan semua dokumen administrasi, dengan ukuran mengikuti kertas (potret maupun lanskap). Teks dokumen tetap hitam pekat di atas tanda air. Agar benar-benar tajam, unggah ulang logo berukuran minimal 1200 piksel (PNG) atau SVG; label inventaris tidak diberi tanda air.</p>
-      </Card>
+      <PanelTandaAir s={s} t={t} ubah={ubah} />
       <Card title="Latar pengaman (anti-pemalsuan)" className="mb">
         <div className="form-grid g4">
           <Field label="Rapor"><div className="radio-row"><input type="checkbox" aria-label="Latar pengaman rapor" checked={t.pengamanRapor} onChange={(e) => ubah({ pengamanRapor: e.target.checked })} /> Pakai latar pengaman</div></Field>
@@ -553,7 +547,7 @@ function PanelTampilan({ s, set }: { s: Sekolah; set: (p: Partial<Sekolah>) => v
           <Field label="Warna"><select value={t.pengamanWarna} onChange={(e) => ubah({ pengamanWarna: e.target.value as WarnaPengaman })}>{Object.entries(WARNA_PENGAMAN).map(([k, v]) => <option key={k} value={k}>{v.nama}</option>)}</select></Field>
           {geser('pengamanOpasitas', 'Kejelasan pola', 15, 80, '%', 5)}
         </div>
-        <img className="pengaman-contoh" alt="Contoh latar pengaman" src={`data:image/svg+xml,${encodeURIComponent(polaPengaman(198, 88, t.pengamanWarna, `${s.nama} • DOKUMEN ASLI`, true, t.pengamanOpasitas / 100, !!s.logo && t.tandaAir))}`} />
+        <img className="pengaman-contoh" alt="Contoh latar pengaman" src={`data:image/svg+xml,${encodeURIComponent(polaPengaman(198, 88, t.pengamanWarna, `${s.nama} • DOKUMEN ASLI`, true, t.pengamanOpasitas / 100, adaTandaAirTengah(s.tampilan, s.logo, 'kuitansi')))}`} />
         <p className="muted small">Pola garis halus, roset, dan tulisan mikro nama sekolah seperti pada kertas berharga. Garis dan tulisan mikro sulit ditiru dengan fotokopi biasa, tetapi tidak menggantikan stempel basah dan tanda tangan. Cetak dengan kualitas tinggi agar tulisan mikro terbaca dengan kaca pembesar.</p>
       </Card>
       <Card title="Huruf aplikasi" className="mb">
@@ -580,17 +574,3 @@ function PanelTampilan({ s, set }: { s: Sekolah; set: (p: Partial<Sekolah>) => v
   )
 }
 
-/** Contoh langsung tanda air di belakang teks, memakai pengaturan yang sedang digeser. */
-function ContohTandaAir({ logo, ukuran, opasitas }: { logo?: string; ukuran: number; opasitas: number }) {
-  const [url, setUrl] = useState('')
-  useEffect(() => { let hidup = true; setUrl(''); if (logo) void gambarTandaAir(logo).then((g) => { if (hidup) setUrl(g?.url ?? '') }); return () => { hidup = false } }, [logo])
-  if (!logo) return <p className="small">Logo sekolah belum diunggah, jadi tanda air belum tampil.</p>
-  return (
-    <div className="ta-contoh" aria-label="Contoh tanda air">
-      <b>LAPORAN HASIL BELAJAR</b>
-      {['Pendidikan Agama dan Budi Pekerti', 'Pendidikan Pancasila', 'Bahasa Indonesia', 'Matematika', 'Ilmu Pengetahuan Alam dan Sosial', 'Seni Budaya', 'Bahasa Inggris'].map((m, i) => <div key={m}><span>{i + 1}. {m}</span><span>{78 + i * 2}</span></div>)}
-      <p>Ananda menunjukkan penguasaan yang baik dan perlu mempertahankan semangat belajarnya.</p>
-      {url && <img src={url} alt="" style={{ width: `${ukuran}%`, height: `${ukuran}%`, opacity: opasitas / 100 }} />}
-    </div>
-  )
-}

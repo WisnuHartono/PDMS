@@ -18,6 +18,7 @@ import { setBatasGrade } from './curricula'
 import { setBankSekolah, setGayaDeskripsi } from './deskripsiRapor'
 import { Lonceng } from './Notifikasi'
 import { ChipTrial } from './pages/Lisensi'
+import { adaTandaAirTengah } from './tandaAir'
 import { BrandApp, LogoSekolah, tampilanDari, terapkanHuruf, terapkanTandaAir, tinggiBrand } from './logo'
 
 interface MenuItem { id: PageId; label: string; icon: string; group: string }
@@ -125,8 +126,8 @@ export default function App() {
   setBatasGrade(sekolah.batasGrade)
   const tm = tampilanDari(sekolah)
   useEffect(() => { terapkanHuruf(tampilanDari({ tampilan: sekolah.tampilan })) }, [sekolah.tampilan])
-  useEffect(() => { const t = tampilanDari({ tampilan: sekolah.tampilan }); void terapkanTandaAir(sekolah.logo, t.tandaAir, t.tandaAirUkuran, t.tandaAirOpasitas, kertasDari(sekolah)) }, [sekolah.logo, sekolah.tampilan, sekolah.ukuranKertas])
-  useEffect(() => { terapkanPengaman(tampilanDari({ tampilan: sekolah.tampilan }), [sekolah.nama, sekolah.npsn && `NPSN ${sekolah.npsn}`, 'DOKUMEN ASLI'].filter(Boolean).join(' • '), kertasDari(sekolah), !!sekolah.logo && tampilanDari({ tampilan: sekolah.tampilan }).tandaAir) }, [sekolah.nama, sekolah.npsn, sekolah.logo, sekolah.tampilan, sekolah.ukuranKertas])
+  useEffect(() => { void terapkanTandaAir(sekolah.logo, tampilanDari({ tampilan: sekolah.tampilan }), sekolah.nama, kertasDari(sekolah)) }, [sekolah.logo, sekolah.nama, sekolah.tampilan, sekolah.ukuranKertas])
+  useEffect(() => { terapkanPengaman(tampilanDari({ tampilan: sekolah.tampilan }), [sekolah.nama, sekolah.npsn && `NPSN ${sekolah.npsn}`, 'DOKUMEN ASLI'].filter(Boolean).join(' • '), kertasDari(sekolah), (j) => adaTandaAirTengah(sekolah.tampilan, sekolah.logo, j)) }, [sekolah.nama, sekolah.npsn, sekolah.logo, sekolah.tampilan, sekolah.ukuranKertas])
   // Cadangan otomatis terenkripsi (folder / WebDAV) saat aplikasi dibuka bila sudah waktunya
   const [otoJalan, setOtoJalan] = useState(false)
   useEffect(() => {
