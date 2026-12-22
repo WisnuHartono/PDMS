@@ -38,9 +38,10 @@ export function PrintHost() {
   const [sibuk, setSibuk] = useState(false)
   const body = useRef<HTMLDivElement>(null)
   const halaman = useRef<HTMLDivElement>(null)
-  // Zoom pratinjau: angka (1 = 100%), atau 'lebar' / 'halaman' = muat ke layar. Memakai CSS zoom agar scrollbar mengikuti ukuran tampilan.
-  const [zm, setZm] = useState<'lebar' | 'halaman' | number>(1)
+  // Zoom pratinjau: angka (1 = 100%), 'auto' = 100% atau lebih kecil bila jendela sempit, atau 'lebar' / 'halaman' = muat ke layar. Memakai CSS zoom agar scrollbar mengikuti ukuran tampilan.
+  const [zm, setZm] = useState<'auto' | 'lebar' | 'halaman' | number>('auto')
   const [persen, setPersen] = useState(100)
+  const zKini = useRef(1)
   const zmRef = useRef(zm); zmRef.current = zm
   const terapkan = () => {
     const out = halaman.current, root = document.getElementById('print-root')
@@ -52,16 +53,16 @@ export function PrintHost() {
     if (sh && typeof m !== 'number') {
       const W = parseFloat(sh.style.width), H = parseFloat(sh.style.height), bar = root.querySelector<HTMLElement>('.pp-bar')?.offsetHeight ?? 0
       const zl = (root.clientWidth - 48) / W
-      z = m === 'lebar' ? zl : Math.min(zl, (root.clientHeight - bar - 24) / H)
+      z = m === 'auto' ? Math.min(1, zl) : m === 'lebar' ? zl : Math.min(zl, (root.clientHeight - bar - 24) / H)
     }
     z = Math.max(0.25, Math.min(z, 3))
-    out.style.zoom = String(z); setPersen(Math.round(z * 100))
+    out.style.zoom = String(z); zKini.current = z; setPersen(Math.round(z * 100))
   }
   // Kejelasan tanda air untuk dokumen yang sedang dibuka saja; nilai bawaan diatur di Pengaturan.
   const [ta, setTa] = useState<number>()
   useEffect(() => { setTa(node ? Math.round(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ta-opasitas')) * 100) || undefined : undefined) }, [node])
   const terapkanRef = useRef(terapkan); terapkanRef.current = terapkan
-  const ubahZoom = (d: number) => setZm(Math.max(0.25, Math.min(3, Math.round((persen / 100 + d) * 10) / 10)))
+  const ubahZoom = (d: number) => setZm(Math.max(0.25, Math.min(3, Math.round((zKini.current + d) * 10) / 10)))
   useEffect(() => { terapkanRef.current() }, [zm, node])
   useEffect(() => { _pasangPrint((n) => setNode(n)) }, [])
   useEffect(() => {
@@ -80,11 +81,11 @@ export function PrintHost() {
     }
     const kz = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return
-      if (e.key === '+' || e.key === '=') { e.preventDefault(); setZm((v) => Math.min(3, Math.round(((typeof v === 'number' ? v : 1) + 0.1) * 10) / 10)) }
-      else if (e.key === '-') { e.preventDefault(); setZm((v) => Math.max(0.25, Math.round(((typeof v === 'number' ? v : 1) - 0.1) * 10) / 10)) }
+      if (e.key === '+' || e.key === '=') { e.preventDefault(); ubahZoom(0.1) }
+      else if (e.key === '-') { e.preventDefault(); ubahZoom(-0.1) }
       else if (e.key === '0') { e.preventDefault(); setZm(1) }
     }
-    const roda = (e: WheelEvent) => { if (e.ctrlKey) { e.preventDefault(); setZm((v) => Math.max(0.25, Math.min(3, Math.round(((typeof v === 'number' ? v : 1) + (e.deltaY < 0 ? 0.1 : -0.1)) * 10) / 10))) } }
+    const roda = (e: WheelEvent) => { if (e.ctrlKey) { e.preventDefault(); ubahZoom(e.deltaY < 0 ? 0.1 : -0.1) } }
     const ubahUkuran = () => { if (typeof zmRef.current !== 'number') terapkanRef.current() }
     window.addEventListener('keydown', k); window.addEventListener('keydown', kz); window.addEventListener('resize', ubahUkuran)
     root?.addEventListener('wheel', roda, { passive: false })
@@ -116,6 +117,19 @@ export function PrintHost() {
           if (t.tHead) return
           const tr = t.rows[0]
           if (tr && tr.cells.length && Array.from(tr.cells).every((c) => c.tagName === 'TH') && t.rows.length > 1) t.createTHead().appendChild(tr)
+        })
+        // Tabel yang lebih lebar dari kertas dikecilkan agar kolom kanan tidak terpotong (berlaku juga saat dicetak).
+        d.querySelectorAll('table').forEach((t) => {
+          if (t.parentElement?.closest('table')) return
+          t.style.zoom = ''
+          const ruang = (t.parentElement ?? d).clientWidth
+          // Huruf tidak mengecil persis sebanding, jadi diukur ulang sampai muat.
+          for (let i = 0, z = 1; i < 4 && ruang > 0; i++) {
+            const lebar = t.getBoundingClientRect().width
+            if (lebar <= ruang + 1) break
+            z = Math.floor(z * (ruang / lebar) * 1000) / 1000
+            t.style.zoom = String(z)
+          }
         })
         const tinggi = d.offsetHeight
         const dTop = d.getBoundingClientRect().top

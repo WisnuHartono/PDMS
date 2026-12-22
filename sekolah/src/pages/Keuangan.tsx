@@ -12,7 +12,7 @@ const bulanIni = () => today().slice(0, 7)
 
 function Kuitansi({ b, siswa, kelas, t, sekolah }: { b: Pembayaran; siswa?: Siswa; kelas?: string; t?: Tagihan; sekolah: string }) {
   return (
-    <div className="doc-kuitansi">
+    <div className="doc doc-kuitansi">
       <KopSurat judul="KUITANSI PEMBAYARAN" sub={`No. ${b.noKuitansi}`} />
       <table className="tbl-plain" style={{ width: '100%', margin: '14px 0' }}>
         <tbody>
@@ -77,7 +77,7 @@ export default function Keuangan() {
   const cetakSurat = (siswaId: string) => {
     const t = tunggak.find((x) => x.siswaId === siswaId)!
     printDoc(
-      <div>
+      <div className="doc">
         <KopSurat judul="SURAT PEMBERITAHUAN TUNGGAKAN" sub={fmtTanggal(hariIni)} />
         <p style={{ marginTop: 16 }}>Yth. Orang Tua/Wali dari <b>{nama(siswaId)}</b>{kelasDari.get(siswaId) ? ` (Kelas ${kelasDari.get(siswaId)})` : ''},</p>
         <p>Berdasarkan catatan kami, pembayaran berikut belum diterima:</p>
@@ -92,7 +92,7 @@ export default function Keuangan() {
     )
   }
   const cetakDaftarTunggak = () => printDoc(
-    <div>
+    <div className="doc">
       <KopSurat judul="DAFTAR TUNGGAKAN PEMBAYARAN SISWA" sub={`Per ${fmtTanggal(hariIni)}`} />
       <table className="tbl" style={{ width: '100%', marginTop: 12 }}>
         <thead><tr><th>No</th><th>Nama</th><th>Kelas</th><th>Rincian</th><th>Terlambat</th><th>Total</th></tr></thead>
