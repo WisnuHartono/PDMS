@@ -14,6 +14,7 @@ import { namaPegawai } from './util'
 import { terapkanTema } from './tema'
 import { kertasDari, MARGIN } from './kertas'
 import { setGayaDeskripsi } from './deskripsiRapor'
+import { Lonceng } from './Notifikasi'
 import { ChipTrial } from './pages/Lisensi'
 import { BrandApp, LogoSekolah, tampilanDari, terapkanHuruf, terapkanTandaAir, tinggiBrand } from './logo'
 
@@ -32,6 +33,7 @@ export const MENU: MenuItem[] = [
   { id: 'nilai', label: 'Penilaian', icon: 'nilai', group: 'Penilaian' },
   { id: 'asesmen', label: 'Asesmen Siswa', icon: 'asesmen', group: 'Penilaian' },
   { id: 'rapor', label: 'Cetak Rapor', icon: 'rapor', group: 'Penilaian' },
+  { id: 'perpus', label: 'Perpustakaan', icon: 'mapel', group: 'Administrasi' },
   { id: 'administrasi', label: 'Administrasi Sekolah', icon: 'administrasi', group: 'Administrasi' },
   { id: 'prasarana', label: 'Prasarana (Sarpras)', icon: 'prasarana', group: 'Administrasi' },
   { id: 'keuangan', label: 'Keuangan & SPP', icon: 'uang', group: 'Administrasi' },
@@ -55,6 +57,7 @@ const Asesmen = lazy(() => import('./pages/Asesmen'))
 const Pengaturan = lazy(() => import('./pages/Pengaturan'))
 const Prasarana = lazy(() => import('./pages/Prasarana'))
 const Keuangan = lazy(() => import('./pages/Keuangan'))
+const Perpustakaan = lazy(() => import('./pages/Perpustakaan'))
 const Administrasi = lazy(() => import('./pages/Administrasi'))
 
 const PAGES: Record<PageId, () => ReactNode> = {
@@ -72,6 +75,7 @@ const PAGES: Record<PageId, () => ReactNode> = {
   rapor: () => <Rapor />,
   prasarana: () => <Prasarana />,
   keuangan: () => <Keuangan />,
+  perpus: () => <Perpustakaan />,
   administrasi: () => <Administrasi />,
   validasi: () => <Validasi />,
   pengaturan: () => <Pengaturan />,
@@ -142,6 +146,7 @@ export default function App() {
           <div className="topbar-fill" />
           <ChipTrial />
           <QuickSearch />
+          <Lonceng />
           <div className="top-sekolah" title={[`TA ${sekolah.tahunAjaranAktif} Semester ${sekolah.semesterAktif === 1 ? 'Ganjil' : 'Genap'}`, sekolah.jenjang.join(' · '), sekolah.alamat].filter(Boolean).join(' · ')}>
             <LogoSekolah logo={sekolah.logo} t={tm} />
             {tm.tampilNama && (

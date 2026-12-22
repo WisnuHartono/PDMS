@@ -1,9 +1,10 @@
-// Sinkronisasi otomatis: data selalu disimpan lokal lebih dulu (IndexedDB). Saat internet tersedia, keadaan terbaru
-// (termasuk dokumen/lampiran dan foto) diunggah terenkripsi ke tujuan cloud. Saat offline, perubahan menunggu dan
-// diunggah otomatis begitu koneksi kembali. Bentrok antarperangkat tidak ditimpa diam-diam.
+// Data bersama: setiap perangkat menyimpan data lokal lebih dulu (IndexedDB), lalu menggabungkannya dengan satu berkas
+// terenkripsi di cloud. Penggabungan per isian (lihat gabung.ts), sehingga beberapa orang bisa bekerja bersamaan.
 import { useSyncExternalStore } from 'react'
 import { cariBerkas, folderSiap, googleTerhubung, timpa, unduh } from './cloud'
-import { exportTerenkripsi, getState, importJson, subscribe } from './store'
+import { akunTerkini, eksporAkun, gabungAkun, pantauAkun, type PaketAkun } from './security/akun'
+import { getSesi, keluar, setSesi } from './security/sesi'
+import { bukaPaket, eksporSinkron, gabungkan, gantiSemua, getState, menangkan, subscribe, type Paket } from './store'
 import type { CloudSetting } from './types'
 
 export const NAMA_SINKRON = 'sinkron-simas.simas.json'
@@ -20,8 +21,10 @@ const setStatus = (p: Partial<StatusSinkron>) => { status = { ...status, ...p };
 export const useStatusSinkron = () => useSyncExternalStore((f) => { ls.add(f); return () => ls.delete(f) }, () => status)
 
 let versi = 0 // bertambah setiap ada perubahan data
-let abaikan = false
+let abaikan = 0
 let sibuk = false
+/** Bandingkan isi cloud walau waktunya tidak berubah: pada awal sesi dan setelah mengunggah (perangkat lain mungkin mengunggah bersamaan). */
+let perluPeriksa = true
 
 const online = () => typeof navigator === 'undefined' || navigator.onLine !== false
 const kosong = () => { const s = getState(); return !s.siswa.length && !s.pegawai.length && !s.rombel.length && !s.arsip.length }
@@ -33,36 +36,75 @@ function tandaiKotor() {
   setStatus({ kotor: Number(baca(K.kotor)) || 1 })
 }
 
-async function infoRemote(c: CloudSetting) {
-  const b = await cariBerkas(c, NAMA_SINKRON)
-  return b?.waktu ? { waktu: b.waktu, ms: Date.parse(b.waktu) } : undefined
+/** Lupakan hubungan dengan berkas cloud (lokasi diganti atau data perangkat ini dikosongkan). */
+export function lupakanCloud() {
+  for (const k of Object.values(K)) tulis(k, null)
+  perluPeriksa = true
+  setStatus({ kotor: 0, terakhir: undefined })
 }
-
-/** Ambil data dari cloud dan gantikan data perangkat ini. */
-export async function ambilDariCloud(c: CloudSetting) {
+const tenang = async <T,>(f: () => Promise<T>) => { abaikan++; try { return await f() } finally { abaikan-- } }
+const selesai = (pesan: string, waktu?: string) => {
+  const now = new Date().toISOString()
+  if (waktu) tulis(K.remote, waktu)
+  tulis(K.terakhir, now)
+  setStatus({ fase: 'siap', pesan, terakhir: now })
+}
+const bersihkan = (v: number) => { if (v === versi) { tulis(K.kotor, null); setStatus({ kotor: 0 }) } }
+/** Hak akses yang diubah atau akun yang dinonaktifkan dari perangkat lain langsung berlaku di sini. */
+async function segarkanSesi() {
+  const s = getSesi()
+  if (!s) return
+  const n = await akunTerkini(s.akun.id)
+  if (!n) return void keluar('Keluar: akun dihapus atau dinonaktifkan Administrator')
+  if (n.akun.ubah === s.akun.ubah && JSON.stringify(n.peran) === JSON.stringify(s.peran)) return
+  setSesi({ ...s, akun: n.akun, peran: n.peran })
+}
+async function ambilPaket(c: CloudSetting) {
   const r = await cariBerkas(c, NAMA_SINKRON)
-  if (!r) throw new Error('Belum ada data sinkronisasi di cloud.')
-  const teks = await unduh(c, r)
-  abaikan = true
-  try { await importJson(teks, c.sandiOto) } finally { abaikan = false }
-  tulis(K.remote, r.waktu ?? null); tulis(K.kotor, null); tulis(K.terakhir, new Date().toISOString())
-  setStatus({ fase: 'siap', pesan: 'Data diperbarui dari cloud', kotor: 0, terakhir: new Date().toISOString() })
+  if (!r) throw new Error('Belum ada data bersama di lokasi ini.')
+  return { waktu: r.waktu, paket: await bukaPaket(await unduh(c, r), c.sandiOto) }
 }
+/** Baca data bersama untuk perangkat baru (belum mengubah apa pun). */
+export const bacaBersama = ambilPaket
 
-/** Unggah data perangkat ini ke cloud (menimpa berkas sinkronisasi). */
-export async function timpaCloud(c: CloudSetting) {
+/** Ganti isi perangkat ini dengan data cloud. */
+export async function ambilDariCloud(c: CloudSetting, siapPakai?: { waktu?: string; paket: Paket }) {
+  const { waktu, paket } = siapPakai ?? await ambilPaket(c)
+  await tenang(() => gantiSemua({ ...paket, jejak: paket.jejak ?? {} }))
+  await gabungAkun(paket.akun as PaketAkun | undefined)
+  tulis(K.kotor, null); setStatus({ kotor: 0 })
+  selesai('Data diperbarui dari cloud', waktu)
+  await segarkanSesi()
+}
+async function kirim(c: CloudSetting) {
   const v = versi
-  await timpa(c, NAMA_SINKRON, await exportTerenkripsi(c.sandiOto!), 'application/json')
-  const r = await infoRemote(c)
-  tulis(K.remote, r?.waktu ?? null)
-  const sisa = v === versi ? 0 : status.kotor || 1
-  if (!sisa) tulis(K.kotor, null)
-  const now = new Date().toISOString(); tulis(K.terakhir, now)
-  setStatus({ fase: 'siap', pesan: 'Tersinkron', kotor: sisa, terakhir: now })
+  await timpa(c, NAMA_SINKRON, await eksporSinkron(c.sandiOto!, await eksporAkun()), 'application/json')
+  const r = await cariBerkas(c, NAMA_SINKRON)
+  perluPeriksa = true
+  bersihkan(v)
+  selesai('Tersinkron', r?.waktu)
+}
+/** Jadikan data perangkat ini yang berlaku: perangkat lain mengikuti, data yang hanya ada di cloud dihapus. */
+export async function timpaCloud(c: CloudSetting) {
+  // Isi cloud yang tidak terbaca (mis. sandi lama) tetap boleh ditimpa: itu yang diminta pengguna.
+  const lama = await ambilPaket(c).catch(() => undefined)
+  await menangkan(lama?.paket.data ?? {})
+  await kirim(c)
+}
+/** Gabungkan isi cloud dengan perangkat ini, lalu kirim hasilnya bila cloud belum memilikinya. */
+export async function gabungCloud(c: CloudSetting) {
+  const v = versi
+  const { waktu, paket } = await ambilPaket(c)
+  const r = await tenang(() => gabungkan(paket))
+  const akunBeda = await gabungAkun(paket.akun as PaketAkun | undefined)
+  perluPeriksa = false
+  if (r.bedaCloud || akunBeda || !paket.jejak) await kirim(c)
+  else { bersihkan(v); selesai(r.ubahLokal.length ? 'Perubahan dari perangkat lain diterima' : 'Tersinkron', waktu) }
+  await segarkanSesi()
 }
 
-/** Satu putaran sinkronisasi: periksa cloud, tarik bila perangkat bersih, unggah bila ada perubahan. */
-export async function sinkronSekarang(cfg: CloudSetting | undefined, opsi: { paksaUnggah?: boolean } = {}) {
+/** Satu putaran: gabungkan bila cloud berubah, unggah bila perangkat ini berubah. */
+export async function sinkronSekarang(cfg: CloudSetting | undefined) {
   const c = cfg
   if (!siap(c)) return setStatus({ fase: 'mati', pesan: cfg?.sinkron ? 'Lengkapi kata sandi (min. 12 karakter) dan tujuan cloud' : 'Sinkronisasi mati' })
   if (sibuk) return
@@ -72,32 +114,33 @@ export async function sinkronSekarang(cfg: CloudSetting | undefined, opsi: { pak
   sibuk = true
   setStatus({ fase: 'jalan', pesan: 'Menyinkronkan…' })
   try {
-    const remote = await infoRemote(c)
+    const remote = await cariBerkas(c, NAMA_SINKRON)
     const tercatat = baca(K.remote)
-    const kotor = !!baca(K.kotor)
-    const remoteBerubah = !!remote && (!tercatat || remote.ms > Date.parse(tercatat) + 2000)
-    if (remoteBerubah && !opsi.paksaUnggah) {
-      if (kotor || (!tercatat && !kosong())) return setStatus({ fase: 'konflik', pesan: 'Data di cloud berbeda dari data perangkat ini. Pilih salah satu.' })
-      await ambilDariCloud(c); return
+    if (!remote) return await kirim(c)
+    if (!tercatat) {
+      if (kosong()) return await ambilDariCloud(c)
+      return setStatus({ fase: 'konflik', pesan: 'Lokasi ini sudah berisi data. Pilih cara menyatukannya dengan data perangkat ini.' })
     }
-    if (kotor || !remote || opsi.paksaUnggah) await timpaCloud(c)
+    if (remote.waktu !== tercatat || perluPeriksa) return await gabungCloud(c)
+    if (baca(K.kotor)) await kirim(c)
     else setStatus({ fase: 'siap', pesan: 'Tersinkron', terakhir: status.terakhir })
   } catch (e) {
     setStatus({ fase: 'gagal', pesan: (e as Error).message })
   } finally { sibuk = false }
 }
 
-/** Mulai pemantauan: perubahan data → unggah setelah jeda; kembali online → unggah; periksa cloud berkala. */
+/** Mulai pemantauan: perubahan data → unggah setelah jeda; kembali online → unggah; periksa cloud setiap menit. */
 export function mulaiSinkron(ambilCloud: () => CloudSetting | undefined): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined
   const jadwal = (ms: number) => { clearTimeout(timer); timer = setTimeout(() => void sinkronSekarang(ambilCloud()), ms) }
-  const unsub = subscribe(() => { if (abaikan || !siap(ambilCloud())) return; tandaiKotor(); jadwal(15000) })
+  const unsub = subscribe(() => { if (abaikan || !siap(ambilCloud())) return; tandaiKotor(); jadwal(8000) })
+  pantauAkun(() => { if (siap(ambilCloud())) { tandaiKotor(); jadwal(8000) } })
   const on = () => void sinkronSekarang(ambilCloud())
   const off = () => { if (siap(ambilCloud())) setStatus({ fase: 'offline', pesan: status.kotor ? 'Offline: perubahan tersimpan lokal, diunggah saat online' : 'Offline: data tersimpan lokal' }) }
   window.addEventListener('online', on); window.addEventListener('offline', off)
-  const tiap = setInterval(on, 5 * 60 * 1000)
+  const tiap = setInterval(on, 60 * 1000)
   const awal = setTimeout(on, 2500)
-  return () => { unsub(); clearTimeout(timer); clearTimeout(awal); clearInterval(tiap); window.removeEventListener('online', on); window.removeEventListener('offline', off) }
+  return () => { unsub(); pantauAkun(() => undefined); clearTimeout(timer); clearTimeout(awal); clearInterval(tiap); window.removeEventListener('online', on); window.removeEventListener('offline', off) }
 }
 
 export const ubahStatus = setStatus

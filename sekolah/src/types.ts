@@ -75,6 +75,10 @@ export interface Sekolah {
   cloud?: CloudSetting
   /** Tampilan header: kustomisasi logo & nama sekolah. */
   tampilan?: TampilanSetting
+  /** Absensi kartu: jam masuk; pindaian setelahnya tercatat terlambat. */
+  jamMasuk?: string
+  kartu?: KartuSetting
+  perpus?: PerpusSetting
 }
 
 export interface TampilanSetting {
@@ -360,6 +364,8 @@ export interface CatatanHadir {
   status: StatusHadir
   masuk?: string // HH:MM
   pulang?: string
+  /** Waktu orang tua dikabari (siswa alpa). */
+  kabar?: string
   ket?: string
 }
 
@@ -434,11 +440,25 @@ export interface CloudSetting {
 }
 
 export interface JenisBayar { id: string; nama: string; nominal: number; periode: 'bulanan' | 'sekali'; jenjang?: Jenjang; tanggalTempo: number; aktif: boolean; /** sumber dana di Buku Kas Umum */ sumber?: string }
-export interface Tagihan { id: string; siswaId: string; jenisId: string; nama: string; periode: string; tahunAjaran: string; jumlah: number; potongan?: number; jatuhTempo: string; catatan?: string }
+export interface Tagihan { id: string; siswaId: string; jenisId: string; nama: string; periode: string; tahunAjaran: string; jumlah: number; potongan?: number; jatuhTempo: string; catatan?: string; /** tanggal pengingat terakhir dibuka untuk orang tua */ diingatkan?: string }
 export const METODE_BAYAR = ['Tunai', 'Transfer', 'QRIS', 'Lainnya'] as const
 export interface Pembayaran { id: string; tagihanId: string; siswaId: string; tanggal: string; jumlah: number; metode: (typeof METODE_BAYAR)[number]; noKuitansi: string; catatan?: string }
 
+export interface Buku {
+  id: string; kode: string; judul: string; pengarang?: string; penerbit?: string; tahun?: string; isbn?: string; kategori?: string; rak?: string
+  /** Jumlah eksemplar yang dimiliki (yang hilang sudah dikurangi). */
+  jumlah: number; harga?: number; ket?: string
+}
+export interface Pinjam {
+  id: string; bukuId: string; peminjam: 'siswa' | 'pegawai'; orangId: string; tanggal: string; tempo: string
+  kembali?: string; denda?: number; dendaLunas?: boolean; hilang?: boolean; ket?: string
+}
+export interface KartuSetting { arah: 'potret' | 'lanskap'; siswa: string; pegawai: string; belakang: boolean; ketentuan?: string }
+export interface PerpusSetting { lamaHari?: number; dendaPerHari?: number; maksBuku?: number }
+
 export interface Collections {
+  buku: Buku
+  pinjam: Pinjam
   jenisBayar: JenisBayar
   tagihan: Tagihan
   pembayaran: Pembayaran
@@ -458,7 +478,7 @@ export interface Collections {
   arsip: Arsip
 }
 export type CollectionName = keyof Collections
-export const COLLECTIONS: CollectionName[] = ['sekolah', 'siswa', 'pegawai', 'rombel', 'mapel', 'absensi', 'nilai', 'rapor', 'ekskul', 'tanah', 'bangunan', 'ruang', 'pengajuan', 'arsip', 'jenisBayar', 'tagihan', 'pembayaran']
+export const COLLECTIONS: CollectionName[] = ['sekolah', 'siswa', 'pegawai', 'rombel', 'mapel', 'absensi', 'nilai', 'rapor', 'ekskul', 'tanah', 'bangunan', 'ruang', 'pengajuan', 'arsip', 'jenisBayar', 'tagihan', 'pembayaran', 'buku', 'pinjam']
 
 // ---------- Prasarana ----------
 

@@ -42,6 +42,8 @@ export interface Akun {
   dibuat: string
   sandiDiubah: string
   loginTerakhir?: string
+  /** Waktu perubahan terakhir, untuk penggabungan antarperangkat. */
+  ubah?: number
   /** Data profil lengkap */
   jabatan?: string
   nip?: string
@@ -81,16 +83,17 @@ export interface Audit {
 
 interface Pemulihan { kdf: KdfParams; verifier: string; dekWrap: Bungkus }
 
-export const SEMUA_HALAMAN: PageId[] = ['dashboard', 'siswa', 'pegawai', 'induk', 'rombel', 'mapel', 'ekskul', 'absensiSiswa', 'absensiPegawai', 'nilai', 'asesmen', 'rapor', 'prasarana', 'administrasi', 'keuangan', 'validasi', 'pengaturan', 'akun']
+export const SEMUA_HALAMAN: PageId[] = ['dashboard', 'siswa', 'pegawai', 'induk', 'rombel', 'mapel', 'ekskul', 'absensiSiswa', 'absensiPegawai', 'nilai', 'asesmen', 'rapor', 'perpus', 'prasarana', 'administrasi', 'keuangan', 'validasi', 'pengaturan', 'akun']
 
 export const PERAN_BAWAAN: Peran[] = [
   { id: 'admin', nama: 'Administrator', ket: 'Akses penuh, termasuk akun, keamanan, cadangan data', halaman: SEMUA_HALAMAN, bawaan: true, wajib2fa: false },
   { id: 'kepsek', nama: 'Kepala Sekolah', ket: 'Melihat dan mengelola seluruh data sekolah', halaman: SEMUA_HALAMAN.filter((h) => h !== 'akun'), bawaan: true },
-  { id: 'operator', nama: 'Operator / Tata Usaha', ket: 'Data induk, rombel, absensi, rapor, prasarana', halaman: ['dashboard', 'siswa', 'pegawai', 'induk', 'rombel', 'mapel', 'ekskul', 'absensiSiswa', 'absensiPegawai', 'rapor', 'prasarana', 'administrasi', 'keuangan', 'validasi'], bidang: ['anak', 'sdm', 'umum', 'sarpras', 'tu'], bawaan: true },
+  { id: 'operator', nama: 'Operator / Tata Usaha', ket: 'Data induk, rombel, absensi, rapor, prasarana', halaman: ['dashboard', 'siswa', 'pegawai', 'induk', 'rombel', 'mapel', 'ekskul', 'absensiSiswa', 'absensiPegawai', 'rapor', 'perpus', 'prasarana', 'administrasi', 'keuangan', 'validasi'], bidang: ['anak', 'sdm', 'umum', 'sarpras', 'tu'], bawaan: true },
   { id: 'wali', nama: 'Wali Kelas', ket: 'Absensi, penilaian, dan rapor kelas yang diwalikan', halaman: ['dashboard', 'siswa', 'induk', 'absensiSiswa', 'nilai', 'asesmen', 'rapor', 'administrasi'], bidang: ['anak', 'guru'], bawaan: true },
   { id: 'guru', nama: 'Guru Mata Pelajaran', ket: 'Absensi dan penilaian kelas serta mapel yang diampu', halaman: ['dashboard', 'absensiSiswa', 'nilai', 'asesmen', 'administrasi'], bidang: ['guru'], bawaan: true },
   { id: 'sarpras', nama: 'Petugas Sarpras', ket: 'Data dan pengajuan prasarana', halaman: ['dashboard', 'prasarana', 'administrasi'], bidang: ['sarpras'], bawaan: true },
   { id: 'bendahara', nama: 'Bendahara', ket: 'Administrasi keuangan: BKU, pajak, RKAS, pembayaran siswa, honor', halaman: ['dashboard', 'siswa', 'administrasi', 'keuangan'], bidang: ['keuangan'], bawaan: true },
+  { id: 'pustakawan', nama: 'Pustakawan', ket: 'Katalog buku, peminjaman, pengembalian, dan denda', halaman: ['dashboard', 'perpus'], bawaan: true },
 ]
 
 export const KEBIJAKAN_DEFAULT: Kebijakan = { panjangMin: 12, maksGagal: 5, kunciMenit: 15, idleMenit: 15, masaBerlakuHari: 0 }
@@ -118,13 +121,33 @@ function db() {
   }))
 }
 async function all<T>(s: string): Promise<T[]> { return req((await db()).transaction(s).objectStore(s).getAll()) as Promise<T[]> }
-async function putS(s: string, v: unknown) { await req((await db()).transaction(s, 'readwrite').objectStore(s).put(v)) }
+async function putMentah(s: string, v: unknown) { await req((await db()).transaction(s, 'readwrite').objectStore(s).put(v)) }
+/** Catatan milik perangkat ini saja: tidak dibagikan ke perangkat lain. */
+const LOKAL = ['gagal', 'kunciSampai', 'loginTerakhir', 'totpLangkahTerakhir', 'google', 'ubah'] as const
+const bersama = (a: Akun) => { const o = { ...a } as Partial<Akun>; for (const k of LOKAL) delete o[k]; return o }
+const sidik = (a: Akun) => JSON.stringify(Object.entries(bersama(a)).filter(([, v]) => v !== undefined).sort(([x], [y]) => (x < y ? -1 : 1)))
+let saatUbahAkun: () => void = () => undefined
+/** Dipanggil saat akun, peran, atau kebijakan berubah, agar sinkronisasi mengirimnya. */
+export const pantauAkun = (f: () => void) => { saatUbahAkun = f }
+async function putS(s: string, v: unknown) {
+  if (s === 'akun') {
+    const a = v as Akun, lama = (await daftarAkun()).find((x) => x.id === a.id)
+    if (!lama || sidik(lama) !== sidik(a)) { a.ubah = Math.max(Date.now(), (lama?.ubah ?? 0) + 1); await putMentah(s, a); return saatUbahAkun() }
+  }
+  await putMentah(s, v)
+}
 async function delS(s: string, k: string) { await req((await db()).transaction(s, 'readwrite').objectStore(s).delete(k)) }
 async function meta<T>(key: string): Promise<T | undefined> {
   const r = await req((await db()).transaction('meta').objectStore('meta').get(key)) as { key: string; v: T } | undefined
   return r?.v
 }
-const setMeta = (key: string, v: unknown) => putS('meta', { key, v })
+const META_BERSAMA = ['peran', 'kebijakan', 'pemulihan'] as const
+async function setMeta(key: string, v: unknown) {
+  await putMentah('meta', { key, v })
+  if (!(META_BERSAMA as readonly string[]).includes(key)) return
+  await putMentah('meta', { key: `cap:${key}`, v: Date.now() })
+  saatUbahAkun()
+}
 
 const id = () => b64(randomBytes(12)).replace(/[+/=]/g, '')
 const now = () => new Date().toISOString()
@@ -475,7 +498,9 @@ export async function hapusAkun(s: Sesi, a: Akun) {
   if (a.id === s.akun.id) throw new Error('Tidak dapat menghapus akun sendiri.')
   const adminLain = (await daftarAkun()).filter((x) => x.id !== a.id && x.peranId === 'admin' && x.aktif)
   if (a.peranId === 'admin' && !adminLain.length) throw new Error('Harus tersisa minimal satu Administrator aktif.')
+  await setMeta('hapusAkun', { ...(await meta<Record<string, number>>('hapusAkun')), [a.id]: Date.now() })
   await delS('akun', a.id)
+  saatUbahAkun()
   await logAudit(s.akun.username, 'Hapus akun', true, a.username)
 }
 
@@ -489,6 +514,75 @@ export async function buatKodePemulihanBaru(s: Sesi) {
 
 export function sandiKedaluwarsa(a: Akun, k: Kebijakan) {
   return k.masaBerlakuHari > 0 && Date.now() - new Date(a.sandiDiubah).getTime() > k.masaBerlakuHari * 86400000
+}
+
+// ---------- Akun bersama antarperangkat ----------
+/** Akun dalam berkas data bersama (berkasnya terenkripsi). `kunci` menandai perangkat yang memakai kunci data yang sama. */
+export interface PaketAkun { kunci: string; akun: Akun[]; hapus: Record<string, number>; meta: Partial<Record<(typeof META_BERSAMA)[number], { t: number; v: unknown }>> }
+
+async function idKunci() {
+  const ada = await meta<string>('idKunci')
+  if (ada) return ada
+  const baru = id()
+  await setMeta('idKunci', baru)
+  return baru
+}
+export async function eksporAkun(): Promise<PaketAkun> {
+  const m: PaketAkun['meta'] = {}
+  for (const k of META_BERSAMA) { const v = await meta(k); if (v !== undefined) m[k] = { t: (await meta<number>(`cap:${k}`)) ?? 0, v } }
+  return { kunci: await idKunci(), akun: (await daftarAkun()).map((a) => ({ ...bersama(a), gagal: 0, ubah: a.ubah ?? 0 }) as Akun), hapus: (await meta<Record<string, number>>('hapusAkun')) ?? {}, meta: m }
+}
+/**
+ * Gabungkan akun dari perangkat lain (perubahan terakhir yang dipakai). Mengembalikan true bila perangkat ini punya
+ * perubahan yang belum ada di `p`. Perangkat yang dipasang terpisah memakai kunci berbeda, sehingga akunnya tetap terpisah.
+ * shortcut: dua akun bernama pengguna sama yang dibuat bersamaan di dua perangkat tidak diganti namanya otomatis; ubah lewat Kelola akun.
+ */
+export async function gabungAkun(p: PaketAkun | undefined): Promise<boolean> {
+  if (!p) return true
+  if (p.kunci !== await idKunci()) return false
+  let kirim = false
+  const punya = new Map((await daftarAkun()).map((a) => [a.id, a])), hapus = { ...(await meta<Record<string, number>>('hapusAkun')) }
+  for (const [k, t] of Object.entries(p.hapus ?? {})) hapus[k] = Math.max(hapus[k] ?? 0, t)
+  if (Object.keys(hapus).some((k) => hapus[k] !== p.hapus?.[k])) kirim = true
+  await setMeta('hapusAkun', hapus)
+  for (const b of p.akun) {
+    const a = punya.get(b.id)
+    if ((hapus[b.id] ?? 0) >= (b.ubah ?? 0) && hapus[b.id]) { kirim = true; continue }
+    if (!a) await putMentah('akun', b)
+    else if ((b.ubah ?? 0) > (a.ubah ?? 0)) await putMentah('akun', { ...b, gagal: a.gagal, kunciSampai: a.kunciSampai, loginTerakhir: a.loginTerakhir, totpLangkahTerakhir: a.totpLangkahTerakhir, google: a.google })
+    else if ((a.ubah ?? 0) > (b.ubah ?? 0)) kirim = true
+  }
+  for (const a of punya.values()) {
+    if (hapus[a.id] && hapus[a.id] >= (a.ubah ?? 0)) await delS('akun', a.id)
+    else if (!p.akun.some((b) => b.id === a.id)) kirim = true
+  }
+  for (const k of META_BERSAMA) {
+    const t = (await meta<number>(`cap:${k}`)) ?? 0, r = p.meta?.[k]
+    if (r && r.t > t) { await putMentah('meta', { key: k, v: r.v }); await putMentah('meta', { key: `cap:${k}`, v: r.t }) }
+    else if (t > (r?.t ?? 0)) kirim = true
+  }
+  return kirim
+}
+/** Perangkat baru bergabung ke data bersama: pakai akun yang sudah ada di sana. Ditandai sementara sampai pengguna berhasil masuk. */
+export async function pasangDariPaket(p: PaketAkun | undefined) {
+  if (await adaAkun()) throw new Error('Perangkat ini sudah memiliki akun.')
+  if (!p?.akun?.length) throw new Error('Data bersama belum memuat akun. Buka SIMAS versi terbaru di perangkat utama, lalu tekan "Sinkronkan sekarang" di sana.')
+  await setMeta('gabungTunda', true)
+  await setMeta('idKunci', p.kunci)
+  await gabungAkun(p)
+}
+export const selesaiGabung = () => setMeta('gabungTunda', false)
+/** Penggabungan yang tidak diselesaikan (halaman ditutup sebelum masuk) dibatalkan agar bisa diulang dari awal. */
+export async function batalkanGabungTunda() {
+  if (!await meta<boolean>('gabungTunda')) return
+  for (const a of await daftarAkun()) await delS('akun', a.id)
+  for (const k of ['idKunci', 'hapusAkun', ...META_BERSAMA, ...META_BERSAMA.map((x) => `cap:${x}`), 'gabungTunda']) await delS('meta', k)
+}
+/** Isi terbaru akun dan peran untuk sesi yang sedang berjalan; undefined bila akun sudah dihapus atau dinonaktifkan. */
+export async function akunTerkini(aid: string): Promise<{ akun: Akun; peran: Peran } | undefined> {
+  const akun = (await daftarAkun()).find((a) => a.id === aid)
+  if (!akun?.aktif) return undefined
+  return { akun, peran: (await daftarPeran()).find((p) => p.id === akun.peranId) ?? PERAN_BAWAAN[4] }
 }
 
 export { randomBytes }

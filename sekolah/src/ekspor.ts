@@ -4,9 +4,10 @@ import { registerById } from './administrasi'
 import type { CollectionName } from './types'
 
 export type Sel = string | number | boolean | undefined
-export interface Lembar { nama: string; kolom: string[]; baris: Sel[][] }
+export interface Lembar { nama: string; kolom: string[]; baris: Sel[][]; /** kolom (mulai 0) berisi rupiah: ditampilkan dengan pemisah ribuan */ rupiah?: number[] }
 
 const NAMA_KOLEKSI: Record<CollectionName, string> = {
+  buku: 'Katalog Buku', pinjam: 'Peminjaman Buku',
   sekolah: 'Profil Sekolah', siswa: 'Peserta Didik', pegawai: 'GTK', rombel: 'Rombel', mapel: 'Mata Pelajaran', absensi: 'Absensi',
   nilai: 'Nilai', rapor: 'Catatan Rapor', ekskul: 'Ekstrakurikuler', tanah: 'Tanah', bangunan: 'Bangunan', ruang: 'Ruang',
   pengajuan: 'Pengajuan Prasarana', arsip: 'Administrasi', jenisBayar: 'Jenis Pembayaran', tagihan: 'Tagihan', pembayaran: 'Pembayaran',
@@ -121,7 +122,7 @@ function xmlLembar(l: Lembar) {
     if (typeof v === 'boolean') return `<c r="${ref}"${gaya} t="b"><v>${v ? 1 : 0}</v></c>`
     return `<c r="${ref}"${gaya} t="inlineStr"><is><t xml:space="preserve">${esc(String(v))}</t></is></c>`
   }
-  const rows = [l.kolom, ...l.baris].map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => sel(v, kol(ci) + (ri + 1), ri === 0 ? ' s="1"' : '')).join('')}</row>`).join('')
+  const rows = [l.kolom, ...l.baris].map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => sel(v, kol(ci) + (ri + 1), ri === 0 ? ' s="1"' : l.rupiah?.includes(ci) ? ' s="2"' : '')).join('')}</row>`).join('')
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${lebar.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData></worksheet>`
 }
 
@@ -133,7 +134,7 @@ export function buatXlsx(lembar: Lembar[]): Uint8Array {
     { nama: '_rels/.rels', isi: `${X}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
     { nama: 'xl/workbook.xml', isi: `${X}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${ada.map((l, i) => `<sheet name="${esc(l.nama)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>` },
     { nama: 'xl/_rels/workbook.xml.rels', isi: `${X}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${ada.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${ada.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
-    { nama: 'xl/styles.xml', isi: `${X}<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE2E8F0"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>` },
+    { nama: 'xl/styles.xml', isi: `${X}<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE2E8F0"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>` },
     ...ada.map((l, i) => ({ nama: `xl/worksheets/sheet${i + 1}.xml`, isi: xmlLembar(l) })),
   ])
 }

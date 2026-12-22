@@ -13,8 +13,8 @@ vi.mock('../src/cloud', () => ({
 }))
 
 import { IndexedDbBackend } from '../src/db'
-import { getState, initStore, put } from '../src/store'
-import { sinkronSekarang, ubahStatus } from '../src/sinkron'
+import { getState, initStore, put, remove } from '../src/store'
+import { gabungCloud, sinkronSekarang, ubahStatus } from '../src/sinkron'
 import type { CloudSetting, Siswa } from '../src/types'
 
 const C: CloudSetting = { tujuan: 'webdav', sinkron: true, sandiOto: 'kata-sandi-sinkron-1' }
@@ -37,32 +37,47 @@ describe('sinkronisasi otomatis', () => {
     expect(mem.has('simas.sync.kotor')).toBe(false)
   })
 
-  it('mengambil data cloud bila perangkat bersih dan cloud lebih baru', async () => {
-    await put('siswa', murid('1', 'Budi'))
-    mem.set('simas.sync.kotor', '1')
-    await sinkronSekarang(C) // unggah
-    await put('siswa', murid('2', 'Ani'))
-    mem.set('simas.sync.kotor', '1')
-    await sinkronSekarang(C) // unggah versi dengan 2 murid
-    // perangkat lain mengubah cloud
-    cloud.waktu = new Date(Date.now() + 3600e3).toISOString()
-    mem.delete('simas.sync.kotor')
-    await put('siswa', murid('3', 'lokal'))
-    mem.delete('simas.sync.kotor')
+  it('dua perangkat yang bekerja bersamaan mendapat gabungan, termasuk hapusan', async () => {
+    const memA = new Map<string, string>(), memB = new Map<string, string>(), dbA = `A-${Math.random()}`, dbB = `B-${Math.random()}`
+    let kini = mem
+    const pakai = async (db: string, m: Map<string, string>) => {
+      if (kini !== mem) { kini.clear(); mem.forEach((v, k) => kini.set(k, v)) }
+      mem.clear(); m.forEach((v, k) => mem.set(k, v)); kini = m
+      await initStore(new IndexedDbBackend(db)); ubahStatus({ fase: 'siap' })
+    }
+    const nama = () => getState().siswa.map((s) => s.nama).sort()
+    const kotor = () => mem.set('simas.sync.kotor', '1')
+    await pakai(dbA, memA)
+    await put('siswa', murid('1', 'Budi')); await put('siswa', murid('2', 'Ani')); kotor()
     await sinkronSekarang(C)
-    expect(getState().siswa.map((s) => s.nama).sort()).toEqual(['Ani', 'Budi'])
+    await pakai(dbB, memB) // perangkat kosong mengambil data bersama
+    await sinkronSekarang(C)
+    expect(nama()).toEqual(['Ani', 'Budi'])
+    await put('siswa', murid('3', 'dari B')); await remove('siswa', '2'); kotor()
+    await sinkronSekarang(C)
+    await pakai(dbA, memA)
+    await put('siswa', { ...murid('1', 'Budi'), telepon: '08' } as Siswa); kotor()
+    await sinkronSekarang(C)
+    expect(nama()).toEqual(['Budi', 'dari B'])
+    await pakai(dbB, memB)
+    await sinkronSekarang(C)
+    expect(nama()).toEqual(['Budi', 'dari B'])
+    expect(getState().siswa.find((s) => s.id === '1')!.telepon).toBe('08')
+    const n = cloud.timpaan
+    await sinkronSekarang(C)
+    expect(cloud.timpaan).toBe(n) // tidak ada unggahan berulang tanpa perubahan
   })
 
-  it('tidak menimpa diam-diam bila kedua sisi berubah (bentrok)', async () => {
-    await put('siswa', murid('1', 'Budi'))
-    mem.set('simas.sync.kotor', '1')
+  it('perangkat berisi data tidak digabung diam-diam saat pertama kali bertemu data bersama', async () => {
+    await put('siswa', murid('1', 'Budi')); mem.set('simas.sync.kotor', '1')
     await sinkronSekarang(C)
-    cloud.waktu = new Date(Date.now() + 3600e3).toISOString()
-    await put('siswa', murid('2', 'Baru'))
-    mem.set('simas.sync.kotor', '1')
-    const sebelum = cloud.timpaan
+    mem.clear()
+    await initStore(new IndexedDbBackend(`lain-${Math.random()}`))
+    await put('siswa', murid('9', 'Lokal')); mem.set('simas.sync.kotor', '1')
+    const n = cloud.timpaan
     await sinkronSekarang(C)
-    expect(cloud.timpaan).toBe(sebelum)
+    expect([cloud.timpaan, getState().siswa.length]).toEqual([n, 1])
+    await gabungCloud(C)
     expect(getState().siswa.length).toBe(2)
   })
 

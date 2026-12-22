@@ -8,6 +8,7 @@ import { put, remove, useCol, useSekolah } from '../store'
 import { AGAMA, JENJANG, type Jenjang, type OrangTua, type Siswa, type StatusSiswa } from '../types'
 import { Avatar, Btn, Card, Empty, Field, Inp, Modal, PageHead, Ringkas, Sel, toast, tanya } from '../ui'
 import { download, fmtTanggal, toCsv, uid, umur } from '../util'
+import { KartuIdentitas } from '../kartu'
 import { UnggahData } from '../UnggahData'
 
 const STATUS: StatusSiswa[] = ['Aktif', 'Lulus', 'Mutasi Keluar', 'Keluar', 'Meninggal']
@@ -26,6 +27,7 @@ export default function SiswaPage() {
   const [status, setStatus] = useState('Aktif')
   const [edit, setEdit] = useState<Siswa | null>(null)
   const [unggah, setUnggah] = useState(false)
+  const [kartu, setKartu] = useState<{ awal?: string } | null>(null)
 
   const rombelOf = useMemo(() => {
     const m = new Map<string, string>()
@@ -50,6 +52,7 @@ export default function SiswaPage() {
     <div>
       <PageHead title="Peserta Didik" sub="Identitas siswa / peserta didik dari PAUD sampai SMA">
         {!cak.terbatas && <Btn icon="upload" onClick={() => setUnggah(true)}>Template &amp; Unggah</Btn>}
+        <Btn icon="kartu" onClick={() => setKartu({})}>Kartu Pelajar</Btn>
         <Btn icon="download" onClick={exportCsv}>Ekspor CSV</Btn>
         {!cak.terbatas && <Btn icon="plus" kind="primary" onClick={() => setEdit(siswaBaru((jenjang || 'SD') as Jenjang))}>Tambah Siswa</Btn>}
       </PageHead>
@@ -79,6 +82,7 @@ export default function SiswaPage() {
                     <td className="c">{s.jenjang}</td><td className="c">{rombelOf.get(s.id) ?? '-'}</td>
                     <td><span className={`pill ${s.status === 'Aktif' ? 'ok' : ''}`}>{s.status}</span></td>
                     <td className="row-actions">
+                      <Btn icon="kartu" kind="ghost" title="Kartu pelajar" onClick={() => setKartu({ awal: s.id })} />
                       <Btn icon="edit" kind="ghost" title="Ubah" onClick={() => setEdit(s)} />
                       {!cak.terbatas && <Btn icon="trash" kind="ghost" title="Hapus" onClick={async () => { if (await tanya(`Hapus ${s.nama}?`)) { await remove('siswa', s.id); toast('Dihapus') } }} />}
                     </td>
@@ -89,6 +93,7 @@ export default function SiswaPage() {
           </div>
         )}
       </Card>
+      {kartu && <KartuIdentitas jenis="siswa" awal={kartu.awal} onClose={() => setKartu(null)} />}
       {unggah && <UnggahData jenis="siswa" onClose={() => setUnggah(false)} />}
       {edit && <SiswaForm key={edit.id} initial={edit} onClose={() => setEdit(null)} onLagi={cak.terbatas ? undefined : (j) => setEdit(siswaBaru(j))} />}
     </div>

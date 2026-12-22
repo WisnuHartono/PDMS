@@ -228,7 +228,7 @@ type Status = 'ada' | 'lain' | 'tidak'
 interface HasilItem { status: Status; kondisi: string; catatan?: string; waktu?: string }
 const KET: Record<Status, string> = { ada: 'Ditemukan', lain: 'Ruang lain', tidak: 'Tidak ditemukan' }
 
-function Pemindai({ onKode }: { onKode: (k: string) => void }) {
+export function Pemindai({ onKode }: { onKode: (k: string) => void }) {
   const vid = useRef<HTMLVideoElement>(null)
   const [galat, setGalat] = useState('')
   const terakhir = useRef({ k: '', t: 0 })

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { KopSurat, RekapBulanan, TandaTangan } from '../print'
+import { gabungDraf } from '../gabung'
 import { getSekolah, put, useCol } from '../store'
 import { STATUS_HADIR_LABEL, STATUS_HADIR_PEGAWAI, type CatatanHadir, type JenisPegawai, type StatusHadir } from '../types'
 import { Avatar, Btn, Card, Empty, PageHead, Tabs, printDoc, toast } from '../ui'
@@ -27,7 +28,15 @@ function Harian() {
   const ada = absensi.find((a) => a.id === id)
   const [data, setData] = useState<Record<string, CatatanHadir>>({})
   const [dirty, setDirty] = useState(false)
-  useEffect(() => { setData(ada?.data ?? {}); setDirty(false) }, [id, ada])
+  // Lembar yang sama diperbarui perangkat lain: isian yang sedang diketik tetap dipertahankan.
+  const dasar = useRef<{ id: string; data: Record<string, CatatanHadir> }>({ id: '', data: {} })
+  useEffect(() => {
+    const lama = dasar.current, baru = { id, data: ada?.data ?? {} }
+    dasar.current = baru
+    if (lama.id === id) return setData((d) => gabungDraf(lama.data, d, baru.data))
+    setData(baru.data)
+    setDirty(false)
+  }, [id, ada])
 
   const list = pegawai.filter((p) => p.aktif && (!jenis || p.jenis === jenis)).sort((a, b) => a.nama.localeCompare(b.nama))
   if (!pegawai.length) return <Empty>Belum ada data guru / pegawai.</Empty>

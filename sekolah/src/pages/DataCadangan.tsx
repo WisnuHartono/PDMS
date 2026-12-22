@@ -1,21 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { adaAppsScript, adaDesktop, adaPilihFolder, awalanBerkas, daftar, folderSiap, izinkanFolder, googleTerhubung, hubungkanGoogle, jatuhTempo, KOSONG, pilihFolder, putusGoogle, unduh, unggah, uji, type BerkasCloud } from '../cloud'
+import { adaAppsScript, adaDesktop, awalanBerkas, daftar, folderSiap, izinkanFolder, googleTerhubung, hubungkanGoogle, jatuhTempo, KOSONG, putusGoogle, siapkanFolderBersama, unduh, unggah, uji, type BerkasCloud } from '../cloud'
 import { MIME_XLSX, buatXlsx, buatZip, csvDari, susunLembar } from '../ekspor'
-import { ambilDariCloud, sinkronSekarang, timpaCloud, useStatusSinkron } from '../sinkron'
+import { ambilDariCloud, gabungCloud, lupakanCloud, sinkronSekarang, timpaCloud, useStatusSinkron } from '../sinkron'
 import { LampuKoneksi } from '../koneksi'
+import { IsianLokasi, TUJUAN, lokasiLengkap } from '../lokasiCloud'
 import { seedDemo } from '../seed'
 import { DEFAULT_SEKOLAH, cadanganTerenkripsi, exportTerenkripsi, getState, importJson, put, resetAll, useSekolah } from '../store'
 import type { CloudSetting, TujuanCadangan } from '../types'
 import { Btn, Card, Field, toast, tanya } from '../ui'
 import { download, fmtTanggal, readFileAsText, today } from '../util'
-
-const TUJUAN: [TujuanCadangan, string, string][] = [
-  ['lokal', 'Unduhan browser (tanpa cloud)', 'Berkas diunduh ke perangkat ini'],
-  ['folder', 'Folder di perangkat (pilih lokasi)', 'Folder lokal, flashdisk, atau folder sinkron Google Drive/OneDrive/Dropbox'],
-  ['gdrive', 'Google Drive (versi web)', 'Izin langsung ke akun Google (versi web)'],
-  ['webdav', 'WebDAV (Nextcloud, dll.)', 'Nextcloud, ownCloud, Synology, Box, dll.'],
-  ['appsscript', 'Google Drive saya (Apps Script)', 'Tersedia bila aplikasi dibuka dari Web App Apps Script; tanpa Client ID'],
-]
 
 function KonfirmasiBtn({ label, tanya: q, onYa, danger }: { label: ReactNode; tanya: string; onYa: () => Promise<void>; danger?: boolean }) {
   const [siap, setSiap] = useState(false)
@@ -36,6 +29,7 @@ export default function DataCadangan() {
   useEffect(() => { if (tersimpan.tujuan === 'folder') void folderSiap(tersimpan).then(setIzinFolder) }, [tersimpan.tujuan, tersimpan.folder, st.fase])
   const [sibuk, setSibuk] = useState('')
   const [sandi, setSandi] = useState('')
+  const [folderUrl, setFolderUrl] = useState('')
   const [pilihan, setPilihan] = useState<BerkasCloud[] | null>(null)
   const [lembarDipilih, setLembarDipilih] = useState('')
   const [pemisah, setPemisah] = useState<';' | ','>(';')
@@ -43,7 +37,12 @@ export default function DataCadangan() {
   useEffect(() => { setC({ ...KOSONG, ...sekolah.cloud }) }, [sekolah.cloud])
   const ubah = (p: Partial<CloudSetting>) => setC((o) => ({ ...o, ...p }))
   const berubah = JSON.stringify(c) !== JSON.stringify(tersimpan)
-  const simpanC = async (p: Partial<CloudSetting> = {}) => { await put('sekolah', { ...sekolah, cloud: { ...c, ...p } }); }
+  const simpanC = async (p: Partial<CloudSetting> = {}) => {
+    const n = { ...c, ...p }
+    // lokasi lain berarti berkas lain: mulai mengenali isinya dari awal
+    if ((['tujuan', 'folder', 'subfolder', 'davUrl', 'davUser', 'gClientId'] as const).some((k) => (n[k] ?? '') !== (tersimpan[k] ?? ''))) lupakanCloud()
+    await put('sekolah', { ...sekolah, cloud: n })
+  }
   const jalan = async (nama: string, f: () => Promise<void>) => {
     setSibuk(nama)
     try { await f() } catch (e) { toast(`Gagal: ${(e as Error).message}`) } finally { setSibuk('') }
@@ -59,11 +58,10 @@ export default function DataCadangan() {
 
   const kunci = sandi || c.sandiOto || ''
   const tampilFase = { mati: '', siap: 'ok', jalan: 'warn', offline: 'warn', tunda: 'warn', konflik: 'bad', gagal: 'bad' }[st.fase]
-  const lokasiLengkap = c.tujuan === 'webdav' ? !!(c.davUrl && c.davUser) : c.tujuan === 'folder' ? !!c.folder : c.tujuan === 'gdrive' ? !!c.gClientId : c.tujuan === 'appsscript' ? adaAppsScript() : false
 
   return (
     <div className="dc">
-      <Card title="Sinkronisasi otomatis & lokasi cloud" className="mb">
+      <Card title="Data bersama & lokasi cloud" className="mb">
         <div className="dc-status">
           <LampuKoneksi />
           <em className={`pill ${tampilFase}`}>{{ mati: 'Mati', siap: 'Tersinkron', jalan: 'Menyinkronkan', offline: 'Offline', tunda: 'Menunggu izin', konflik: 'Bentrok data', gagal: 'Gagal' }[st.fase]}</em>
@@ -75,9 +73,10 @@ export default function DataCadangan() {
         </div>
         {st.fase === 'konflik' && (
           <div className="notice warn dc-konflik">
-            <span>Data di cloud berbeda dari data perangkat ini (mis. diubah dari perangkat lain). Pilih mana yang dipakai — yang tidak dipilih akan tertimpa.</span>
+            <span>Lokasi ini sudah berisi data. <b>Gabungkan</b> menyatukan keduanya: data yang hanya ada di salah satu sisi tetap ada, isian yang berbeda memakai perubahan terakhir. Jangan digabung bila salah satunya data contoh.</span>
+            <Btn kind="primary" disabled={!!sibuk} onClick={() => jalan('gabung', async () => { await gabungCloud(tersimpan); toast('Data digabungkan') })}>{sibuk === 'gabung' ? 'Menggabungkan…' : 'Gabungkan'}</Btn>
             <Btn disabled={!!sibuk} onClick={async () => { if (await tanya('Ganti data di perangkat ini dengan data dari cloud?', 'Ganti')) jalan('ambil', async () => { await ambilDariCloud(tersimpan); toast('Data diperbarui dari cloud') }) }}>Pakai data cloud</Btn>
-            <Btn kind="danger" disabled={!!sibuk} onClick={async () => { if (await tanya('Timpa data di cloud dengan data perangkat ini?', 'Timpa')) jalan('timpa', async () => { await timpaCloud(tersimpan); toast('Cloud diperbarui dari perangkat ini') }) }}>Pakai data perangkat ini</Btn>
+            <Btn kind="danger" disabled={!!sibuk} onClick={async () => { if (await tanya('Timpa data di cloud dengan data perangkat ini? Semua perangkat lain yang tersambung akan mengikuti, dan data yang hanya ada di cloud terhapus.', 'Timpa')) jalan('timpa', async () => { await timpaCloud(tersimpan); toast('Cloud diperbarui dari perangkat ini') }) }}>Pakai data perangkat ini</Btn>
           </div>
         )}
         <div className="form-grid four dc-form">
@@ -86,24 +85,10 @@ export default function DataCadangan() {
               {TUJUAN.filter(([id]) => id !== 'appsscript' || adaAppsScript() || c.tujuan === id).map(([id, l]) => <option key={id} value={id}>{l}</option>)}
             </select>
           </Field>
-          {c.tujuan === 'webdav' && <>
-            <Field label="Alamat WebDAV (https)" span={2}><input value={c.davUrl ?? ''} onChange={(e) => ubah({ davUrl: e.target.value })} placeholder="https://cloud.contoh.sch.id/remote.php/dav/files/admin/" /></Field>
-            <Field label="Pengguna" span={1}><input value={c.davUser ?? ''} onChange={(e) => ubah({ davUser: e.target.value })} autoComplete="off" /></Field>
-            <Field label="Kata sandi aplikasi" span={1}><input type="password" value={c.davSandi ?? ''} onChange={(e) => ubah({ davSandi: e.target.value })} autoComplete="new-password" /></Field>
-          </>}
-          {c.tujuan === 'gdrive' && <Field label="OAuth Client ID Google" span={3}><input value={c.gClientId ?? ''} onChange={(e) => ubah({ gClientId: e.target.value })} placeholder="1234567890-abc.apps.googleusercontent.com" /></Field>}
-          {c.tujuan === 'folder' && <>
-            <Field label="Folder penyimpanan lokal" span={2}>
-              {adaPilihFolder()
-                ? <div className="filters"><Btn onClick={() => jalan('pf', async () => { const p = await pilihFolder(); if (p) { ubah({ folder: p }); setIzinFolder(true) } })}>Pilih folder…</Btn><code className="small dc-path" title={c.folder}>{c.folder || 'belum dipilih'}</code></div>
-                : <span className="small bad-t">Browser ini belum mendukung pilih folder (pakai Chrome/Edge atau aplikasi Windows).</span>}
-            </Field>
-            <Field label="Subfolder (opsional)" span={1}><input value={c.subfolder ?? ''} onChange={(e) => ubah({ subfolder: e.target.value })} placeholder="mis. SIMAS 2026" /></Field>
-            <Field label="Awalan nama berkas" span={1}><input value={c.awalan ?? ''} onChange={(e) => ubah({ awalan: e.target.value.replace(/[^\w-]+/g, '') })} placeholder="simas" /></Field>
-          </>}
+          <IsianLokasi c={c} ubah={ubah} onFolder={() => setIzinFolder(true)} />
           {c.tujuan !== 'lokal' && <>
             <Field label="Kata sandi enkripsi (min. 12 karakter)" span={2}><input type="password" value={c.sandiOto ?? ''} onChange={(e) => ubah({ sandiOto: e.target.value })} autoComplete="new-password" placeholder="Dipakai mengunci data sebelum dikirim" /></Field>
-            <Field label="Sinkronisasi otomatis" span={1}><label className="dc-cek"><input type="checkbox" checked={!!c.sinkron} disabled={(c.sandiOto?.length ?? 0) < 12 || !lokasiLengkap} onChange={(e) => ubah({ sinkron: e.target.checked })} /> Aktif saat online</label></Field>
+            <Field label="Data bersama" span={1}><label className="dc-cek"><input type="checkbox" checked={!!c.sinkron} disabled={(c.sandiOto?.length ?? 0) < 12 || !lokasiLengkap(c)} onChange={(e) => ubah({ sinkron: e.target.checked })} /> Gabungkan otomatis</label></Field>
           </>}
         </div>
         <div className="filters">
@@ -112,9 +97,16 @@ export default function DataCadangan() {
           {c.tujuan === 'gdrive' && gOk && <><em className="pill ok">Google terhubung</em><Btn kind="ghost" onClick={() => { putusGoogle(); setGOk(false); toast('Izin Google dicabut') }}>Putuskan</Btn></>}
           {c.tujuan === 'gdrive' && !gOk && <Btn disabled={!c.gClientId || !!sibuk} onClick={() => jalan('g', async () => { await simpanC(); await hubungkanGoogle(c.gClientId!); setGOk(true); toast('Google Drive terhubung') })}>Hubungkan Google Drive</Btn>}
         </div>
+        {c.tujuan === 'appsscript' && adaAppsScript() && (
+          <div className="filters">
+            <Btn disabled={!!sibuk} onClick={() => jalan('fb', async () => setFolderUrl((await siapkanFolderBersama()).url))}>{sibuk === 'fb' ? 'Menyiapkan…' : 'Siapkan folder bersama'}</Btn>
+            {folderUrl ? <span className="small">Buka <a href={folderUrl} target="_blank" rel="noreferrer">folder ini</a>, tekan Bagikan, lalu tambahkan email guru sebagai <b>Editor</b>.</span> : <span className="small muted">Sekali saja oleh pemilik Apps Script, agar semua akun Google memakai data yang sama.</span>}
+          </div>
+        )}
         <details className="dc-det">
           <summary>Cara kerja &amp; panduan penyambungan</summary>
-          <p className="small"><b>Cara kerja.</b> Data selalu tersimpan lebih dulu di perangkat ini, sehingga aplikasi tetap bisa dipakai tanpa internet. Saat online, setiap perubahan (data, dokumen/lampiran, foto) diunggah otomatis ±15 detik kemudian, terenkripsi dengan kata sandi di atas, sehingga penyedia cloud tidak dapat membacanya. Perubahan saat offline menunggu dan diunggah otomatis begitu koneksi kembali. SIMAS memeriksa cloud tiap 5 menit dan saat dibuka: bila perangkat ini tidak punya perubahan tertunda, data terbaru dari cloud diambil; bila keduanya berubah, SIMAS tidak menimpa diam-diam dan meminta Anda memilih. Akun login tidak ikut disinkronkan.</p>
+          <p className="small"><b>Cara kerja.</b> Data tersimpan lebih dulu di perangkat ini, sehingga aplikasi tetap bisa dipakai tanpa internet. Saat online, perubahan digabungkan dengan satu berkas terenkripsi di cloud: dikirim ±10 detik setelah Anda menyimpan, dan perubahan dari perangkat lain diterima sekitar satu menit sekali. Dua orang yang mengisi siswa atau isian berbeda tidak saling menimpa; bila isian yang sama diubah berdua, perubahan terakhir yang dipakai.</p>
+          <p className="small"><b>Menambah perangkat atau guru.</b> Buat akunnya di <i>Akun &amp; Keamanan</i>, tunggu status Tersinkron, lalu di perangkat baru pilih <b>Gabung ke data bersama</b> pada halaman pemasangan pertama. Isi lokasi dan kata sandi enkripsi yang sama, kemudian masuk dengan akun tersebut. Setiap perangkat yang bergabung menyimpan salinan seluruh data sekolah (terenkripsi), jadi gabungkan hanya perangkat yang dipercaya. Google Drive (versi web) hanya bisa dipakai bersama dengan akun Google yang sama.</p>
           {c.tujuan === 'lokal' && <p className="small">Pilih tujuan cloud di atas untuk mengaktifkan sinkronisasi. Dengan “Lokal”, cadangan hanya diunduh sebagai berkas.</p>}
           {c.tujuan === 'folder' && <ol className="small"><li>Tekan “Pilih folder…” dan tentukan lokasi bebas: folder biasa, flashdisk/hard disk eksternal, atau folder jaringan. Subfolder dan awalan nama berkas bisa disesuaikan.</li><li>Ingin otomatis naik ke cloud? Pilih folder di dalam <i>Google Drive untuk desktop</i>, OneDrive, atau Dropbox; aplikasi sinkronisasinya yang mengunggah, tanpa SIMAS mengetahui sandi akun Anda.</li><li>Di browser (Chrome/Edge) izin akses folder berlaku per sesi dan perlu disetujui lagi saat dibuka ulang (tombol “Izinkan akses folder”). Aplikasi Windows tidak memerlukannya.</li></ol>}
           {c.tujuan === 'gdrive' && <>
@@ -191,8 +183,9 @@ export default function DataCadangan() {
 
       <Card title="Data contoh & penghapusan" className="mt">
         <div className="btn-row">
-          <KonfirmasiBtn label="Muat data contoh" tanya="Klik lagi: data saat ini diganti data contoh" onYa={async () => { await seedDemo(); toast('Data contoh dimuat') }} />
-          <KonfirmasiBtn danger label="Hapus semua data" tanya="Klik lagi untuk menghapus SELURUH data" onYa={async () => { await resetAll(); await put('sekolah', DEFAULT_SEKOLAH); toast('Semua data dihapus') }} />
+          {tersimpan.sinkron && <span className="small muted">Hanya berlaku di perangkat ini; sambungan ke data bersama ikut dilepas.</span>}
+          <KonfirmasiBtn label="Muat data contoh" tanya="Klik lagi: data saat ini diganti data contoh" onYa={async () => { await seedDemo(); lupakanCloud(); toast('Data contoh dimuat') }} />
+          <KonfirmasiBtn danger label="Hapus semua data" tanya="Klik lagi untuk menghapus SELURUH data" onYa={async () => { await resetAll(); lupakanCloud(); await put('sekolah', DEFAULT_SEKOLAH); toast('Semua data dihapus') }} />
         </div>
       </Card>
     </div>
@@ -200,7 +193,7 @@ export default function DataCadangan() {
 
   async function pulihkan(teks: string) {
     if (cadanganTerenkripsi(teks) && !kunci) return toast('Isi kata sandi cadangan terlebih dahulu.')
-    if (!await tanya('Pulihkan akan MENGGANTI seluruh data saat ini. Lanjutkan?')) return
+    if (!await tanya(tersimpan.sinkron ? 'Pulihkan akan MENGGANTI seluruh data saat ini, juga di semua perangkat yang memakai data bersama. Lanjutkan?' : 'Pulihkan akan MENGGANTI seluruh data saat ini. Lanjutkan?')) return
     try { await importJson(teks, kunci); toast('Data berhasil dipulihkan') } catch (err) { toast(`Gagal: ${(err as Error).message}`) }
   }
 }

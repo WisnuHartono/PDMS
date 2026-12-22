@@ -110,20 +110,29 @@ export function readFileAsText(f: File): Promise<string> {
   })
 }
 
-/** Perkecil foto agar database tetap ringan. */
-export async function fotoKecil(f: File, max = 320): Promise<string> {
+/** Bidang potong di tengah dengan perbandingan lebar:tinggi tertentu; kelebihan tinggi lebih banyak dibuang dari bawah agar kepala tidak terpotong. */
+export function bidangPotong(w: number, h: number, rasio: number) {
+  const lebar = Math.min(w, h * rasio), tinggi = Math.min(h, w / rasio)
+  return { x: (w - lebar) / 2, y: (h - tinggi) * 0.2, w: lebar, h: tinggi }
+}
+
+/** Perkecil foto agar database tetap ringan. Dengan `rasio` (mis. 3/4 untuk pas foto) gambar dipotong ke perbandingan itu. */
+export async function fotoKecil(f: File, max = 320, rasio?: number): Promise<string> {
   const url = await readFileAsDataUrl(f)
   if (typeof document === 'undefined') return url
   const img = new Image()
   await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url })
-  const skala = max / Math.max(img.width, img.height)
+  const b = rasio ? bidangPotong(img.width, img.height, rasio) : { x: 0, y: 0, w: img.width, h: img.height }
+  const skala = max / Math.max(b.w, b.h)
   const s = f.type === 'image/svg+xml' ? skala : Math.min(1, skala) // SVG bebas diperbesar tanpa pecah
   const c = document.createElement('canvas')
-  c.width = Math.round(img.width * s)
-  c.height = Math.round(img.height * s)
+  c.width = Math.round(b.w * s)
+  c.height = Math.round(b.h * s)
   const g = c.getContext('2d')!
   g.imageSmoothingQuality = 'high'
-  g.drawImage(img, 0, 0, c.width, c.height)
+  if (rasio) { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height) }
+  g.drawImage(img, b.x, b.y, b.w, b.h, 0, 0, c.width, c.height)
+  if (rasio) return c.toDataURL('image/jpeg', 0.88)
   // Gambar yang bisa transparan (logo PNG/WebP/GIF) tetap PNG agar latar tidak menjadi hitam.
   return /^image\/(png|webp|gif|svg)/.test(f.type) ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.85)
 }

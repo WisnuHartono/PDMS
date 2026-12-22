@@ -174,6 +174,8 @@ async function gDaftar(): Promise<BerkasCloud[]> {
 type GasRun = Record<string, (...a: unknown[]) => void> & { withSuccessHandler: (f: (r: unknown) => void) => GasRun; withFailureHandler: (f: (e: { message?: string }) => void) => GasRun }
 const gasRun = () => (globalThis as unknown as { google?: { script?: { run?: GasRun } } }).google?.script?.run
 export const adaAppsScript = () => !!gasRun()
+/** Jadikan folder Drive pemilik Apps Script sebagai folder bersama; mengembalikan tautannya untuk dibagikan. */
+export const siapkanFolderBersama = () => gas<{ url: string; nama: string }>('simasFolderBersama')
 const gas = <T,>(fn: string, ...args: unknown[]) => new Promise<T>((ok, gagal) => {
   const r = gasRun()
   if (!r) return gagal(new Error('Penyimpanan Apps Script hanya tersedia saat aplikasi dibuka dari Web App Google Apps Script.'))

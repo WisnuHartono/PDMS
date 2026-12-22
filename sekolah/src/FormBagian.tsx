@@ -49,7 +49,7 @@ export function FormBagian({ kartu, foto, nama, sub, fakta, onFoto, bagian }: { 
   const pasangFoto = async (f?: File) => {
     if (!f) return
     if (!f.type.startsWith('image/')) return toast('Berkas foto harus berupa gambar')
-    try { onFoto(await fotoKecil(f)) } catch { toast('Foto tidak bisa dibaca') }
+    try { onFoto(await fotoKecil(f, 480, 3 / 4)) } catch { toast('Foto tidak bisa dibaca') }
   }
   // Enter pindah ke isian berikutnya; kelompok pilihan dihitung satu isian
   const tekan = (e: KeyEvt<HTMLDivElement>) => {
@@ -69,9 +69,9 @@ export function FormBagian({ kartu, foto, nama, sub, fakta, onFoto, bagian }: { 
         <div className={`fb-kepala ${seret ? 'seret' : ''}`} onDragOver={(e) => { e.preventDefault(); setSeret(true) }} onDragLeave={() => setSeret(false)}
           onDrop={(e) => { e.preventDefault(); setSeret(false); pasangFoto(e.dataTransfer.files[0]) }}>
           <div className="fb-instansi">{sekolah.logo ? <img src={sekolah.logo} alt="" /> : <Icon name="school" size={18} />}<span><b>{sekolah.nama}</b><small>{kartu}</small></span></div>
-          <label className="fb-foto" title="Klik atau seret gambar ke sini">
+          <label className="fb-foto" title="Klik atau seret gambar ke sini. Foto dipotong otomatis ke ukuran 3 × 4.">
             <Avatar nama={nama || '?'} foto={foto} size={72} />
-            <span className="fb-foto-t"><Icon name="kamera" size={13} /> {foto ? 'Ganti' : 'Foto'}</span>
+            <span className="fb-foto-t"><Icon name="kamera" size={13} /> {foto ? 'Ganti' : 'Foto 3 × 4'}</span>
             <input type="file" accept="image/*" aria-label="Pilih foto" onChange={(e) => { pasangFoto(e.target.files?.[0]); e.target.value = '' }} />
           </label>
           <div className="fb-nama"><b>{nama || 'Nama lengkap'}</b><small>{sub}</small>

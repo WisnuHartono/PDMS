@@ -1,18 +1,22 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useRef, useMemo, useState } from 'react'
 import { KopSurat, RekapBulanan, TandaTangan } from '../print'
 import { useCakupan } from '../security/cakupan'
+import { PindaiKartu, SiswaAlpa } from '../PindaiKartu'
+import { useTab } from '../kelas'
+import { gabungDraf } from '../gabung'
 import { getSekolah, put, useCol, useSekolah } from '../store'
 import { STATUS_HADIR_LABEL, STATUS_HADIR_SISWA, type Absensi, type CatatanHadir, type StatusHadir } from '../types'
 import { Btn, Card, Empty, PageHead, Tabs, printDoc, toast, tanya } from '../ui'
 import { BULAN, daysInMonth, download, fmtTanggalHari, isoDate, namaPegawai, rekapAbsensi, toCsv, today } from '../util'
 
 export default function AbsensiSiswa() {
-  const [tab, setTab] = useState<'harian' | 'rekap'>('harian')
+  const [tab, setTab] = useTab<'harian' | 'pindai' | 'alpa' | 'rekap'>('absensiSiswa', 'harian')
+  const rombel = useRombelAktif()
   return (
     <div>
-      <PageHead title="Absensi Siswa" sub="Catat kehadiran harian per rombel dan cetak rekap bulanan" />
-      <Tabs tabs={[['harian', 'Input Harian'], ['rekap', 'Rekap Bulanan']]} value={tab} onChange={setTab} />
-      {tab === 'harian' ? <Harian /> : <Rekap />}
+      <PageHead title="Absensi Siswa" sub="Catat kehadiran harian, pindai kartu, kabari orang tua, dan cetak rekap bulanan" />
+      <Tabs tabs={[['harian', 'Input Harian'], ['pindai', 'Pindai Kartu'], ['alpa', 'Siswa Alpa'], ['rekap', 'Rekap Bulanan']]} value={tab} onChange={setTab} />
+      {tab === 'harian' ? <Harian /> : tab === 'pindai' ? <PindaiKartu rombel={rombel} /> : tab === 'alpa' ? <SiswaAlpa rombel={rombel} /> : <Rekap />}
     </div>
   )
 }
@@ -37,8 +41,13 @@ function Harian() {
   const [data, setData] = useState<Record<string, CatatanHadir>>({})
   const [dirty, setDirty] = useState(false)
 
+  // Lembar yang sama diperbarui perangkat lain: isian yang sedang diketik tetap dipertahankan.
+  const dasar = useRef<{ id: string; data: Record<string, CatatanHadir> }>({ id: '', data: {} })
   useEffect(() => {
-    setData(ada?.data ?? {})
+    const lama = dasar.current, baru = { id, data: ada?.data ?? {} }
+    dasar.current = baru
+    if (lama.id === id) return setData((d) => gabungDraf(lama.data, d, baru.data))
+    setData(baru.data)
     setDirty(false)
   }, [id, ada])
 
@@ -47,7 +56,7 @@ function Harian() {
   if (!rombel.length) return <Empty>{cak.alasan || 'Belum ada rombel di tahun ajaran aktif. Buat rombel terlebih dahulu di menu Kelas / Rombel.'}</Empty>
 
   const setSt = (sid: string, status: StatusHadir) => { setData((d) => ({ ...d, [sid]: { ...d[sid], status } })); setDirty(true) }
-  const semuaHadir = () => { setData(Object.fromEntries(anggota.map((s) => [s!.id, { status: 'H' as StatusHadir, ket: data[s!.id]?.ket }]))); setDirty(true) }
+  const semuaHadir = () => { setData(Object.fromEntries(anggota.map((s) => [s!.id, { ...data[s!.id], status: 'H' as StatusHadir }]))); setDirty(true) }
   const simpan = async () => {
     const belum = anggota.filter((s) => !data[s!.id])
     if (belum.length && !await tanya(`${belum.length} siswa belum diisi. Simpan tetap?`)) return
@@ -86,7 +95,7 @@ function Harian() {
                     </label>
                   </td>
                 ))}
-                <td><input aria-label={`Keterangan ${s!.nama}`} value={data[s!.id]?.ket ?? ''} placeholder="-" onChange={(e) => { setData((d) => ({ ...d, [s!.id]: { status: d[s!.id]?.status ?? 'H', ket: e.target.value } })); setDirty(true) }} /></td>
+                <td><input aria-label={`Keterangan ${s!.nama}`} value={data[s!.id]?.ket ?? ''} placeholder={data[s!.id]?.masuk ? `Masuk ${data[s!.id]!.masuk}${data[s!.id]!.pulang ? `, pulang ${data[s!.id]!.pulang}` : ''}` : '-'} onChange={(e) => { setData((d) => ({ ...d, [s!.id]: { ...d[s!.id], status: d[s!.id]?.status ?? 'H', ket: e.target.value } })); setDirty(true) }} /></td>
               </tr>
             ))}
           </tbody>

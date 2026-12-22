@@ -2,7 +2,11 @@ import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Icon } from '../icons'
 import { IdentitasSekolah, Suasana } from './LoginSuasana'
 import { TombolGoogle } from './ProfilForm'
-import { cekSandi, gantiSandi, kebijakan, kekuatan, masuk, masukGoogle, pasangAwal, pulihkan, sandiKedaluwarsa, type HasilLogin, type Sesi } from '../security/akun'
+import { adaAppsScript, googleTerhubung, hubungkanGoogle, KOSONG } from '../cloud'
+import { IsianLokasi, TUJUAN, lokasiLengkap } from '../lokasiCloud'
+import { bacaBersama } from '../sinkron'
+import type { CloudSetting, TujuanCadangan } from '../types'
+import { cekSandi, gantiSandi, kebijakan, kekuatan, masuk, masukGoogle, pasangAwal, pasangDariPaket, type PaketAkun, pulihkan, sandiKedaluwarsa, type HasilLogin, type Sesi } from '../security/akun'
 
 export function SandiInput({ id, value, onChange, label, autoComplete = 'current-password', meter, username, samaDengan, autoFocus }: {
   id: string; value: string; onChange: (v: string) => void; label: string; autoComplete?: string; meter?: boolean; username?: string; samaDengan?: string; autoFocus?: boolean
@@ -55,8 +59,43 @@ const KUNCI_NAMA = 'simas.namaPengguna'
 const namaTersimpan = () => { try { return localStorage.getItem(KUNCI_NAMA) ?? '' } catch { return '' } }
 const simpanNama = (v?: string) => { try { if (v) localStorage.setItem(KUNCI_NAMA, v); else localStorage.removeItem(KUNCI_NAMA) } catch { /* diblokir */ } }
 
+export interface Gabungan { c: CloudSetting; waktu?: string; paket: Awaited<ReturnType<typeof bacaBersama>>['paket'] }
+
+/** Perangkat baru memakai data dan akun yang sudah ada di data bersama sekolah. */
+function Gabung({ onSelesai, onBatal }: { onSelesai: (g: Gabungan) => void; onBatal: () => void }) {
+  const [c, setC] = useState<CloudSetting>({ ...KOSONG, tujuan: adaAppsScript() ? 'appsscript' : 'folder', sinkron: true })
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const ubah = (p: Partial<CloudSetting>) => setC((o) => ({ ...o, ...p }))
+  const sandi = c.sandiOto ?? ''
+  const kirim = async (e: FormEvent) => {
+    e.preventDefault(); setErr(''); setBusy(true)
+    try {
+      if (c.tujuan === 'gdrive' && !googleTerhubung()) await hubungkanGoogle(c.gClientId!)
+      const { waktu, paket } = await bacaBersama(c)
+      await pasangDariPaket(paket.akun as PaketAkun | undefined)
+      onSelesai({ c, waktu, paket })
+    } catch (x) { setErr((x as Error).message.replace('Kata sandi cadangan salah.', 'Kata sandi enkripsi salah.')); setBusy(false) }
+  }
+  return (
+    <Layar nyala={bagian(lokasiLengkap(c), sandi.length >= 12)} buka={busy} judul="Gabung ke data bersama" sub="Pakai lokasi dan kata sandi enkripsi yang sama dengan perangkat utama (Pengaturan, Data & Cadangan).">
+      <form onSubmit={kirim} className="auth-form">
+        <label className="field"><span className="field-l">Lokasi data bersama</span>
+          <select value={c.tujuan} onChange={(e) => ubah({ tujuan: e.target.value as TujuanCadangan })}>{TUJUAN.filter(([id]) => id !== 'lokal' && (id !== 'appsscript' || adaAppsScript())).map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select>
+        </label>
+        <div className="lg-lokasi"><IsianLokasi c={c} ubah={ubah} /></div>
+        <SandiInput id="sb" label="Kata sandi enkripsi" value={sandi} onChange={(v) => ubah({ sandiOto: v })} autoComplete="off" />
+        <Galat err={err} />
+        <button className="btn btn-primary wide" disabled={busy || sandi.length < 12 || !lokasiLengkap(c)}>{busy ? 'Mengambil data…' : 'Sambungkan perangkat ini'}</button>
+        <button type="button" className="btn btn-ghost" disabled={busy} onClick={onBatal}>Kembali</button>
+      </form>
+    </Layar>
+  )
+}
+
 /** Pemasangan pertama: membuat akun Administrator dan kode pemulihan. */
-export function Pasang({ onSelesai }: { onSelesai: (s: Sesi, demo: boolean) => void }) {
+export function Pasang({ onSelesai, onGabung }: { onSelesai: (s: Sesi, demo: boolean) => void; onGabung: (g: Gabungan) => void }) {
+  const [gabung, setGabung] = useState(false)
   const [nama, setNama] = useState('')
   const [username, setUsername] = useState('admin')
   const [pw, setPw] = useState('')
@@ -86,6 +125,8 @@ export function Pasang({ onSelesai }: { onSelesai: (s: Sesi, demo: boolean) => v
     </Layar>
   )
 
+  if (gabung) return <Gabung onSelesai={onGabung} onBatal={() => setGabung(false)} />
+
   return (
     <Layar nyala={bagian(nama, username, pw && !cekSandi(pw, username).length, pw2 && pw === pw2)} buka={busy} judul="Pemasangan pertama" sub="Buat akun Administrator. Akun lain ditambahkan setelah masuk.">
       <form onSubmit={kirim} className="auth-form">
@@ -98,6 +139,7 @@ export function Pasang({ onSelesai }: { onSelesai: (s: Sesi, demo: boolean) => v
         <label className="chk"><input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} /> Isi dengan data contoh untuk mencoba aplikasi</label>
         <Galat err={err} />
         <button className="btn btn-primary wide" disabled={busy}>{busy ? 'Mengamankan…' : 'Buat akun Administrator'}</button>
+        <button type="button" className="fb-tautan lg-gabung" onClick={() => setGabung(true)}>Sekolah sudah memakai SIMAS? Gabung ke data bersama</button>
       </form>
     </Layar>
   )

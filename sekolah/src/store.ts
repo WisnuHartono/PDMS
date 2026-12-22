@@ -1,6 +1,7 @@
 // State aplikasi di memori + sinkron ke Backend. Halaman memakai hook useCol().
 import { useSyncExternalStore } from 'react'
 import { IndexedDbBackend, type Backend } from './db'
+import { catat, gabungSemua, kunciJejak, type Data, type HasilGabung, type PetaJejak } from './gabung'
 import { dekripsiJson, enkripsiJson, kdfBaru, turunkan } from './security/crypto'
 import { COLLECTIONS, type CollectionName, type Collections, type Sekolah } from './types'
 
@@ -10,6 +11,27 @@ const empty = (): State => Object.fromEntries(COLLECTIONS.map((c) => [c, []])) a
 
 let backend: Backend | null = null
 let state: State = empty()
+let jejak: PetaJejak = {}
+let waktu = 0
+/** Waktu ubah yang selalu naik, juga bila jam perangkat ini tertinggal dari perangkat lain. */
+const jam = () => (waktu = Math.max(Date.now(), waktu + 1))
+const kenaliWaktu = (p: PetaJejak) => { for (const j of Object.values(p)) waktu = Math.max(waktu, j.t, j.h ?? 0, ...Object.values(j.f ?? {})) }
+
+// Penulisan ke penyimpanan berurutan dan selalu memakai isi terbaru, sehingga hasil gabungan tidak menimpa isian yang lebih baru.
+let antre: Promise<unknown> = Promise.resolve()
+function simpan(col: CollectionName, id: string): Promise<void> {
+  const b = backend
+  const p = antre.catch(() => undefined).then(() => {
+    const d = (state[col] as { id: string }[]).find((x) => x.id === id), j = jejak[kunciJejak(col, id)]
+    return d ? b?.put(col, d as never, j) : b?.remove(col, id, j)
+  })
+  antre = p
+  return p as Promise<void>
+}
+function kosongkan(): Promise<unknown> {
+  const b = backend
+  return (antre = antre.catch(() => undefined).then(() => b?.clear()))
+}
 const listeners = new Set<() => void>()
 
 function emit() {
@@ -19,6 +41,9 @@ function emit() {
 export async function initStore(b: Backend = new IndexedDbBackend()) {
   backend = b
   state = await b.loadAll()
+  jejak = await b.muatJejak()
+  waktu = 0
+  kenaliWaktu(jejak)
   emit()
 }
 
@@ -39,9 +64,12 @@ export async function put<K extends CollectionName>(col: K, doc: Collections[K])
   const list = state[col] as Collections[K][]
   const i = list.findIndex((d) => d.id === doc.id)
   const next = i >= 0 ? list.map((d, j) => (j === i ? doc : d)) : [...list, doc]
+  const k = kunciJejak(col, doc.id)
+  // Profil bawaan bukan isian pengguna: selalu kalah dari profil yang sudah diisi di perangkat lain.
+  jejak[k] = catat(col, i >= 0 ? list[i] : undefined, doc, jejak[k], (doc as unknown) === DEFAULT_SEKOLAH ? 1 : jam())
   state = { ...state, [col]: next }
   emit()
-  await backend?.put(col, doc)
+  await simpan(col, doc.id)
 }
 
 export async function putMany<K extends CollectionName>(col: K, docs: Collections[K][]) {
@@ -50,8 +78,10 @@ export async function putMany<K extends CollectionName>(col: K, docs: Collection
 
 export async function remove(col: CollectionName, id: string) {
   state = { ...state, [col]: (state[col] as { id: string }[]).filter((d) => d.id !== id) } as State
+  const h = jam()
+  jejak[kunciJejak(col, id)] = { t: h, h }
   emit()
-  await backend?.remove(col, id)
+  await simpan(col, id)
 }
 
 export function byId<K extends CollectionName>(col: K, id: string | undefined): Collections[K] | undefined {
@@ -89,16 +119,18 @@ export function exportJson(): string {
 }
 
 /** Cadangan terenkripsi: data dikunci dengan kata sandi cadangan (Argon2id → AES-256-GCM). */
-export async function exportTerenkripsi(sandi: string): Promise<string> {
+export const exportTerenkripsi = (sandi: string): Promise<string> => kunciPaket(JSON.parse(exportJson()), sandi)
+async function kunciPaket(isi_: unknown, sandi: string): Promise<string> {
   const kdf = await kdfBaru()
   const { kek } = await turunkan(sandi, kdf)
-  const isi = await enkripsiJson(JSON.parse(exportJson()), kek, 'simas-cadangan')
+  const isi = await enkripsiJson(isi_, kek, 'simas-cadangan')
   return JSON.stringify({ app: 'simas-sekolah', version: 2, terenkripsi: true, exportedAt: new Date().toISOString(), kdf, isi })
 }
 
 export const cadanganTerenkripsi = (text: string) => { try { return JSON.parse(text)?.terenkripsi === true } catch { return false } }
 
-export async function importJson(text: string, sandi?: string) {
+/** Buka isi berkas cadangan/sinkronisasi (terenkripsi maupun teks biasa). */
+export async function bukaPaket(text: string, sandi?: string): Promise<Paket> {
   let parsed = JSON.parse(text)
   if (parsed?.terenkripsi) {
     if (!sandi) throw new Error('Cadangan ini terenkripsi. Masukkan kata sandi cadangan.')
@@ -106,17 +138,67 @@ export async function importJson(text: string, sandi?: string) {
     try { parsed = await dekripsiJson(parsed.isi, kek, 'simas-cadangan') } catch { throw new Error('Kata sandi cadangan salah.') }
   }
   if (parsed?.app !== 'simas-sekolah' || !parsed.data) throw new Error('Berkas bukan cadangan SIMAS')
-  await backend?.clear()
-  state = empty()
-  for (const c of COLLECTIONS) {
-    const docs = parsed.data[c]
-    if (Array.isArray(docs)) for (const d of docs) await put(c, d)
-  }
-  emit()
+  return parsed
 }
 
-export async function resetAll() {
-  await backend?.clear()
-  state = empty()
+export interface Paket { data: Partial<Data>; jejak?: PetaJejak; akun?: unknown }
+
+/** Isi berkas data bersama: seluruh data dengan jejaknya, tanpa pengaturan cloud milik perangkat ini. */
+export async function eksporSinkron(sandi: string, akun: unknown): Promise<string> {
+  const data = { ...state, sekolah: state.sekolah.map(({ cloud: _, ...s }) => s) }
+  return kunciPaket({ app: 'simas-sekolah', version: 3, data, jejak, akun }, sandi)
+}
+
+/** Gabungkan data cloud ke perangkat ini. Hasil langsung terlihat, lalu disimpan. */
+export async function gabungkan(p: Paket): Promise<HasilGabung> {
+  kenaliWaktu(p.jejak ?? {})
+  const r = gabungSemua(state, jejak, p.data, p.jejak ?? {})
+  state = r.data as State
+  jejak = r.jejak
+  if (r.ubahLokal.length) emit()
+  await Promise.all(r.ubahLokal.map(({ col, id }) => simpan(col, id)))
+  return r
+}
+
+/** Jadikan data perangkat ini yang terbaru: menang atas isi `lain` saat digabung, dokumen yang hanya ada di sana dihapus. */
+export async function menangkan(lain: Partial<Data>) {
+  const w = jam()
+  for (const c of COLLECTIONS) {
+    const punya = new Set((state[c] as { id: string }[]).map((d) => d.id))
+    for (const id of punya) { jejak[kunciJejak(c, id)] = { t: w }; void simpan(c, id) }
+    for (const d of (lain[c] ?? []) as { id: string }[]) if (!punya.has(d.id)) { jejak[kunciJejak(c, d.id)] = { t: w, h: w }; void simpan(c, d.id) }
+  }
+  await antre
+}
+
+/** Ganti seluruh isi perangkat ini. Tanpa jejak (cadangan biasa), isinya dianggap perubahan terbaru. */
+export async function gantiSemua(p: Paket) {
+  const lama = state, cloud = getSekolah().cloud
+  kenaliWaktu(p.jejak ?? {})
+  const baru = empty()
+  for (const c of COLLECTIONS) if (Array.isArray(p.data[c])) (baru as Record<string, unknown>)[c] = p.data[c]
+  if (cloud) baru.sekolah = baru.sekolah.map((s) => ({ ...s, cloud }))
+  const bersih = kosongkan()
+  state = baru
+  jejak = { ...p.jejak }
+  if (!p.jejak) await Promise.all([bersih, menangkan(lama)])
   emit()
+  for (const c of COLLECTIONS) for (const d of state[c]) void simpan(c, d.id)
+  // penghapusan yang dibawa berkas ikut disimpan
+  for (const [k, j] of Object.entries(jejak)) if (j.h) { const i = k.indexOf('|'); void simpan(k.slice(0, i) as CollectionName, k.slice(i + 1)) }
+  await antre
+}
+
+export async function importJson(text: string, sandi?: string) {
+  const p = await bukaPaket(text, sandi)
+  await gantiSemua({ data: p.data })
+}
+
+/** Kosongkan perangkat ini saja (tidak dicatat sebagai penghapusan bagi perangkat lain). */
+export async function resetAll() {
+  const p = kosongkan()
+  state = empty()
+  jejak = {}
+  emit()
+  await p
 }

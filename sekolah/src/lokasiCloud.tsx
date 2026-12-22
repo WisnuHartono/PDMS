@@ -1,0 +1,36 @@
+import { Fragment } from 'react'
+import { adaAppsScript, adaPilihFolder, pilihFolder } from './cloud'
+import type { CloudSetting, TujuanCadangan } from './types'
+import { Btn, Field, toast } from './ui'
+
+export const TUJUAN: [TujuanCadangan, string][] = [
+  ['lokal', 'Unduhan browser (tanpa cloud)'],
+  ['folder', 'Folder di perangkat (pilih lokasi)'],
+  ['gdrive', 'Google Drive (versi web)'],
+  ['webdav', 'WebDAV (Nextcloud, dll.)'],
+  ['appsscript', 'Google Drive (Apps Script)'],
+]
+export const lokasiLengkap = (c: CloudSetting) => (c.tujuan === 'webdav' ? !!(c.davUrl && c.davUser) : c.tujuan === 'folder' ? !!c.folder : c.tujuan === 'gdrive' ? !!c.gClientId : c.tujuan === 'appsscript' ? adaAppsScript() : false)
+
+/** Isian lokasi penyimpanan cloud menurut tujuan yang dipilih. */
+export function IsianLokasi({ c, ubah, onFolder }: { c: CloudSetting; ubah: (p: Partial<CloudSetting>) => void; onFolder?: () => void }) {
+  return (
+    <Fragment>
+          {c.tujuan === 'webdav' && <>
+            <Field label="Alamat WebDAV (https)" span={2}><input value={c.davUrl ?? ''} onChange={(e) => ubah({ davUrl: e.target.value })} placeholder="https://cloud.contoh.sch.id/remote.php/dav/files/admin/" /></Field>
+            <Field label="Pengguna" span={1}><input value={c.davUser ?? ''} onChange={(e) => ubah({ davUser: e.target.value })} autoComplete="off" /></Field>
+            <Field label="Kata sandi aplikasi" span={1}><input type="password" value={c.davSandi ?? ''} onChange={(e) => ubah({ davSandi: e.target.value })} autoComplete="new-password" /></Field>
+          </>}
+          {c.tujuan === 'gdrive' && <Field label="OAuth Client ID Google" span={3}><input value={c.gClientId ?? ''} onChange={(e) => ubah({ gClientId: e.target.value })} placeholder="1234567890-abc.apps.googleusercontent.com" /></Field>}
+          {c.tujuan === 'folder' && <>
+            <Field label="Folder penyimpanan lokal" span={2}>
+              {adaPilihFolder()
+                ? <div className="filters"><Btn onClick={async () => { try { const p = await pilihFolder(); if (p) { ubah({ folder: p }); onFolder?.() } } catch (e) { toast((e as Error).message) } }}>Pilih folder…</Btn><code className="small dc-path" title={c.folder}>{c.folder || 'belum dipilih'}</code></div>
+                : <span className="small bad-t">Browser ini belum mendukung pilih folder (pakai Chrome/Edge atau aplikasi Windows).</span>}
+            </Field>
+            <Field label="Subfolder (opsional)" span={1}><input value={c.subfolder ?? ''} onChange={(e) => ubah({ subfolder: e.target.value })} placeholder="mis. SIMAS 2026" /></Field>
+            <Field label="Awalan nama berkas" span={1}><input value={c.awalan ?? ''} onChange={(e) => ubah({ awalan: e.target.value.replace(/[^\w-]+/g, '') })} placeholder="simas" /></Field>
+          </>}
+    </Fragment>
+  )
+}

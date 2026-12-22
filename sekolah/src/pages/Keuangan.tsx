@@ -2,13 +2,16 @@ import { useMemo, useState } from 'react'
 import { SUMBER_DANA } from '../administrasi'
 import { SUMBER_BAYAR, belumDiBku, catatBku, hapusPembayaran } from '../bku'
 import { KopSurat, TandaTangan, pejabat } from '../print'
-import { BULAN, buatTagihan, daftarTunggakan, linkWa, namaPeriode, nomorKuitansi, pesanPengingat, rp, sisa, status, tagihanBersih, teleponOrtu, terbayar, terbilang, type StatusTagihan } from '../keuangan'
+import { BULAN, buatTagihan, daftarTunggakan, namaPeriode, nomorKuitansi, rp, sisa, status, tagihanBersih, teleponOrtu, terbayar, terbilang, type StatusTagihan } from '../keuangan'
+import { useTab } from '../kelas'
+import { kirimPengingat } from '../Notifikasi'
+import LaporanKeuangan from './LaporanKeuangan'
 import { put, remove, useCol, useSekolah } from '../store'
 import { JENJANG, METODE_BAYAR, type JenisBayar, type Pembayaran, type Siswa, type Tagihan } from '../types'
 import { Btn, Card, Empty, Field, Inp, Modal, PageHead, Sel, Tabs, printDoc, tanya, toast } from '../ui'
-import { fmtTanggal, today, uid } from '../util'
+import { fmtTanggal, isoDate, today, uid } from '../util'
 
-type Tab = 'ringkas' | 'tagihan' | 'tunggak' | 'bayar' | 'jenis'
+type Tab = 'ringkas' | 'tagihan' | 'tunggak' | 'bayar' | 'laporan' | 'jenis'
 const PILL: Record<StatusTagihan, string> = { Lunas: 'ok', Sebagian: 'warn', 'Belum bayar': '', Menunggak: 'bad' }
 const bulanIni = () => today().slice(0, 7)
 
@@ -40,7 +43,8 @@ export default function Keuangan() {
   const jenis = useCol('jenisBayar'), tagihan = useCol('tagihan'), bayar = useCol('pembayaran')
   semuaBayar = bayar
   const belum = belumDiBku(bayar, useCol('arsip'))
-  const [tab, setTab] = useState<Tab>('ringkas')
+  const [tab, setTab] = useTab<Tab>('keuangan', 'ringkas')
+  const [lewat7, setLewat7] = useState(false)
   const [fRombel, setFRombel] = useState(''), [fStatus, setFStatus] = useState(''), [cari, setCari] = useState('')
   const [buat, setBuat] = useState(false), [bayarT, setBayarT] = useState<Tagihan | null>(null)
   const hariIni = today()
@@ -56,22 +60,15 @@ export default function Keuangan() {
     .filter((x) => (!fRombel || x.kelas === fRombel) && (!fStatus || x.st === fStatus) && (!cari || nama(x.t.siswaId).toLowerCase().includes(cari.toLowerCase())))
     .sort((a, b) => b.t.jatuhTempo.localeCompare(a.t.jatuhTempo) || nama(a.t.siswaId).localeCompare(nama(b.t.siswaId)))
   const tunggak = daftarTunggakan(tagihan, bayar, hariIni)
+  const terakhir = (x: (typeof tunggak)[number]) => x.item.map((i) => i.diingatkan ?? '').sort().pop() || ''
+  const batas7 = isoDate(new Date(Date.now() - 7 * 864e5))
+  const tunggakTampil = lewat7 ? tunggak.filter((x) => terakhir(x) <= batas7) : tunggak
   const totTagihan = tagihan.reduce((a, t) => a + tagihanBersih(t), 0)
   const totBayar = tagihan.reduce((a, t) => a + terbayar(t, bayar), 0)
   const totTunggak = tunggak.reduce((a, x) => a + x.total, 0)
   const bayarBulanIni = bayar.filter((b) => b.tanggal.startsWith(bulanIni())).reduce((a, b) => a + b.jumlah, 0)
 
   const cetakKuitansi = (b: Pembayaran) => printDoc(<Kuitansi b={b} siswa={sw.get(b.siswaId)} kelas={kelasDari.get(b.siswaId)} t={tagihanById.get(b.tagihanId)} />)
-  const pesan = (siswaId: string) => {
-    const t = tunggak.find((x) => x.siswaId === siswaId)!
-    return pesanPengingat({ sekolah: sekolah.nama, siswa: nama(siswaId), kelas: kelasDari.get(siswaId), t, bayar, hariIni, kontak: sekolah.telepon })
-  }
-  const kirimWa = (siswaId: string) => {
-    const s = sw.get(siswaId); const tel = s && teleponOrtu(s)
-    if (!tel) return toast('Nomor telepon orang tua/wali belum diisi pada data siswa.')
-    window.open(linkWa(tel, pesan(siswaId)), '_blank', 'noopener')
-  }
-  const salin = async (siswaId: string) => { try { await navigator.clipboard.writeText(pesan(siswaId)); toast('Pesan disalin') } catch { toast('Gagal menyalin pesan') } }
   const cetakSurat = (siswaId: string) => {
     const t = tunggak.find((x) => x.siswaId === siswaId)!
     printDoc(
@@ -117,7 +114,7 @@ export default function Keuangan() {
       <PageHead title="Keuangan & SPP" sub={`Tagihan, pembayaran, tunggakan, kuitansi, dan pengingat · TA ${sekolah.tahunAjaranAktif}`}>
         <Btn kind="primary" icon="plus" onClick={() => { if (!jenis.some((j) => j.aktif)) { setTab('jenis'); return toast('Tambahkan jenis pembayaran (mis. SPP) lebih dulu.') } setBuat(true) }}>Buat tagihan</Btn>
       </PageHead>
-      <Tabs<Tab> value={tab} onChange={setTab} tabs={[['ringkas', 'Ringkasan'], ['tagihan', `Tagihan (${tagihan.length})`], ['tunggak', `Tunggakan (${tunggak.length})`], ['bayar', `Pembayaran (${bayar.length})`], ['jenis', 'Jenis pembayaran']]} />
+      <Tabs<Tab> value={tab} onChange={setTab} tabs={[['ringkas', 'Ringkasan'], ['tagihan', `Tagihan (${tagihan.length})`], ['tunggak', `Tunggakan (${tunggak.length})`], ['bayar', `Pembayaran (${bayar.length})`], ['laporan', 'Laporan'], ['jenis', 'Jenis pembayaran']]} />
 
       {tab === 'ringkas' && (
         <>
@@ -168,18 +165,18 @@ export default function Keuangan() {
       )}
 
       {tab === 'tunggak' && (
-        <Card title={`${tunggak.length} siswa menunggak · ${rp(totTunggak)}`} actions={tunggak.length ? <Btn icon="print" onClick={cetakDaftarTunggak}>Cetak daftar</Btn> : undefined}>
+        <Card title={`${tunggak.length} siswa menunggak · ${rp(totTunggak)}`} actions={tunggak.length ? <div className="filters"><label className="chk"><input type="checkbox" checked={lewat7} onChange={(e) => setLewat7(e.target.checked)} /> Belum diingatkan 7 hari terakhir</label><Btn icon="print" onClick={cetakDaftarTunggak}>Cetak daftar</Btn></div> : undefined}>
           {!tunggak.length ? <Empty icon="validasi">Tidak ada tunggakan.</Empty> : (
             <div className="table-wrap"><table className="tbl">
-              <thead><tr><th>Siswa</th><th>Kelas</th><th>Rincian</th><th className="r">Terlambat</th><th className="r">Total</th><th className="r">Pengingat</th></tr></thead>
-              <tbody>{tunggak.map((x) => (
+              <thead><tr><th>Siswa</th><th>Kelas</th><th>Rincian</th><th className="r">Terlambat</th><th className="r">Total</th><th>Terakhir diingatkan</th><th className="r">Pengingat</th></tr></thead>
+              <tbody>{tunggakTampil.map((x) => (
                 <tr key={x.siswaId}>
                   <td><b>{nama(x.siswaId)}</b></td><td>{kelasDari.get(x.siswaId) ?? '-'}</td>
                   <td className="small">{x.item.map((i) => [i.nama, namaPeriode(i.periode)].filter(Boolean).join(' ')).join(', ')}</td>
-                  <td className="r">{x.hariTerlambat} hari</td><td className="r"><b>{rp(x.total)}</b></td>
+                  <td className="r">{x.hariTerlambat} hari</td><td className="r"><b>{rp(x.total)}</b></td><td>{terakhir(x) ? fmtTanggal(terakhir(x)) : <span className="muted">Belum pernah</span>}</td>
                   <td className="row-actions">
-                    <Btn kind="primary" onClick={() => kirimWa(x.siswaId)} title={sw.get(x.siswaId) && teleponOrtu(sw.get(x.siswaId)!) ? 'Buka WhatsApp dengan pesan siap kirim' : 'Nomor orang tua/wali belum diisi'}>WhatsApp</Btn>
-                    <Btn kind="ghost" onClick={() => void salin(x.siswaId)}>Salin</Btn>
+                    <Btn kind="primary" onClick={() => void kirimPengingat(x.siswaId)} title={sw.get(x.siswaId) && teleponOrtu(sw.get(x.siswaId)!) ? 'Buka WhatsApp dengan pesan siap kirim' : 'Nomor orang tua/wali belum diisi'}>WhatsApp</Btn>
+                    <Btn kind="ghost" onClick={() => void kirimPengingat(x.siswaId, 'salin')}>Salin</Btn>
                     <Btn kind="ghost" icon="print" onClick={() => cetakSurat(x.siswaId)}>Surat</Btn>
                   </td>
                 </tr>
@@ -209,6 +206,7 @@ export default function Keuangan() {
         </Card>
       )}
 
+      {tab === 'laporan' && <LaporanKeuangan />}
       {tab === 'jenis' && <PanelJenis jenis={jenis} />}
       {buat && <ModalBuat jenis={jenis.filter((j) => j.aktif)} onClose={() => setBuat(false)} />}
       {bayarT && <ModalBayar t={bayarT} nama={nama(bayarT.siswaId)} onClose={(b) => { setBayarT(null); if (b) cetakKuitansi(b) }} />}

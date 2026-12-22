@@ -55,6 +55,21 @@ export function daftarTunggakan(tagihan: Tagihan[], bayar: Pembayaran[], hariIni
   return [...per.values()].sort((a, b) => b.total - a.total)
 }
 
+export interface RingkasPengingat { tunggak: Tunggakan[]; segera: { siswa: number; total: number }; belumDibuat: string[] }
+/** Bahan notifikasi: siswa menunggak, tagihan yang jatuh tempo dalam `hari` hari, dan iuran bulanan yang tagihan bulan ini belum dibuat. */
+export function ringkasPengingat(tagihan: Tagihan[], bayar: Pembayaran[], jenis: JenisBayar[], hariIni: string, hari = 3): RingkasPengingat {
+  const lunas = new Map<string, number>()
+  for (const b of bayar) lunas.set(b.tagihanId, (lunas.get(b.tagihanId) ?? 0) + b.jumlah)
+  const terbuka = tagihan.filter((t) => tagihanBersih(t) > (lunas.get(t.id) ?? 0))
+  const segera = terbuka.filter((t) => t.jatuhTempo >= hariIni && selisihHari(hariIni, t.jatuhTempo) <= hari)
+  const bulan = hariIni.slice(0, 7)
+  return {
+    tunggak: daftarTunggakan(terbuka, bayar, hariIni),
+    segera: { siswa: new Set(segera.map((t) => t.siswaId)).size, total: segera.reduce((a, t) => a + sisa(t, bayar), 0) },
+    belumDibuat: jenis.filter((j) => j.aktif && j.periode === 'bulanan' && !tagihan.some((t) => t.jenisId === j.id && t.periode === bulan)).map((j) => j.nama),
+  }
+}
+
 /** Nomor telepon orang tua/wali untuk dikirimi pengingat (urutan: wali, ibu, ayah, siswa). */
 export const teleponOrtu = (s: Siswa) => [s.wali?.telepon, s.ibu?.telepon, s.ayah?.telepon, s.telepon].find((x) => x && x.replace(/\D/g, '').length >= 8)
 export function linkWa(telepon: string, pesan: string) {

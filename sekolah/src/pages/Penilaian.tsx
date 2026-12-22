@@ -3,6 +3,8 @@ import { getKurikulum, type Baris } from '../curricula'
 import { aiSiap, isiNama, variasiHint, jalankanBatch, panggilAi, promptMapel, promptPaud, systemPrompt } from '../ai'
 import { tpScores } from '../curricula'
 import { buatNarasi, bintang, kelompokUsia, type Capaian } from '../narasiPaud'
+import { NilaiExcel } from '../NilaiExcel'
+import { gabungDraf } from '../gabung'
 import { put, useCol, useSekolah } from '../store'
 import type { LembarNilai } from '../types'
 import { useCakupan } from '../security/cakupan'
@@ -34,12 +36,18 @@ export default function Penilaian() {
   const [tujuan, setTujuan] = useState<string[]>([])
   const [data, setData] = useState<LembarNilai['data']>({})
   const [dirty, setDirty] = useState(false)
+  const dasar = useRef<{ id: string; tujuan: string[]; data: LembarNilai['data'] }>({ id: '', tujuan: [], data: {} })
   const [varian, setVarian] = useState<Record<string, number>>({})
   const [sibukAi, setSibukAi] = useState<Record<string, boolean>>({})
+  const [excel, setExcel] = useState(false)
   const [progAi, setProgAi] = useState('')
   useEffect(() => {
-    setTujuan(ada?.tujuan ?? [])
-    setData(ada?.data ?? {})
+    // Lembar yang sama diperbarui perangkat lain: isian yang sedang diketik tetap dipertahankan.
+    const lama = dasar.current, baru = { id, tujuan: ada?.tujuan ?? [], data: ada?.data ?? {} }
+    dasar.current = baru
+    if (lama.id === id) { setTujuan((d) => gabungDraf(lama.tujuan, d, baru.tujuan)); setData((d) => gabungDraf(lama.data, d, baru.data)); return }
+    setTujuan(baru.tujuan)
+    setData(baru.data)
     setDirty(false)
   }, [id, ada])
 
@@ -139,8 +147,10 @@ export default function Penilaian() {
       <PageHead title="Penilaian" sub={`${kur.nama}${kur.naratif ? '' : ` · KKM/KKTP ${kkm}`} · TA ${r.tahunAjaran} Semester ${sem}`}>
         {aiOn && kunciTeks && <Btn icon="ai" onClick={narasiAiSemua} disabled={!!progAi} title="Susun narasi dengan AI untuk baris yang masih kosong, berdasarkan nilai/capaian">{progAi ? `Narasi AI ${progAi}` : 'Narasi AI (yang kosong)'}</Btn>}
         {kur.naratif && <Btn icon="edit" onClick={narasiSemua} title="Isi narasi untuk anak yang capaiannya sudah dipilih tetapi narasinya masih kosong">Buat narasi yang kosong</Btn>}
+        <Btn icon="upload" onClick={() => setExcel(true)} disabled={!anggota.length}>Excel</Btn>
         <Btn kind="primary" onClick={simpan} disabled={!dirty}>{ada && !dirty ? 'Tersimpan' : 'Simpan nilai'}</Btn>
       </PageHead>
+      {excel && <NilaiExcel cols={cols} siswa={anggota} data={data} info={{ id, mapel: m.nama, kelas: r.nama, semester: sem, tahunAjaran: r.tahunAjaran }} catatan={pakaiTujuan && !tujuan.length && !kur.naratif ? `Tambahkan ${kur.istilahTujuan.split(' (')[0].toLowerCase()} lebih dahulu agar kolom nilai per tujuan ikut di template.` : ''} onClose={() => setExcel(false)} onTerap={(b) => { for (const x of b) for (const [k, v] of Object.entries(x.ubah)) setCell(x.sid!, k, v) }} />}
       <div className="filters bar">
         <select value={r.id} onChange={(e) => { setRid(e.target.value); setMid('') }} aria-label="Rombel">{rombelAktif.map((x) => <option key={x.id} value={x.id}>{x.nama} ({x.jenjang})</option>)}</select>
         <select value={m.id} onChange={(e) => setMid(e.target.value)} aria-label="Mata pelajaran">{mapelR.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</select>

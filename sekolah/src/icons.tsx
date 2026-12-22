@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react'
 
 const P: Record<string, ReactNode> = {
+  kartu: <><rect x="2.5" y="5" width="19" height="14" rx="2" /><circle cx="8.5" cy="11" r="2" /><path d="M5.5 16c.5-1.5 1.6-2.2 3-2.2s2.5.7 3 2.2M14 10h4.5M14 13.5h4.5" /></>,
   dashboard: <><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>,
   siswa: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.7 2.5 3 5.2" /></>,
   guru: <><circle cx="8" cy="7" r="3" /><path d="M2.5 20c.6-3.4 2.8-5.2 5.5-5.2 1.4 0 2.6.4 3.6 1.3" /><rect x="13" y="4" width="8.5" height="7" rx="1" /><path d="M15 15h6M18 11v4" /></>,

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { FormBagian, Hitungan, IsianAlamat, Nomor, Pilihan, Saran, StatusForm, TombolWa, Usul, salahNomor, useJaga } from '../FormBagian'
 import { GOLONGAN, HUBUNGAN, JABATAN, PENDIDIKAN, TUGAS_TAMBAHAN, bacaNik, bacaNip, emailSah, lama, tahunPensiun } from '../isian'
+import { KartuIdentitas } from '../kartu'
 import { UnggahData } from '../UnggahData'
 import { put, remove, useCol, useSekolah } from '../store'
 import { AGAMA, type JenisPegawai, type Pegawai, type StatusKepegawaian } from '../types'
@@ -22,6 +23,7 @@ export default function PegawaiPage() {
   const [aktif, setAktif] = useState('1')
   const [edit, setEdit] = useState<Pegawai | null>(null)
   const [unggah, setUnggah] = useState(false)
+  const [kartu, setKartu] = useState<{ awal?: string } | null>(null)
 
   const list = pegawai
     .filter((p) => (!jenis || p.jenis === jenis) && (aktif === '' || p.aktif === (aktif === '1')))
@@ -51,6 +53,7 @@ export default function PegawaiPage() {
     <div>
       <PageHead title="Guru & Pegawai" sub="Pendidik, tenaga kependidikan, dan pegawai yayasan">
         <Btn icon="upload" onClick={() => setUnggah(true)}>Template &amp; Unggah</Btn>
+        <Btn icon="kartu" onClick={() => setKartu({})}>Kartu Identitas</Btn>
         <Btn icon="download" onClick={exportCsv}>Ekspor CSV</Btn>
         <Btn icon="plus" kind="primary" onClick={() => setEdit(pegawaiBaru((jenis || 'Guru') as JenisPegawai))}>Tambah</Btn>
       </PageHead>
@@ -83,6 +86,7 @@ export default function PegawaiPage() {
                     <td className="small clip" title={[...(ajar.get(p.id)?.kode ?? [])].join(', ')}>{[...(ajar.get(p.id)?.kode ?? (p.mapelIds ?? []).map((id) => mapel.find((m) => m.id === id)?.kode).filter(Boolean))].join(', ') || <span className="muted">-</span>}</td>
                     <td className="num">{ajar.get(p.id)?.jp || <span className="muted">-</span>}</td>
                     <td className="row-actions">
+                      <Btn icon="kartu" kind="ghost" title="Kartu identitas" onClick={() => setKartu({ awal: p.id })} />
                       <Btn icon="edit" kind="ghost" title="Ubah" onClick={() => setEdit(p)} />
                       <Btn icon="trash" kind="ghost" title="Hapus" onClick={async () => { if (await tanya(`Hapus ${p.nama}?`)) await remove('pegawai', p.id) }} />
                     </td>
@@ -93,6 +97,7 @@ export default function PegawaiPage() {
           </div>
         )}
       </Card>
+      {kartu && <KartuIdentitas jenis="pegawai" awal={kartu.awal} onClose={() => setKartu(null)} />}
       {unggah && <UnggahData jenis="pegawai" onClose={() => setUnggah(false)} />}
       {edit && <PegawaiForm key={edit.id} initial={edit} onClose={() => setEdit(null)} onLagi={(j) => setEdit(pegawaiBaru(j))} />}
     </div>

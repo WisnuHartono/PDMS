@@ -2,17 +2,20 @@ import { dekripsiJson, enkripsiJson, type Bungkus } from './security/crypto'
 // Lapisan penyimpanan. Saat ini memakai IndexedDB lokal (berjalan sama di browser dan di Electron).
 // Seluruh akses data melewati interface `Backend` agar kelak bisa diganti adaptor server (REST/SQL)
 // untuk pemakaian multi-pengguna tanpa mengubah halaman-halaman aplikasi.
+import type { Jejak, PetaJejak } from './gabung'
 import { COLLECTIONS, type CollectionName, type Collections } from './types'
 
 export interface Backend {
   loadAll(): Promise<{ [K in CollectionName]: Collections[K][] }>
-  put<K extends CollectionName>(col: K, doc: Collections[K]): Promise<void>
-  remove(col: CollectionName, id: string): Promise<void>
+  /** Jejak waktu ubah (untuk penggabungan antarperangkat) disimpan dalam transaksi yang sama dengan dokumennya. */
+  muatJejak(): Promise<PetaJejak>
+  put<K extends CollectionName>(col: K, doc: Collections[K], jejak?: Jejak): Promise<void>
+  remove(col: CollectionName, id: string, jejak?: Jejak): Promise<void>
   clear(): Promise<void>
 }
 
 const DB_NAME = 'simas-sekolah'
-const DB_VERSION = 4 // v2: tanah, bangunan, ruang, pengajuan · v3: arsip (administrasi) · v4: jenisBayar, tagihan, pembayaran (keuangan)
+const DB_VERSION = 5 // v2: tanah, bangunan, ruang, pengajuan · v3: arsip (administrasi) · v4: jenisBayar, tagihan, pembayaran (keuangan) · v5: jejak, buku, pinjam
 
 function req<T>(r: IDBRequest<T>): Promise<T> {
   return new Promise((res, rej) => {
@@ -29,6 +32,7 @@ export class IndexedDbBackend implements Backend {
       open.onupgradeneeded = () => {
         const db = open.result
         for (const c of COLLECTIONS) if (!db.objectStoreNames.contains(c)) db.createObjectStore(c, { keyPath: 'id' })
+        if (!db.objectStoreNames.contains('jejak')) db.createObjectStore('jejak', { keyPath: 'id' })
       }
       open.onsuccess = () => res(open.result)
       open.onerror = () => rej(open.error)
@@ -43,18 +47,23 @@ export class IndexedDbBackend implements Backend {
     }))
     return out
   }
-  async put<K extends CollectionName>(col: K, doc: Collections[K]) {
+  async muatJejak() {
     const db = await this.dbp
-    await req(db.transaction(col, 'readwrite').objectStore(col).put(doc))
+    const list = await req(db.transaction('jejak').objectStore('jejak').getAll()) as (Jejak & { id: string })[]
+    return Object.fromEntries(list.map(({ id, ...j }) => [id, j]))
   }
-  async remove(col: CollectionName, id: string) {
+  private async tulis(col: CollectionName, id: string, jejak: Jejak | undefined, f: (s: IDBObjectStore) => IDBRequest) {
     const db = await this.dbp
-    await req(db.transaction(col, 'readwrite').objectStore(col).delete(id))
+    const tx = db.transaction(jejak ? [col, 'jejak'] : col, 'readwrite')
+    if (jejak) tx.objectStore('jejak').put({ id: `${col}|${id}`, ...jejak })
+    await req(f(tx.objectStore(col)))
   }
+  put<K extends CollectionName>(col: K, doc: Collections[K], jejak?: Jejak) { return this.tulis(col, doc.id, jejak, (s) => s.put(doc)) }
+  remove(col: CollectionName, id: string, jejak?: Jejak) { return this.tulis(col, id, jejak, (s) => s.delete(id)) }
   async clear() {
     const db = await this.dbp
-    const tx = db.transaction(COLLECTIONS, 'readwrite')
-    await Promise.all(COLLECTIONS.map((c) => req(tx.objectStore(c).clear())))
+    const tx = db.transaction([...COLLECTIONS, 'jejak'], 'readwrite')
+    await Promise.all([...COLLECTIONS, 'jejak'].map((c) => req(tx.objectStore(c).clear())))
   }
 }
 
@@ -81,10 +90,11 @@ export class EncryptedBackend implements Backend {
     }
     return out
   }
-  async put<K extends CollectionName>(col: K, doc: Collections[K]) {
+  muatJejak() { return this.inner.muatJejak() }
+  async put<K extends CollectionName>(col: K, doc: Collections[K], jejak?: Jejak) {
     const _e = await enkripsiJson(doc, this.key, `${col}|${doc.id}`)
-    await this.inner.put(col, { id: doc.id, _e } as never)
+    await this.inner.put(col, { id: doc.id, _e } as never, jejak)
   }
-  remove(col: CollectionName, id: string) { return this.inner.remove(col, id) }
+  remove(col: CollectionName, id: string, jejak?: Jejak) { return this.inner.remove(col, id, jejak) }
   clear() { return this.inner.clear() }
 }

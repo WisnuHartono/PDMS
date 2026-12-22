@@ -2,6 +2,8 @@ import { useCakupan } from '../security/cakupan'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { boleh, useSesi } from '../security/sesi'
 import { Bars, Donut, LineChart, Meter, MultiDonut } from '../charts'
+import { keTab } from '../kelas'
+import { daftarTunggakan } from '../keuangan'
 import { Icon } from '../icons'
 import { getState, useCol, useSekolah } from '../store'
 import { Avatar, Btn, Card, useNav, type PageId } from '../ui'
@@ -176,6 +178,8 @@ export default function Dashboard() {
     return mp > 0 && isi < mp
   }).length
   const belumDiabsen = tgl === today() ? Math.max(0, rombelAktif.length - absenSiswaHari.length) : 0
+  const tagihan = useCol('tagihan'), bayar = useCol('pembayaran')
+  const menunggak = useMemo(() => (boleh('keuangan') ? daftarTunggakan(tagihan, bayar, today()).length : 0), [tagihan, bayar])
   const ultahHariIni = ultah.filter((u) => parseIso(u.tgl).getDate() === new Date().getDate()).length
 
   return (
@@ -190,6 +194,7 @@ export default function Dashboard() {
           <div className="hero-chips">
             {belumDiabsen > 0 && boleh('absensiSiswa') && <button className="hchip kuning" onClick={() => nav.open('absensiSiswa')}><b>{belumDiabsen}</b> rombel belum diabsen</button>}
             {nilaiKurang > 0 && boleh('nilai') && <button className="hchip kuning" onClick={() => nav.open('nilai')}><b>{nilaiKurang}</b> rombel nilai belum lengkap</button>}
+            {menunggak > 0 && <button className="hchip merah" onClick={() => { nav.open('keuangan'); keTab('keuangan', 'tunggak') }}><b>{menunggak}</b> siswa belum membayar</button>}
             {nInv > 0 ? <button className="hchip merah" onClick={() => nav.open('validasi')}><b>{nInv}</b> data invalid</button> : <button className="hchip hijau" onClick={() => nav.open('validasi')}>Data valid</button>}
             {ultahHariIni > 0 && <span className="hchip">🎂 <b>{ultahHariIni}</b> berulang tahun hari ini</span>}
           </div>
