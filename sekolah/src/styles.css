@@ -1554,7 +1554,7 @@ ul.lampiran { display: grid; gap: 6px; } ul.lampiran:empty { display: none; } ul
 .lbl-tampil { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; } .lbl-tampil .chk input { margin: 0; }
 .lbl-prev { border-radius: 10px; padding: 16px; } .lbl-set p { margin: 10px 0 0; line-height: 1.45; }
 @media screen and (max-width: 760px) { :is(.modal, .content) { --t-isi: 40px; } .modal .field input:not([type=checkbox]):not([type=radio]), .modal .field select, .modal .field textarea { font-size: 16px; } .modal-b { padding: 14px; } .modal .chips { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } .lbl-row { grid-template-columns: 18px minmax(0, 1fr) auto; } .lbl-row > :last-child { grid-column: 2 / -1; justify-self: start; text-align: left; margin-top: -8px; } }
-@media print { .doc tr.kel { break-after: avoid; page-break-after: avoid; } }
+@media print { .doc .hal-baru { break-before: page; page-break-before: always; } .doc tr.kel { break-after: avoid; page-break-after: avoid; } }
 
 .profil-form .form-grid > .span-4 { grid-column: span 4; } .profil-form .form-grid > .span-6 { grid-column: 1 / -1; } @media screen and (max-width: 760px) { .profil-form .form-grid > .span-4 { grid-column: 1 / -1; } }
 .lbl-set > div { min-width: 0; } @media (max-width: 900px) { .lbl-set { grid-template-columns: minmax(0, 1fr); } }

@@ -68,7 +68,7 @@ export function RppDoc({ r }: { r: Rpp }) {
       <TandaTangan kiri={pejabat('kepsek')} kanan={{ jabatan: ud || /guru kelas/i.test(guru?.jabatan ?? '') ? 'Guru Kelas' : 'Guru Mata Pelajaran', nama: guru ? namaPegawai(guru) : undefined, nip: guru?.nip ?? '' }} tanggal={r.tanggal} />
       {r.status === 'disetujui' && <p className="rpp-sah">{LABEL_STATUS.disetujui[0]} oleh {r.pemeriksa} pada {r.tanggalStatus ? fmtTanggal(r.tanggalStatus) : '-'}.</p>}
       </div>
-      {!!lampiran.length && <table className="nilai rpp-t">{lebar}<tbody>{H('Lampiran')}{lampiran}</tbody></table>}
+      {!!lampiran.length && <table className="nilai rpp-t hal-baru">{lebar}<tbody>{H('Lampiran')}{lampiran}</tbody></table>}
     </div>
   )
 }

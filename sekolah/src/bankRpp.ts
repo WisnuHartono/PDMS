@@ -1,7 +1,8 @@
-// Bank draf RPP siap pakai. Teks draf ada di bankRppPaudSd.ts dan bankRppMenengah.ts dengan format:
+// Bank draf RPP siap pakai. Teks draf ada di bankRppPaud.ts, bankRppPaudSd.ts, dan bankRppMenengah.ts dengan format:
 //   === JENJANG | tingkat,tingkat | kunci mapel atau - | semester | model | Topik
 //   #kolom isi (sebaris atau baris berikutnya)   @Topik pertemuan   A/M/L/R kegiatan awal/memahami/mengaplikasi/merefleksi
 import { DRAF_MENENGAH } from './bankRppMenengah'
+import { DRAF_PAUD } from './bankRppPaud'
 import { DRAF_PAUD_SD } from './bankRppPaudSd'
 import { fase } from './rapor'
 import { anakUsiaDini, bagiWaktu, langkahModel, MENIT_JP, susunOtomatis } from './rpp'
@@ -44,7 +45,7 @@ export function bacaDraf(teks: string): DrafRpp[] {
     return d
   })
 }
-export const BANK_RPP = bacaDraf(DRAF_PAUD_SD + DRAF_MENENGAH)
+export const BANK_RPP = bacaDraf(DRAF_PAUD + DRAF_PAUD_SD + DRAF_MENENGAH)
 export const namaMapelDraf = (d: DrafRpp) => MAPEL_DRAF[d.kunci]?.[0] ?? 'Kegiatan terpadu PAUD'
 
 /** Kelas yang cocok untuk satu draf, digabung per pengampu dan kurikulum karena satu RPP hanya memiliki satu penyusun. */

@@ -94,7 +94,9 @@ function susunLembar(el: HTMLElement, out: HTMLElement) {
     // Blok yang tidak boleh terbelah (tabel berdampingan, kotak catatan, tanda tangan) dipindah utuh ke halaman berikutnya,
     // kecuali lebih tinggi dari satu halaman.
     const atom = Array.from(d.querySelectorAll<HTMLElement>('.two, .box, .ttd-row, .rapor-akhir')).filter((e) => e.getBoundingClientRect().height <= C)
-    const batas = Array.from(d.querySelectorAll<HTMLElement>('tr, p, li, .box, .ttd-row, .rapor-akhir, .two, .kvn, .kvg, .induk-top, .asm-rapor, img, table')).filter((e) => !e.classList.contains('kel') && !atom.some((a) => a !== e && a.contains(e))).map((e) => e.getBoundingClientRect().bottom - dTop).filter((v) => v > 0).sort((x, y) => x - y)
+    // Isi sel (tabel kecil, paragraf, butir) bukan tempat memotong selama barisnya muat dalam satu halaman.
+    const dalamBaris = (e: HTMLElement) => { for (let b = e.parentElement?.closest('tr'); b && d.contains(b); b = b.parentElement?.closest('tr')) if (b.getBoundingClientRect().height <= C) return true; return false }
+    const batas = Array.from(d.querySelectorAll<HTMLElement>('tr, p, li, .box, .ttd-row, .rapor-akhir, .two, .kvn, .kvg, .induk-top, .asm-rapor, img, table')).filter((e) => !e.classList.contains('kel') && !atom.some((a) => a !== e && a.contains(e)) && !dalamBaris(e)).map((e) => e.getBoundingClientRect().bottom - dTop).filter((v) => v > 0).sort((x, y) => x - y)
     const tabel = Array.from(d.querySelectorAll<HTMLTableElement>('table')).filter((t) => t.tHead).map((t) => { const r = t.getBoundingClientRect(); return { t, top: r.top - dTop, bottom: r.bottom - dTop, h: t.tHead!.getBoundingClientRect().height } })
     // Baris/paragraf yang lebih tinggi dari satu halaman terpaksa dibelah: potong di sela baris teks, bukan di tengah huruf.
     const sebelumTeks = (limit: number) => {
@@ -104,15 +106,18 @@ function susunLembar(el: HTMLElement, out: HTMLElement) {
       for (let i = 0; i < 20; i++) { const kena = teks.filter((q) => q.a < e - 0.5 && q.b > e + 0.5 && q.b - q.a < 200); if (!kena.length) break; e = Math.min(...kena.map((q) => q.a)) }
       return e > limit - 200 ? e : limit
     }
+    // Bagian .hal-baru selalu dimulai di lembar baru.
+    const mulaiBaru = Array.from(d.querySelectorAll<HTMLElement>('.hal-baru')).map((x) => x.getBoundingClientRect().top - dTop)
     const halamanDoc: { s: number; e: number; hdr?: (typeof tabel)[number] }[] = []
     let a = 0
     while (a < tinggi - 1) {
       // halaman dimulai di tengah tabel: sisakan ruang untuk judul kolom yang diulang
       const hdr = a > 0 ? tabel.filter((x) => x.top < a - 1 && x.bottom > a + 1).pop() : undefined
-      const kap = C - (hdr?.h ?? 0)
+      const kap = C - (hdr?.h ?? 0) - (polos || kw ? 0 : 3) // cadangan pembulatan: mesin cetak kadang menata isi sedikit lebih tinggi
       const limit = a + kap
       let e = tinggi
       if (tinggi > limit + 1) { const muat = batas.filter((v) => v > a + 20 && v <= limit + 0.5); e = muat.length ? muat[muat.length - 1] : sebelumTeks(limit) }
+      e = Math.min(e, ...mulaiBaru.filter((v) => v > a + 1))
       halamanDoc.push({ s: a, e, hdr }); a = e
     }
     const n = halamanDoc.length
