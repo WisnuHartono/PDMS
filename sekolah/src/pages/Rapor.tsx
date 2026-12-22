@@ -125,7 +125,12 @@ function CatatanForm({ siswa, rombel, semester, onClose }: { siswa: Siswa; rombe
       <div className="form-grid">
         {kur.isianRapor.map((x) => (
           <Field key={x.key} label={x.label} span={x.options || x.angka ? 1 : 4}>
-            {x.angka
+            {x.pilihan
+              ? <div className="dimensi-pilih">{x.pilihan.map((o) => {
+                  const pilih = (c.isian[x.key] ?? '').split('; ').filter(Boolean)
+                  return <label key={o}><input type="checkbox" checked={pilih.includes(o)} onChange={(e) => set({ isian: { ...c.isian, [x.key]: x.pilihan!.filter((p) => (p === o ? e.target.checked : pilih.includes(p))).join('; ') } })} />{o}</label>
+                })}</div>
+              : x.angka
               ? <input type="number" min={0} step="0.1" value={c.isian[x.key] ?? ''} onChange={(e) => set({ isian: { ...c.isian, [x.key]: e.target.value } })} />
               : x.options
               ? <select value={c.isian[x.key] ?? ''} onChange={(e) => set({ isian: { ...c.isian, [x.key]: e.target.value } })}><option value="">-</option>{x.options.map((o) => <option key={o}>{o}</option>)}</select>

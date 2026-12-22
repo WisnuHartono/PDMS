@@ -42,7 +42,9 @@ export interface Kurikulum {
   hitung: (baris: Baris | undefined, tujuan: string[], kkm: number) => HasilAkhir
   kolomRapor: KolomRapor[]
   /** Isian naratif non-mapel di rapor (sikap, kokurikuler, dsb). */
-  isianRapor: { key: string; label: string; options?: string[]; angka?: boolean }[]
+  isianRapor: { key: string; label: string; options?: string[]; angka?: boolean; /** boleh pilih beberapa; disimpan dipisah "; " */ pilihan?: string[] }[]
+  /** Keterangan skala nilai yang dicetak di bawah tabel nilai. */
+  skala?: () => string
   judulRapor: string
   /** true = rapor berupa narasi per elemen (PAUD), bukan tabel angka */
   naratif?: boolean
@@ -93,6 +95,13 @@ export function predikatK13(n: number | undefined, kkm: number) {
   return 'D'
 }
 
+/** Delapan dimensi profil lulusan (Permendikdasmen No. 10 Tahun 2025). */
+export const DIMENSI_LULUSAN = ['Keimanan dan ketakwaan terhadap Tuhan YME', 'Kewargaan', 'Penalaran kritis', 'Kreativitas', 'Kolaborasi', 'Kemandirian', 'Kesehatan', 'Komunikasi']
+const KOKURIKULER: Kurikulum['isianRapor'] = [
+  { key: 'dimensi', label: 'Dimensi profil lulusan yang dikembangkan', pilihan: DIMENSI_LULUSAN },
+  { key: 'kokurikuler', label: 'Kokurikuler' },
+]
+
 const MERDEKA: Kurikulum = {
   id: 'merdeka',
   nama: 'Kurikulum Merdeka',
@@ -117,7 +126,7 @@ const MERDEKA: Kurikulum = {
     { label: 'Nilai Akhir', width: '70px', align: 'center', get: (h) => h.nilai },
     { label: 'Capaian Kompetensi', get: (h) => h.deskripsi },
   ],
-  isianRapor: [{ key: 'kokurikuler', label: 'Kokurikuler / Projek Penguatan Profil Pelajar Pancasila' }],
+  isianRapor: KOKURIKULER,
   judulRapor: 'LAPORAN HASIL BELAJAR',
 }
 
@@ -199,7 +208,7 @@ const PAUD: Kurikulum = {
     { key: 'bb', label: 'Berat badan (kg)', angka: true },
     { key: 'tb', label: 'Tinggi badan (cm)', angka: true },
     { key: 'lk', label: 'Lingkar kepala (cm)', angka: true },
-    { key: 'kokurikuler', label: 'Kokurikuler / Projek Penguatan Profil Pelajar Pancasila' },
+    ...KOKURIKULER,
     { key: 'pertumbuhan', label: 'Catatan Pertumbuhan dan Kesehatan' },
     { key: 'refleksiGuru', label: 'Refleksi Guru' },
     { key: 'refleksiOrtu', label: 'Refleksi Orang Tua' },
@@ -208,28 +217,32 @@ const PAUD: Kurikulum = {
   naratif: true,
 }
 
-/** Contoh kurikulum internasional: skala huruf A*-U (gaya IGCSE). */
-export function gradeHuruf(n: number | undefined) {
-  if (n === undefined) return undefined
-  if (n >= 90) return 'A*'
-  if (n >= 80) return 'A'
-  if (n >= 70) return 'B'
-  if (n >= 60) return 'C'
-  if (n >= 50) return 'D'
-  if (n >= 40) return 'E'
-  return 'U'
-}
+// Batas nilai terendah tiap grade. Bawaan aplikasi, bukan ketetapan Cambridge/IB; sekolah dapat mengubahnya di Pengaturan.
+export const GRADE_HURUF = ['A*', 'A', 'B', 'C', 'D', 'E'] // di bawah E = U
+export const GRADE_IB = ['7', '6', '5', '4', '3', '2'] // di bawah 2 = 1
+export interface BatasGrade { huruf: number[]; ib: number[] }
+export const BATAS_BAWAAN: BatasGrade = { huruf: [90, 80, 70, 60, 50, 40], ib: [85, 75, 65, 55, 40, 25] }
+/** Sah bila 6 angka 1-100 yang selalu menurun. */
+export const batasSah = (b: unknown): b is number[] => Array.isArray(b) && b.length === 6 && b.every((n, i) => Number.isFinite(n) && n >= 1 && n <= 100 && (i === 0 || n < b[i - 1]))
+let batas = BATAS_BAWAAN
+export const setBatasGrade = (b?: Partial<BatasGrade>) => { batas = { huruf: batasSah(b?.huruf) ? b.huruf : BATAS_BAWAAN.huruf, ib: batasSah(b?.ib) ? b.ib : BATAS_BAWAAN.ib } }
 
-const INTERNASIONAL: Kurikulum = {
-  id: 'intl-letter',
-  nama: 'International (Letter Grade A*-U)',
-  singkat: 'International',
+const gradeDari = (n: number | undefined, b: number[], nama: string[], bawah: string) => (n === undefined ? undefined : nama[b.findIndex((x) => n >= x)] ?? bawah)
+export const gradeHuruf = (n: number | undefined) => gradeDari(n, batas.huruf, GRADE_HURUF, 'U')
+export const gradeIb = (n: number | undefined) => gradeDari(n, batas.ib, GRADE_IB, '1')
+const teksSkala = (b: number[], nama: string[], bawah: string) => `${nama.map((g, i) => `${g} = ${b[i]}–${i ? b[i - 1] - 1 : 100}`).join(', ')}, ${bawah} = below ${b[5]}`
+
+export const EFFORT = ['Excellent', 'Good', 'Satisfactory', 'Needs improvement']
+
+const internasional = (id: string, nama: string, singkat: string, grade: (n: number | undefined) => string | undefined, skala: () => string): Kurikulum => ({
+  id, nama, singkat,
   asal: 'Internasional',
   jenjang: ['SD', 'SMP', 'SMA', 'SMK'],
   istilahTujuan: 'Learning Objective',
   komponen: [
     { key: 'tp', label: 'Assessment', type: 'number', perTujuan: true, width: 64 },
     { key: 'exam', label: 'Exam', type: 'number', width: 64 },
+    { key: 'effort', label: 'Effort', type: 'select', options: EFFORT, width: 130 },
     { key: 'comment', label: 'Teacher comment', type: 'text', width: 300 },
   ],
   hitung(b, tujuan) {
@@ -237,18 +250,23 @@ const INTERNASIONAL: Kurikulum = {
     const exam = num(b?.exam)
     // coursework 40%, exam 60%
     const nilai = cw !== undefined && exam !== undefined ? Math.round(cw * 0.4 + exam * 0.6) : round(cw ?? exam)
-    return { nilai, predikat: gradeHuruf(nilai), deskripsi: typeof b?.comment === 'string' ? b.comment : '' }
+    return { nilai, predikat: grade(nilai), deskripsi: typeof b?.comment === 'string' ? b.comment : '', extra: { effort: b?.effort } }
   },
   kolomRapor: [
-    { label: 'Score', width: '60px', align: 'center', get: (h) => h.nilai },
-    { label: 'Grade', width: '60px', align: 'center', get: (h) => h.predikat },
-    { label: 'Comment', get: (h) => h.deskripsi },
+    { label: 'Score', width: '55px', align: 'center', get: (h) => h.nilai },
+    { label: 'Grade', width: '55px', align: 'center', get: (h) => h.predikat },
+    { label: 'Effort', width: '100px', align: 'center', get: (h) => h.extra?.effort },
+    { label: 'Comment', width: '40%', get: (h) => h.deskripsi },
   ],
   isianRapor: [{ key: 'attitude', label: 'Attitude & Learning Habits' }],
+  skala: () => `Grading scale (school-defined): ${skala()}. Score = coursework 40% + exam 60%. Effort: ${EFFORT.join(', ')}.`,
   judulRapor: 'STUDENT PROGRESS REPORT',
-}
+})
 
-export const KURIKULUM: Kurikulum[] = [MERDEKA, K13, PAUD, INTERNASIONAL]
+const INTERNASIONAL = internasional('intl-letter', 'International (Letter Grade A*-U)', 'International', gradeHuruf, () => teksSkala(batas.huruf, GRADE_HURUF, 'U'))
+const INTERNASIONAL_IB = internasional('intl-ib', 'International (Scale 1-7, IB style)', 'International 1-7', gradeIb, () => teksSkala(batas.ib, GRADE_IB, '1'))
+
+export const KURIKULUM: Kurikulum[] = [MERDEKA, K13, PAUD, INTERNASIONAL, INTERNASIONAL_IB]
 
 export function getKurikulum(id: string | undefined): Kurikulum {
   return KURIKULUM.find((k) => k.id === id) ?? MERDEKA

@@ -18,7 +18,7 @@ export function elemenDari(namaMapel: string): ElemenPaud {
 }
 
 const LABEL_BANK: Record<ElemenPaud, string> = {
-  nab: 'Nilai Agama dan Budi Pekerti', jd: 'Jati Diri', steam: 'Dasar Literasi, Matematika, Sains, Teknologi, Rekayasa, dan Seni', p5: 'Kokurikuler / P5',
+  nab: 'Nilai Agama dan Budi Pekerti', jd: 'Jati Diri', steam: 'Dasar Literasi, Matematika, Sains, Teknologi, Rekayasa, dan Seni', p5: 'Kokurikuler',
 }
 
 /** Kelompok usia (tahun) pada tanggal tertentu, mengikuti pengelompokan PAUD. */
@@ -69,10 +69,10 @@ const PERILAKU: Record<ElemenPaud, Record<Capaian, string[]>> = {
     BSB: ['{nama} gemar bertanya "mengapa" dan mencoba mencari jawabannya lewat percobaan sederhana.', '{nama} dapat membaca beberapa kata sederhana dan menulis kalimat pendek.', '{nama} mampu memecahkan masalah sederhana, misalnya menyusun pola dan puzzle yang lebih rumit.', 'Karya seni {nama} kreatif, penuh detail, dan dapat dijelaskan dengan percaya diri.'],
   },
   p5: {
-    BB: ['Dalam kegiatan projek, {nama} lebih banyak mengamati dan perlu diajak untuk terlibat.'],
-    MB: ['Dalam kegiatan projek, {nama} mulai ikut bekerja sama dengan teman dalam kelompok kecil.'],
-    BSH: ['Dalam kegiatan projek, {nama} aktif bekerja sama, berbagi alat, dan menyelesaikan bagiannya.'],
-    BSB: ['Dalam kegiatan projek, {nama} berinisiatif mengajukan ide dan membantu teman menyelesaikan karya bersama.'],
+    BB: ['Dalam kegiatan kokurikuler, {nama} lebih banyak mengamati dan perlu diajak untuk terlibat.'],
+    MB: ['Dalam kegiatan kokurikuler, {nama} mulai ikut bekerja sama dengan teman dalam kelompok kecil.'],
+    BSH: ['Dalam kegiatan kokurikuler, {nama} aktif bekerja sama, berbagi alat, dan menyelesaikan bagiannya.'],
+    BSB: ['Dalam kegiatan kokurikuler, {nama} berinisiatif mengajukan ide dan membantu teman menyelesaikan karya bersama.'],
   },
 }
 

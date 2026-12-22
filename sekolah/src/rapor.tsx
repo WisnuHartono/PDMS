@@ -72,7 +72,7 @@ export function RaporDoc({ siswa, rombel, semester }: { siswa: Siswa; rombel: Ro
         <>
           {baris.map((b) => (
             <div key={b.mapel.id} className="box paud-el">
-              <div className="box-h" style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}><span>{b.mapel.nama}</span>{b.ada && b.hasil.extra?.capaian ? <span style={{ whiteSpace: 'nowrap' }}><span className="bintang">{bintang(String(b.hasil.extra.capaian))}</span> {b.hasil.predikat}</span> : null}</div>
+              <div className="box-h" style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}><span>{b.mapel.nama}</span>{!s.raporPaudTanpaSkala && b.ada && b.hasil.extra?.capaian ? <span style={{ whiteSpace: 'nowrap' }}><span className="bintang">{bintang(String(b.hasil.extra.capaian))}</span> {b.hasil.predikat}</span> : null}</div>
               <div className="box-b pre">
                 {typeof b.hasil.extra?.foto === 'string' && <img src={b.hasil.extra.foto} alt="" className="paud-foto" />}
                 {b.ada ? b.hasil.deskripsi : ' '}
@@ -112,10 +112,15 @@ export function RaporDoc({ siswa, rombel, semester }: { siswa: Siswa; rombel: Ro
         </tbody>
       </table>
       )}
+      {kur.skala && <p className="rapor-skala">{kur.skala()}</p>}
 
-      {kur.isianRapor.filter((x) => !x.angka).map((x) => catatan?.isian[x.key] ? (
-        <div key={x.key} className="box"><div className="box-h">{x.label}</div><div className="box-b">{catatan.isian[x.key]}</div></div>
-      ) : null)}
+      {kur.isianRapor.filter((x) => !x.angka && !x.pilihan).map((x) => {
+        const isi = catatan?.isian[x.key]
+        const dimensi = x.key === 'kokurikuler' ? catatan?.isian.dimensi : ''
+        return isi || dimensi ? (
+          <div key={x.key} className="box"><div className="box-h">{x.label}</div><div className="box-b">{isi}{dimensi && <div><b>Dimensi profil lulusan:</b> {dimensi.split('; ').join(', ')}.</div>}</div></div>
+        ) : null
+      })}
 
       {asesmen.map(({ inst, rekam, ringkas }) => (
         <div key={inst.id} className="asm-rapor">
@@ -154,6 +159,8 @@ export function RaporDoc({ siswa, rombel, semester }: { siswa: Siswa; rombel: Ro
         </table>
       </div>
 
+      {/* satu blok: tanda tangan tidak boleh sendirian di halaman terakhir */}
+      <div className="rapor-akhir">
       <div className="box"><div className="box-h">{L.catatan}</div><div className="box-b">{catatan?.catatanWali || ' '}</div></div>
       {catatan?.keputusan && <div className="box"><div className="box-h">{intl ? 'Decision' : 'Keputusan'}</div><div className="box-b"><b>{catatan.keputusan}</b></div></div>}
 
@@ -161,6 +168,7 @@ export function RaporDoc({ siswa, rombel, semester }: { siswa: Siswa; rombel: Ro
         <div className="ttd"><div>&nbsp;</div><div>{L.ortu}</div><div className="ttd-space" /><div className="ttd-nama">{siswa.wali.nama || siswa.ayah.nama || siswa.ibu.nama || '..............................'}</div></div>
         <div className="ttd"><div>&nbsp;</div><div>{L.wali}</div><div className="ttd-space" /><div className="ttd-nama">{wali ? namaPegawai(wali) : '..............................'}</div>{wali?.nip && <div>NIP. {wali.nip}</div>}</div>
         <div className="ttd"><div>{s.kotaTtdRapor || s.kabupaten || ''}, {fmtTanggal(s.tanggalRapor ?? new Date().toISOString().slice(0, 10))}</div><div>{L.kepsek}</div><div className="ttd-space" /><div className="ttd-nama">{kepsek ? namaPegawai(kepsek) : '..............................'}</div>{kepsek?.nip && <div>NIP. {kepsek.nip}</div>}</div>
+      </div>
       </div>
     </div>
   )

@@ -8,12 +8,21 @@ import { createPortal } from 'react-dom'
 import { Icon } from './icons'
 import { getSesi } from './security/sesi'
 import { MARGIN } from './kertas'
+import { setUkuranKw, UKURAN_KW, useUkuranKw, type UkuranKw } from './kuitansi'
 import { put } from './store'
 import { Btn, _pasangPrint, toast } from './ui'
 import { download, today, uid } from './util'
 
-interface SimasDesktop { simpanPdf?: (nama: string, kiri?: string) => Promise<{ ok: boolean; path?: string; batal?: boolean; pesan?: string }> }
+interface SimasDesktop { simpanPdf?: (nama: string, kiri?: string, polos?: boolean) => Promise<{ ok: boolean; path?: string; batal?: boolean; pesan?: string }> }
 const desktop = () => (globalThis as unknown as { simas?: SimasDesktop }).simas
+
+/** Ukuran dan margin satu dokumen: mengikuti kertas di Pengaturan, kecuali dokumen menetapkan ukurannya sendiri (data-ukuran="LxT" mm). */
+function halamanDari(d: HTMLElement) {
+  const land = d.classList.contains('landscape'), m = land ? MARGIN.lanskap : MARGIN.potret, rs = getComputedStyle(document.documentElement)
+  const [w, h] = d.dataset.ukuran?.split('x').map((x) => `${x}mm`) ?? [(rs.getPropertyValue(land ? '--kw-l' : '--kw') || (land ? '297mm' : '210mm')).trim(), (rs.getPropertyValue(land ? '--kh-l' : '--kh') || (land ? '210mm' : '297mm')).trim()]
+  const t = Number(d.dataset.tepi)
+  return { land, w, h, polos: !!t, m: t ? { y: t, b: t, x: t } : m }
+}
 
 const aman = (s: string) => s.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Dokumen SIMAS'
 
@@ -27,10 +36,12 @@ function cssDokumen() {
 }
 
 export function htmlDokumen(isi: string, judul: string, word = false) {
+  const u = /data-ukuran="(\d+)x(\d+)"(?: data-tepi="(\d+)")?/.exec(isi) // Word membaca ukuran halaman dari bagian bernama
+  const halaman = u ? `@page Bagian1{size:${u[1]}mm ${u[2]}mm;margin:${u[3] ?? 15}mm}div.Bagian1{page:Bagian1}` : ''
   const head = word
     ? '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->'
     : '<!doctype html><html lang="id"><head><meta charset="utf-8">'
-  return `${head}<title>${judul.replace(/</g, '&lt;')}</title><style>${cssDokumen()}\n:root{--ta-opasitas:${getComputedStyle(document.getElementById('print-root') ?? document.documentElement).getPropertyValue('--ta-opasitas') || 0};--kw:${getComputedStyle(document.documentElement).getPropertyValue('--kw') || '210mm'};--kh:${getComputedStyle(document.documentElement).getPropertyValue('--kh') || '297mm'};--kw-l:${getComputedStyle(document.documentElement).getPropertyValue('--kw-l') || '297mm'};--kh-l:${getComputedStyle(document.documentElement).getPropertyValue('--kh-l') || '210mm'}}\n#print-root{display:block;position:static;background:#fff}.pp-body{padding:0}.doc{margin:0 auto 12px}</style></head><body><div id="print-root"><div class="pp-body">${isi}</div></div></body></html>`
+  return `${head}<title>${judul.replace(/</g, '&lt;')}</title><style>${cssDokumen()}\n:root{--ta-opasitas:${getComputedStyle(document.getElementById('print-root') ?? document.documentElement).getPropertyValue('--ta-opasitas') || 0};--kw:${getComputedStyle(document.documentElement).getPropertyValue('--kw') || '210mm'};--kh:${getComputedStyle(document.documentElement).getPropertyValue('--kh') || '297mm'};--kw-l:${getComputedStyle(document.documentElement).getPropertyValue('--kw-l') || '297mm'};--kh-l:${getComputedStyle(document.documentElement).getPropertyValue('--kh-l') || '210mm'}}\n#print-root{display:block;position:static;background:#fff}.pp-body{padding:0}.doc{margin:0 auto 12px}${halaman}</style></head><body><div id="print-root"><div class="pp-body${u ? ' Bagian1' : ''}">${isi}</div></div></body></html>`
 }
 
 /**
@@ -49,16 +60,16 @@ function skalakan(out: HTMLElement, z: number) {
 function susunLembar(el: HTMLElement, out: HTMLElement) {
   out.textContent = ''
   const px = (v: string) => { const t = document.createElement('div'); t.style.cssText = `position:absolute;visibility:hidden;width:${v}`; out.appendChild(t); const w = t.getBoundingClientRect().width; t.remove(); return w }
-  const rs = () => getComputedStyle(document.documentElement)
   const docs = Array.from(el.querySelectorAll<HTMLElement>('.doc:not(.label-sheet)'))
   const lembar: HTMLElement[] = []
   docs.forEach((d) => {
-    const land = d.classList.contains('landscape')
-    const W = px(rs().getPropertyValue(land ? '--kw-l' : '--kw') || (land ? '297mm' : '210mm'))
-    const H = px(rs().getPropertyValue(land ? '--kh-l' : '--kh') || (land ? '210mm' : '297mm'))
-    const mx = px(`${land ? MARGIN.lanskap.x : MARGIN.potret.x}mm`), my = px(`${land ? MARGIN.lanskap.y : MARGIN.potret.y}mm`), myb = px(`${land ? MARGIN.lanskap.b : MARGIN.potret.b}mm`)
+    const { land, w: lebarK, h: tinggiK, m, polos } = halamanDari(d)
+    const W = px(lebarK), H = px(tinggiK), mx = px(`${m.x}mm`), my = px(`${m.y}mm`), myb = px(`${m.b}mm`)
     const cw = W - 2 * mx - px('.3mm'), C = H - my - myb
     d.classList.add('pp-sumber'); d.style.width = `${cw}px`
+    // Kwitansi harus muat satu lembar: huruf dikecilkan bila isinya panjang.
+    const kw = d.querySelector<HTMLElement>('.kw-lembar')
+    if (kw) for (let z = 100; z >= 60; z -= 4) { kw.style.fontSize = `${z}%`; if (kw.scrollHeight <= kw.clientHeight + 1) break }
     // Baris judul kolom (semua sel <th>) dijadikan <thead> agar diulang otomatis di halaman berikutnya (cetak & pratinjau)
     d.querySelectorAll('table').forEach((t) => {
       if (t.tHead) return
@@ -82,8 +93,8 @@ function susunLembar(el: HTMLElement, out: HTMLElement) {
     const dTop = d.getBoundingClientRect().top
     // Blok yang tidak boleh terbelah (tabel berdampingan, kotak catatan, tanda tangan) dipindah utuh ke halaman berikutnya,
     // kecuali lebih tinggi dari satu halaman.
-    const atom = Array.from(d.querySelectorAll<HTMLElement>('.two, .box, .ttd-row')).filter((e) => e.getBoundingClientRect().height <= C)
-    const batas = Array.from(d.querySelectorAll<HTMLElement>('tr, p, li, .box, .ttd-row, .two, .kvn, .kvg, .induk-top, .asm-rapor, img, table')).filter((e) => !e.classList.contains('kel') && !atom.some((a) => a !== e && a.contains(e))).map((e) => e.getBoundingClientRect().bottom - dTop).filter((v) => v > 0).sort((x, y) => x - y)
+    const atom = Array.from(d.querySelectorAll<HTMLElement>('.two, .box, .ttd-row, .rapor-akhir')).filter((e) => e.getBoundingClientRect().height <= C)
+    const batas = Array.from(d.querySelectorAll<HTMLElement>('tr, p, li, .box, .ttd-row, .rapor-akhir, .two, .kvn, .kvg, .induk-top, .asm-rapor, img, table')).filter((e) => !e.classList.contains('kel') && !atom.some((a) => a !== e && a.contains(e))).map((e) => e.getBoundingClientRect().bottom - dTop).filter((v) => v > 0).sort((x, y) => x - y)
     const tabel = Array.from(d.querySelectorAll<HTMLTableElement>('table')).filter((t) => t.tHead).map((t) => { const r = t.getBoundingClientRect(); return { t, top: r.top - dTop, bottom: r.bottom - dTop, h: t.tHead!.getBoundingClientRect().height } })
     // Baris/paragraf yang lebih tinggi dari satu halaman terpaksa dibelah: potong di sela baris teks, bukan di tengah huruf.
     const sebelumTeks = (limit: number) => {
@@ -131,11 +142,12 @@ function susunLembar(el: HTMLElement, out: HTMLElement) {
         if (nyata && Math.abs(nyata - hh) > 0.5) { kl.style.top = `${nyata - s0}px`; win.style.height = `${e0 - s0 + nyata + garis}px` }
       }
       // garis penutup + footer: identitas dokumen di kiri, nomor halaman di kanan
-      const no = document.createElement('div'); no.className = 'pp-no'; no.style.cssText = `left:${mx}px;right:${mx}px;bottom:${land ? MARGIN.lanskap.b - 6 : MARGIN.potret.b - 8}mm`
+      const no = document.createElement('div'); no.className = 'pp-no'; no.style.cssText = `left:${mx}px;right:${mx}px;bottom:${m.b - (land ? 6 : 8)}mm`
       const kiri = document.createElement('span'); kiri.textContent = d.dataset.footer ?? ''
       const kanan = document.createElement('span'); kanan.textContent = `Halaman ${i + 1} dari ${n}`
       no.append(kiri, kanan)
-      lb.appendChild(no); lembar.push(lb)
+      if (!polos) lb.appendChild(no)
+      lembar.push(lb)
     })
   })
   lembar.forEach((l) => { const k = document.createElement('div'); k.className = 'pp-kertas'; k.appendChild(l); out.appendChild(k) })
@@ -160,6 +172,8 @@ export function LembarKertas({ children }: { children: ReactNode }) {
 export function PrintHost() {
   const [node, setNode] = useState<ReactNode>(null)
   const [sibuk, setSibuk] = useState(false)
+  const ukuranKw = useUkuranKw()
+  const [adaKw, setAdaKw] = useState(false)
   const body = useRef<HTMLDivElement>(null)
   const halaman = useRef<HTMLDivElement>(null)
   // Zoom pratinjau: angka (1 = 100%), 'auto' = 100% atau lebih kecil bila jendela sempit, atau 'lebar' / 'halaman' = muat ke layar. Lihat skalakan().
@@ -187,6 +201,7 @@ export function PrintHost() {
   const terapkanRef = useRef(terapkan); terapkanRef.current = terapkan
   const ubahZoom = (d: number) => setZm(Math.max(0.25, Math.min(3, Math.round((zKini.current + d) * 10) / 10)))
   useEffect(() => { terapkanRef.current() }, [zm, node])
+  useEffect(() => { setAdaKw(!!body.current?.querySelector('.doc[data-ukuran]')) }, [node])
   useEffect(() => { _pasangPrint((n) => setNode(n)) }, [])
   useEffect(() => {
     if (!node) return
@@ -237,28 +252,25 @@ export function PrintHost() {
     const ro = new ResizeObserver(() => { if (ukuran() === terakhir) return; susun(); terakhir = ukuran() })
     el.querySelectorAll('.doc').forEach((d) => ro.observe(d))
     return () => ro.disconnect()
-  }, [node])
+  }, [node, ukuranKw])
 
   // Cetak: garis + footer lewat kotak margin @page (browser modern). Tiap dokumen punya halaman bernama sendiri agar teks kirinya berbeda.
   useEffect(() => {
     const el = body.current
     if (!node || !el) return
-    const rs = getComputedStyle(document.documentElement)
     const q = (t: string) => t.replace(/[\\"]/g, ' ').replace(/[\r\n]+/g, ' ')
     let css = ''
     el.querySelectorAll<HTMLElement>('.doc:not(.label-sheet)').forEach((d, i) => {
-      const land = d.classList.contains('landscape')
-      const w = (rs.getPropertyValue(land ? '--kw-l' : '--kw') || (land ? '297mm' : '210mm')).trim(), h = (rs.getPropertyValue(land ? '--kh-l' : '--kh') || (land ? '210mm' : '297mm')).trim()
-      const m = land ? MARGIN.lanskap : MARGIN.potret
+      const { w, h, m, polos } = halamanDari(d)
       d.setAttribute('data-pf', String(i))
       const kotak = 'font: 8.5pt/1.2 sans-serif; color: #333; border-top: 0.3mm solid #333; padding-top: 1mm; vertical-align: top;'
-      css += `.doc[data-pf="${i}"] { page: pf${i}; counter-reset: page 1; } @page pf${i} { size: ${w} ${h}; margin: ${m.y}mm ${m.x}mm ${m.b}mm; @bottom-left { content: "${q(d.dataset.footer ?? '')}"; ${kotak} } @bottom-right { content: "Halaman " counter(page); ${kotak} } }\n`
+      css += `.doc[data-pf="${i}"] { page: pf${i}; counter-reset: page 1; } @page pf${i} { size: ${w} ${h}; margin: ${m.y}mm ${m.x}mm ${m.b}mm; ${polos ? '' : `@bottom-left { content: "${q(d.dataset.footer ?? '')}"; ${kotak} } @bottom-right { content: "Halaman " counter(page); ${kotak} }`} }\n`
     })
     let st = document.getElementById('simas-footer-cetak')
     if (!st) { st = document.createElement('style'); st.id = 'simas-footer-cetak'; document.head.appendChild(st) }
     st.textContent = css
     return () => { st?.remove() }
-  }, [node])
+  }, [node, ukuranKw])
 
   const judul = () => aman(body.current?.querySelector('.doc-title')?.textContent ?? body.current?.querySelector('h1')?.textContent ?? 'Dokumen SIMAS')
   const namaBerkas = () => `${judul()} ${today()}`
@@ -275,7 +287,7 @@ export function PrintHost() {
       setSibuk(true)
       try {
         const kiriSet = new Set(Array.from(body.current?.querySelectorAll<HTMLElement>('.doc[data-footer]') ?? []).map((x) => x.dataset.footer ?? ''))
-        const r = await d.simpanPdf(`${namaBerkas()}.pdf`, kiriSet.size === 1 ? [...kiriSet][0] : '')
+        const r = await d.simpanPdf(`${namaBerkas()}.pdf`, kiriSet.size === 1 ? [...kiriSet][0] : '', !!body.current?.querySelector('.doc[data-tepi]'))
         if (r.ok) toast(`PDF disimpan: ${r.path}`)
         else if (!r.batal) toast(r.pesan ?? 'Gagal menyimpan PDF')
       } finally { setSibuk(false) }
@@ -305,6 +317,7 @@ export function PrintHost() {
         <div className="pp-bar no-print">
           <b className="pp-judul"><Icon name="print" size={18} /> Pratinjau dokumen</b>
           <div className="pp-aksi">
+            {adaKw && <select className="pp-ukuran" aria-label="Ukuran kwitansi" value={ukuranKw} onChange={(e) => setUkuranKw(e.target.value as UkuranKw)}>{Object.entries(UKURAN_KW).map(([v, u]) => <option key={v} value={v}>{u.nama}</option>)}</select>}
             <Btn kind="ghost" onClick={() => ubahZoom(-0.1)} title="Perkecil (Ctrl −)">−</Btn>
             <Btn kind="ghost" onClick={() => setZm(1)} title="Ukuran asli (Ctrl 0)">{persen}%</Btn>
             <Btn kind="ghost" onClick={() => ubahZoom(0.1)} title="Perbesar (Ctrl +)">+</Btn>

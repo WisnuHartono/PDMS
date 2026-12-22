@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deskripsiMerdeka, getKurikulum, gradeHuruf, predikatK13 } from '../src/curricula'
+import { deskripsiMerdeka, getKurikulum, gradeHuruf, gradeIb, predikatK13, setBatasGrade } from '../src/curricula'
 
 const TP = ['Menjumlahkan pecahan', 'Mengukur luas', 'Membaca diagram']
 
@@ -51,5 +51,20 @@ describe('PAUD & internasional', () => {
     const h = getKurikulum('intl-letter').hitung({ tp0: 80, exam: 90 }, ['x'], 0)
     expect(h.nilai).toBe(86)
     expect(h.predikat).toBe('A')
+  })
+  it('skala 1-7, nilai usaha, dan keterangan skala', () => {
+    const k = getKurikulum('intl-ib')
+    const h = k.hitung({ tp0: 80, exam: 90, effort: 'Good' }, ['x'], 0)
+    expect([h.predikat, h.extra?.effort]).toEqual(['7', 'Good'])
+    expect(gradeIb(10)).toBe('1')
+    expect(gradeIb(undefined)).toBeUndefined()
+    expect(k.skala?.()).toContain('7 = 85–100, 6 = 75–84')
+  })
+  it('batas grade dapat diubah; batas yang tidak menurun diabaikan', () => {
+    setBatasGrade({ huruf: [95, 85, 75, 65, 55, 45], ib: [50, 60, 40, 30, 20, 10] })
+    expect(gradeHuruf(91)).toBe('A')
+    expect(gradeIb(55)).toBe('4')
+    setBatasGrade()
+    expect(gradeHuruf(91)).toBe('A*')
   })
 })

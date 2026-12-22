@@ -68,6 +68,10 @@ export interface Sekolah {
   /** Singkatan sekolah untuk nomor surat, mis. "SHB". Default: NPSN. */
   kodeSurat?: string
   gayaDeskripsi?: 'ringkas' | 'standar' | 'lengkap'
+  /** Rapor PAUD/TK: sembunyikan bintang dan BB/MB/BSH/BSB, cetak narasi saja. */
+  raporPaudTanpaSkala?: boolean
+  /** Batas nilai grade kurikulum internasional; kosong = bawaan. */
+  batasGrade?: { huruf?: number[]; ib?: number[] }
   ukuranKertas?: 'A3' | 'A4' | 'A5' | 'B5' | 'F4' | 'Letter' | 'Legal'
   /** Integrasi AI untuk menyusun narasi rapor. Kunci API disimpan di perangkat ini (ikut cadangan terenkripsi). */
   ai?: AiSetting
@@ -400,7 +404,7 @@ export interface CatatanRapor {
   semester: 1 | 2
   siswaId: string
   rombelId: string
-  /** Isian naratif bebas sesuai kurikulum, mis. sikap spiritual, P5, elemen PAUD. */
+  /** Isian naratif bebas sesuai kurikulum, mis. sikap spiritual, kokurikuler, elemen PAUD. */
   isian: Record<string, string>
   ekskul: { nama: string; predikat: string; ket?: string }[]
   catatanWali?: string

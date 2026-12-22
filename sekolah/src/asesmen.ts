@@ -37,7 +37,18 @@ export const INSTRUMEN_BAWAAN: Instrumen[] = [
     A('gotong', 'Gotong royong', 'bekerja sama dan berbagi tugas dalam kegiatan kelompok'),
     A('percaya', 'Percaya diri', 'berani menyampaikan pendapat dan mencoba hal baru'),
   ] },
-  { id: 'p3', nama: 'Profil Pelajar Pancasila', ket: 'Enam dimensi profil lulusan; diamati melalui kegiatan dan projek', untuk: 'Kurikulum Merdeka', aspek: [
+  { id: 'dpl', nama: 'Dimensi Profil Lulusan', ket: 'Delapan dimensi; diamati melalui pembelajaran dan kokurikuler', untuk: 'Kurikulum Merdeka', aspek: [
+    A('iman', 'Keimanan dan ketakwaan terhadap Tuhan YME', 'menerapkan nilai keimanan dan akhlak mulia dalam kegiatan sehari-hari'),
+    A('kewargaan', 'Kewargaan', 'menghargai keberagaman, menaati aturan, dan peduli pada lingkungan sekitar'),
+    A('bernalar', 'Penalaran kritis', 'mengajukan pertanyaan, menganalisis informasi, dan mengambil keputusan berdasar alasan'),
+    A('kreatif', 'Kreativitas', 'menghasilkan gagasan dan karya yang orisinal serta bermakna'),
+    A('kolaborasi', 'Kolaborasi', 'bekerja sama, berbagi peran, dan menghargai pendapat teman'),
+    A('mandiri', 'Kemandirian', 'bertanggung jawab atas proses belajarnya dan mengatur diri sendiri'),
+    A('sehat', 'Kesehatan', 'menjaga kebersihan, kebugaran, dan keseimbangan kegiatan sehari-hari'),
+    A('komunikasi', 'Komunikasi', 'menyampaikan gagasan dengan jelas dan menyimak orang lain'),
+  ] },
+  // Dipertahankan agar asesmen lama tetap terbaca dan tercetak seperti semula.
+  { id: 'p3', nama: 'Profil Pelajar Pancasila', ket: 'Versi lama, enam dimensi', untuk: 'Kurikulum Merdeka', aspek: [
     A('iman', 'Beriman, bertakwa kepada Tuhan YME, dan berakhlak mulia', 'menerapkan nilai keimanan dan akhlak mulia dalam kegiatan sehari-hari'),
     A('bhineka', 'Berkebinekaan global', 'menghargai perbedaan budaya dan berinteraksi dengan terbuka'),
     A('gotongroyong', 'Bergotong royong', 'berkolaborasi, peduli, dan berbagi dalam mencapai tujuan bersama'),

@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { SUMBER_DANA } from '../administrasi'
 import { SUMBER_BAYAR, belumDiBku, catatBku, hapusPembayaran } from '../bku'
+import { KuitansiDoc } from '../kuitansi'
 import { KopSurat, TandaTangan, pejabat } from '../print'
-import { BULAN, buatTagihan, daftarTunggakan, namaPeriode, nomorKuitansi, rp, sisa, status, tagihanBersih, teleponOrtu, terbayar, terbilang, type StatusTagihan } from '../keuangan'
+import { BULAN, buatTagihan, daftarTunggakan, namaPeriode, nomorKuitansi, rp, sisa, status, tagihanBersih, teleponOrtu, terbayar, type StatusTagihan } from '../keuangan'
 import { useTab } from '../kelas'
 import { kirimPengingat } from '../Notifikasi'
 import LaporanKeuangan from './LaporanKeuangan'
@@ -16,22 +17,12 @@ const PILL: Record<StatusTagihan, string> = { Lunas: 'ok', Sebagian: 'warn', 'Be
 const bulanIni = () => today().slice(0, 7)
 
 function Kuitansi({ b, siswa, kelas, t }: { b: Pembayaran; siswa?: Siswa; kelas?: string; t?: Tagihan }) {
-  return (
-    <div className="doc doc-kuitansi">
-      <KopSurat judul="KUITANSI PEMBAYARAN" sub={`No. ${b.noKuitansi}`} />
-      <table className="ident" style={{ width: '100%', margin: '14px 0' }}>
-        <tbody>
-          <tr><td style={{ width: 170 }}>Telah terima dari</td><td><span className="kl">:&nbsp;</span>{siswa?.nama ?? '-'}{kelas ? ` (Kelas ${kelas})` : ''}</td></tr>
-          <tr><td>Uang sejumlah</td><td><span className="kl">:&nbsp;</span><b>{rp(b.jumlah)}</b></td></tr>
-          <tr><td>Terbilang</td><td><span className="kl">:&nbsp;</span><i>{terbilang(b.jumlah).replace(/^./, (c) => c.toUpperCase())} rupiah</i></td></tr>
-          <tr><td>Untuk pembayaran</td><td><span className="kl">:&nbsp;</span>{t ? [t.nama, namaPeriode(t.periode)].filter(Boolean).join(' ') : '-'}</td></tr>
-          <tr><td>Metode</td><td><span className="kl">:&nbsp;</span>{b.metode}{b.catatan ? ` — ${b.catatan}` : ''}</td></tr>
-          {t && <tr><td>Sisa tagihan</td><td><span className="kl">:&nbsp;</span>{rp(Math.max(0, tagihanBersih(t) - terbayarDari(t, b)))}</td></tr>}
-        </tbody>
-      </table>
-      <TandaTangan kanan={pejabat('bendahara')} tanggal={b.tanggal} />
-    </div>
-  )
+  return <KuitansiDoc judul="KUITANSI PEMBAYARAN" no={b.noKuitansi} jumlah={b.jumlah} ttd={<TandaTangan kanan={pejabat('bendahara')} tanggal={b.tanggal} />} baris={[
+    ['Telah terima dari', `${siswa?.nama ?? '-'}${kelas ? ` (Kelas ${kelas})` : ''}`],
+    ['Untuk pembayaran', t ? [t.nama, namaPeriode(t.periode)].filter(Boolean).join(' ') : '-'],
+    ['Metode', `${b.metode}${b.catatan ? ` (${b.catatan})` : ''}`],
+    ...(t ? [['Sisa tagihan', rp(Math.max(0, tagihanBersih(t) - terbayarDari(t, b)))] as [string, string]] : []),
+  ]} />
 }
 // Sisa setelah pembayaran ini: hanya menghitung pembayaran sampai dan termasuk yang sedang dicetak.
 let semuaBayar: Pembayaran[] = []

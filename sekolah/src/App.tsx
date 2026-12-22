@@ -13,6 +13,7 @@ import { boleh, keluar, useSesi } from './security/sesi'
 import { namaPegawai } from './util'
 import { terapkanTema } from './tema'
 import { kertasDari, MARGIN } from './kertas'
+import { setBatasGrade } from './curricula'
 import { setGayaDeskripsi } from './deskripsiRapor'
 import { Lonceng } from './Notifikasi'
 import { ChipTrial } from './pages/Lisensi'
@@ -103,6 +104,7 @@ export default function App() {
   }, [sekolah.ukuranKertas])
   const jmlInvalid = useValidasi().filter((t) => t.level === 'invalid').length
   setGayaDeskripsi(sekolah.gayaDeskripsi)
+  setBatasGrade(sekolah.batasGrade)
   const tm = tampilanDari(sekolah)
   useEffect(() => { terapkanHuruf(tampilanDari({ tampilan: sekolah.tampilan })) }, [sekolah.tampilan])
   useEffect(() => { const t = tampilanDari({ tampilan: sekolah.tampilan }); void terapkanTandaAir(sekolah.logo, t.tandaAir, t.tandaAirUkuran, t.tandaAirOpasitas, kertasDari(sekolah)) }, [sekolah.logo, sekolah.tampilan, sekolah.ukuranKertas])

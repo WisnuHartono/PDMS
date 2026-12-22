@@ -53,7 +53,7 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   // Simpan dokumen yang sedang dipratinjau menjadi PDF A4 (memakai CSS cetak yang sama dengan printer).
-  ipcMain.handle('simas:simpan-pdf', async (e, nama, kiri) => {
+  ipcMain.handle('simas:simpan-pdf', async (e, nama, kiri, polos) => {
     const win = BrowserWindow.fromWebContents(e.sender)
     const aman = String(nama).replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 120)
     const { canceled, filePath } = await dialog.showSaveDialog(win, {
@@ -66,7 +66,7 @@ if (!app.requestSingleInstanceLock()) {
       // footer: garis, identitas dokumen di kiri, nomor halaman di kanan (Electron belum mendukung kotak margin @page)
       const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
       const footerTemplate = `<div style="width:100%;box-sizing:border-box;padding:0 15mm 13mm;font-size:8.5pt;font-family:sans-serif;color:#333"><div style="display:flex;justify-content:space-between;border-top:0.3mm solid #333;padding-top:1mm"><span>${esc(kiri || '')}</span><span>Halaman <span class="pageNumber"></span> dari <span class="totalPages"></span></span></div></div>`
-      const pdf = await e.sender.printToPDF({ printBackground: true, preferCSSPageSize: true, pageSize: 'A4', displayHeaderFooter: true, headerTemplate: '<span></span>', footerTemplate })
+      const pdf = await e.sender.printToPDF({ printBackground: true, preferCSSPageSize: true, pageSize: 'A4', displayHeaderFooter: !polos, headerTemplate: '<span></span>', footerTemplate })
       await fs.writeFile(filePath, pdf)
       shell.showItemInFolder(filePath)
       return { ok: true, path: filePath }

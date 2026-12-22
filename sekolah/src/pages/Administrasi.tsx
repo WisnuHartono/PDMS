@@ -522,7 +522,7 @@ function Masukan({ f, v, on, otomatis }: { f: FieldDef; v: NilaiArsip; on: (v: N
     case 'time': return <input type="time" value={s} onChange={(e) => on(e.target.value || undefined)} />
     case 'number': return <input type="number" value={s} onChange={(e) => num(e.target.value)} />
     case 'rupiah': return <input type="number" min={0} step={500} value={s} onChange={(e) => num(e.target.value)} placeholder="Rp" />
-    case 'select': return <select value={s} onChange={(e) => on(e.target.value || undefined)}><option value="">-</option>{f.opsi?.map((o) => <option key={o}>{o}</option>)}</select>
+    case 'select': return <select value={s} onChange={(e) => on(e.target.value || undefined)}><option value="">-</option>{f.opsi?.map((o) => <option key={o}>{o}</option>)}{s && !f.opsi?.includes(s) && <option>{s}</option>}</select>
     case 'siswa': return (
       <select value={s} onChange={(e) => on(e.target.value || undefined)}>
         <option value="">- pilih -</option>

@@ -261,7 +261,7 @@ const guru: Bidang = {
     reg({
       id: 'bank-narasi', nama: 'Bank Narasi Rapor PAUD', ket: 'Kalimat narasi per elemen, kelompok usia, dan capaian. Dipakai tombol "Buat narasi" di Penilaian.',
       fields: [
-        { k: 'elemen', l: 'Elemen', t: 'select', opsi: ['Nilai Agama dan Budi Pekerti', 'Jati Diri', 'Dasar Literasi, Matematika, Sains, Teknologi, Rekayasa, dan Seni', 'Kokurikuler / P5'], wajib: true, span: 2, daftar: true },
+        { k: 'elemen', l: 'Elemen', t: 'select', opsi: ['Nilai Agama dan Budi Pekerti', 'Jati Diri', 'Dasar Literasi, Matematika, Sains, Teknologi, Rekayasa, dan Seni', 'Kokurikuler'], wajib: true, span: 2, daftar: true },
         { k: 'usia', l: 'Kelompok usia', t: 'select', opsi: ['Semua', '2-3 tahun', '3-4 tahun', '4-5 tahun', '5-6 tahun'], daftar: true },
         { k: 'capaian', l: 'Capaian', t: 'select', opsi: ['BB', 'MB', 'BSH', 'BSB'], wajib: true, daftar: true },
         { k: 'teks', l: 'Teks narasi (pakai {nama} untuk nama anak)', t: 'textarea', span: 4, wajib: true, daftar: true },

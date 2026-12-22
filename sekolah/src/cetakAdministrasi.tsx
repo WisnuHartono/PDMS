@@ -1,5 +1,6 @@
 // Dokumen cetak untuk buku/register administrasi.
 import { fieldTahun, predikatSupervisi, type FieldDef, type RegisterDef } from './administrasi'
+import { KuitansiDoc } from './kuitansi'
 import { alamatLengkap, KopSurat, TandaTangan, pejabat } from './print'
 import { getSekolah, getState } from './store'
 import type { Arsip, NilaiArsip } from './types'
@@ -130,21 +131,11 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
     case 'kuitansi': {
       const sw = st.siswa.find((x) => x.id === d.siswa)
       const jml = Number(d.jumlah) || 0
-      return (
-        <div className="doc kuitansi">
-          <KopSurat judul="KUITANSI PEMBAYARAN" sub={`No. ${f('noKw')}`} />
-          <table className="ident">
-            <tbody>
-              <tr><td style={{ width: 170 }}>Telah terima dari</td><td><span className="kl">:&nbsp;</span>Orang tua/wali {sw?.nama ?? ''}{sw ? ` (NIS ${sw.noInduk})` : ''}</td></tr>
-              <tr><td>Uang sejumlah</td><td><span className="kl">:&nbsp;</span><i>{terbilang(jml).replace(/^./, (c) => c.toUpperCase())} rupiah</i></td></tr>
-              <tr><td>Untuk pembayaran</td><td><span className="kl">:&nbsp;</span>{f('jenis')}{d.periode ? ` ${d.periode}` : ''}</td></tr>
-              <tr><td>Metode</td><td><span className="kl">:&nbsp;</span>{f('metode') || 'Tunai'}</td></tr>
-            </tbody>
-          </table>
-          <div className="kw-jml">{rp(jml)}</div>
-          <TandaTangan kiri={{ jabatan: 'Yang menyerahkan', nama: sw ? `Orang tua/wali ${sw.nama}` : undefined }} kanan={pejabat('bendahara', 'Bendahara / Petugas')} tanggal={String(d.tanggal ?? today())} />
-        </div>
-      )
+      return <KuitansiDoc judul="KUITANSI PEMBAYARAN" no={f('noKw')} jumlah={jml} baris={[
+        ['Telah terima dari', `Orang tua/wali ${sw?.nama ?? ''}${sw ? ` (NIS ${sw.noInduk})` : ''}`],
+        ['Untuk pembayaran', `${f('jenis')}${d.periode ? ` ${d.periode}` : ''}`],
+        ['Metode', f('metode') || 'Tunai'],
+      ]} ttd={<TandaTangan kiri={{ jabatan: 'Yang menyerahkan', nama: sw ? `Orang tua/wali ${sw.nama}` : undefined }} kanan={pejabat('bendahara', 'Bendahara / Petugas')} tanggal={String(d.tanggal ?? today())} />} />
     }
     case 'suket': {
       const sw = st.siswa.find((x) => x.id === d.siswa)
@@ -401,26 +392,18 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
     }
     case 'kuitansiUmum': {
       const jml = Number(d.jumlah) || 0
-      return (
-        <div className="doc kuitansi">
-          <KopSurat judul="BUKTI PENGELUARAN KAS" sub={`No. ${f('noKw')}`} />
-          <table className="ident">
-            <tbody>
-              <tr><td style={{ width: 170 }}>Dibayarkan kepada</td><td><span className="kl">:&nbsp;</span><b>{f('penerima')}</b></td></tr>
-              <tr><td>Uang sejumlah</td><td><span className="kl">:&nbsp;</span><i>{terbilang(jml).replace(/^./, (c) => c.toUpperCase())} rupiah</i></td></tr>
-              <tr><td>Untuk pembayaran</td><td><span className="kl">:&nbsp;</span>{f('uraian')}</td></tr>
-              <tr><td>Sumber dana</td><td><span className="kl">:&nbsp;</span>{f('sumber') || '-'}</td></tr>
-              <tr><td>Kode kegiatan</td><td><span className="kl">:&nbsp;</span>{f('kode') || '-'}</td></tr>
-            </tbody>
-          </table>
-          <div className="kw-jml">{rp(jml)}</div>
+      return <KuitansiDoc judul="BUKTI PENGELUARAN KAS" no={f('noKw')} jumlah={jml} baris={[
+        ['Dibayarkan kepada', <b>{f('penerima')}</b>],
+        ['Untuk pembayaran', f('uraian')],
+        ['Sumber dana', f('sumber') || '-'],
+        ['Kode kegiatan', f('kode') || '-'],
+      ]} ttd={(
           <div className="ttd-row ttd-tiga">
             <div className="ttd"><div>&nbsp;</div><div>Penerima</div><div className="ttd-space" /><div className="ttd-nama">{f('penerima')}</div></div>
             <div className="ttd"><div>&nbsp;</div><div>Bendahara</div><div className="ttd-space" /><div className="ttd-nama">{pejabat('bendahara').nama ?? '..............................'}</div></div>
             <div className="ttd"><div>{s.kotaTtdRapor || s.kabupaten || ''}, {fmtTanggal(String(d.tanggal ?? today()))}</div><div>Mengetahui, Kepala Sekolah</div><div className="ttd-space" /><div className="ttd-nama">{kepsek().nama ?? '..............................'}</div></div>
           </div>
-        </div>
-      )
+      )} />
     }
     case 'slipGaji': {
       const p = st.pegawai.find((x) => x.id === d.pegawai)

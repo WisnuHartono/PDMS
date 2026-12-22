@@ -4,7 +4,7 @@ import { KartuLisensi } from './Lisensi'
 import PanelTema from './PanelTema'
 import { kodeSekolah } from '../administrasi'
 import { KERTAS, type IdKertas } from '../kertas'
-import { KURIKULUM } from '../curricula'
+import { KURIKULUM, BATAS_BAWAAN, GRADE_HURUF, GRADE_IB, batasSah } from '../curricula'
 import { type GayaDeskripsi } from '../deskripsiRapor'
 import { Icon } from '../icons'
 import { KopSurat, alamatLengkap, kontakLengkap } from '../print'
@@ -299,6 +299,20 @@ export default function Pengaturan() {
               </Field>
               <p className="muted small">Bank kalimat disusun berdasarkan 5 tingkat capaian (relatif terhadap KKM), tujuan pembelajaran terkuat dan terlemah, selisih nilai akhir semester dengan rata-rata TP, serta tren antar-TP. Deskripsi manual tetap diutamakan.</p>
             </Card>
+            <Card title="Rapor PAUD/TK" className="mb">
+              <Field label="Capaian pada rapor">
+                <select value={s.raporPaudTanpaSkala ? 'narasi' : 'skala'} onChange={(e) => set({ raporPaudTanpaSkala: e.target.value === 'narasi' })}>
+                  <option value="skala">Narasi dengan bintang dan BB/MB/BSH/BSB</option>
+                  <option value="narasi">Narasi saja, tanpa skala</option>
+                </select>
+              </Field>
+              <p className="muted small">Pilihan capaian di halaman Penilaian tetap dipakai untuk menyusun narasi otomatis, hanya tidak dicetak.</p>
+            </Card>
+            <Card title="Skala nilai internasional" className="mb">
+              <BatasSkala label="Skala huruf A*–U" bawah="U" nama={GRADE_HURUF} bawaan={BATAS_BAWAAN.huruf} nilai={s.batasGrade?.huruf} onChange={(huruf) => set({ batasGrade: { ...s.batasGrade, huruf } })} />
+              <BatasSkala label="Skala 1–7" bawah="1" nama={GRADE_IB} bawaan={BATAS_BAWAAN.ib} nilai={s.batasGrade?.ib} onChange={(ib) => set({ batasGrade: { ...s.batasGrade, ib } })} />
+              <p className="muted small">Isi nilai terendah untuk tiap grade. Angka bawaan dibuat oleh aplikasi, bukan ketetapan resmi Cambridge atau IB, jadi sesuaikan dengan kebijakan sekolah. Keterangan skala ikut tercetak di rapor.</p>
+            </Card>
             <Card title="Kurikulum tersedia">
               <ul className="kur-list">
                 {KURIKULUM.map((k) => (
@@ -319,6 +333,18 @@ export default function Pengaturan() {
           {bagian === 'lisensi' && <KartuLisensi />}
         </div>
       </div>
+    </div>
+  )
+}
+
+function BatasSkala({ label, nama, bawah, bawaan, nilai, onChange }: { label: string; nama: string[]; bawah: string; bawaan: number[]; nilai?: number[]; onChange: (b: number[] | undefined) => void }) {
+  const v = nilai ?? bawaan
+  return (
+    <div>
+      <b>{label}</b> {nilai && <button type="button" className="link" onClick={() => onChange(undefined)}>Kembalikan ke bawaan</button>}
+      <div className="batas-skala">{nama.map((g, i) => <label key={g}>{g}<input type="number" min={1} max={100} aria-label={`${label}, batas ${g}`} value={v[i] || ''} onChange={(e) => onChange(v.map((x, j) => (j === i ? Number(e.target.value) : x)))} /></label>)}</div>
+      {!batasSah(v) && <p className="small" role="alert" style={{ color: '#b42318' }}>Batas harus 1–100 dan menurun dari {nama[0]} ke {nama[5]}. Selama belum benar, rapor memakai batas bawaan.</p>}
+      <p className="muted small">Di bawah {v[5] || '-'} = {bawah}</p>
     </div>
   )
 }
