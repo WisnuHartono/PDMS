@@ -387,58 +387,39 @@ export default function Dashboard() {
         const p = (id?: string) => namaPegawai(pegawai.find((x) => x.id === id)) || undefined
         const tgl = (t?: string) => (t ? fmtTanggal(t) : undefined)
         const gabung = (...a: (string | undefined | false)[]) => a.filter(Boolean).join(' · ') || undefined
-        const kelompok: [string, string, [string, string | undefined][]][] = [
-          ['Identitas', 'school', [
-            ['NPSN', sekolah.npsn], ['NSS', sekolah.nss], ['Jenjang', sekolah.jenjang.join(', ')], ['Status', gabung(sekolah.statusSekolah, sekolah.statusOperasional)],
-            ['Kepemilikan', sekolah.statusKepemilikan], ['Yayasan', sekolah.yayasan], ['Penyelenggaraan', sekolah.waktuPenyelenggaraan],
-          ]],
-          ['Legalitas & Akreditasi', 'validasi', [
-            ['Akreditasi', gabung(sekolah.akreditasi, sekolah.akreditasiBerlaku && `berlaku s.d. ${sekolah.akreditasiBerlaku}`)], ['SK akreditasi', gabung(sekolah.skAkreditasi, tgl(sekolah.tglAkreditasi))],
-            ['SK pendirian', gabung(sekolah.skPendirian, tgl(sekolah.tglSkPendirian))], ['Izin operasional', gabung(sekolah.skIzinOperasional, tgl(sekolah.tglSkIzinOperasional))],
-          ]],
-          ['Alamat & Kontak', 'map', [
-            ['Alamat', alamatLengkap(sekolah) || undefined], ['Telp / faks', gabung(sekolah.telepon, sekolah.fax)], ['Email', sekolah.email], ['Laman', sekolah.website],
-            ['Koordinat', gabung(sekolah.lintang, sekolah.bujur)],
-          ]],
-          ['Pejabat Sekolah', 'pegawai', [
-            ['Kepsek', p(sekolah.kepalaSekolahId)], ['Waka kurikulum', p(sekolah.wakaKurikulumId)], ['Bendahara', p(sekolah.bendaharaId)],
-            ['Kepala TU', p(sekolah.kaTuId)], ['Operator', p(sekolah.operatorId)], ['Ketua komite', sekolah.ketuaKomite],
-          ]],
-          ['Tahun Ajaran & Data', 'rombel', [
-            ['Tahun ajaran', `${sekolah.tahunAjaranAktif} · Smt ${sekolah.semesterAktif}`], ['Siswa aktif', String(aktif.length)], ['Guru / tendik', `${guru.length} / ${tendik.length}`],
-            ['Rombel', String(rombelAktif.length)], ['Luas tanah', sekolah.luasTanahMilik ? `${sekolah.luasTanahMilik} m²` : undefined],
-            ['Listrik / internet', gabung(sekolah.sumberListrik && `${sekolah.sumberListrik}${sekolah.dayaListrik ? ` ${sekolah.dayaListrik} VA` : ''}`, sekolah.aksesInternet)],
-          ]],
+        // Yang sudah tampil di kepala kartu tidak diulang di rincian; angka siswa dan guru sudah ada di baris angka utama.
+        const utama: [string, string, string | undefined][] = [['lokasi', 'Alamat', alamatLengkap(sekolah) || undefined], ['telepon', 'Telepon', gabung(sekolah.telepon, sekolah.fax)], ['email', 'Email', sekolah.email], ['kepsek', 'Kepala sekolah', p(sekolah.kepalaSekolahId)]]
+        const rincian: [string, string | undefined][] = [
+          ['Yayasan', sekolah.yayasan], ['Kepemilikan', sekolah.statusKepemilikan], ['Penyelenggaraan', sekolah.waktuPenyelenggaraan], ['NSS', sekolah.nss],
+          ['Akreditasi berlaku s.d.', sekolah.akreditasiBerlaku && String(sekolah.akreditasiBerlaku)], ['SK akreditasi', gabung(sekolah.skAkreditasi, tgl(sekolah.tglAkreditasi))],
+          ['SK pendirian', gabung(sekolah.skPendirian, tgl(sekolah.tglSkPendirian))], ['Izin operasional', gabung(sekolah.skIzinOperasional, tgl(sekolah.tglSkIzinOperasional))],
+          ['Waka kurikulum', p(sekolah.wakaKurikulumId)], ['Bendahara', p(sekolah.bendaharaId)], ['Kepala TU', p(sekolah.kaTuId)], ['Operator', p(sekolah.operatorId)], ['Ketua komite', sekolah.ketuaKomite],
+          ['Laman', sekolah.website], ['Koordinat', gabung(sekolah.lintang, sekolah.bujur)], ['Luas tanah', sekolah.luasTanahMilik ? `${sekolah.luasTanahMilik} m²` : undefined],
+          ['Listrik dan internet', gabung(sekolah.sumberListrik && `${sekolah.sumberListrik}${sekolah.dayaListrik ? ` ${sekolah.dayaListrik} VA` : ''}`, sekolah.aksesInternet)],
         ]
-        const kosong = kelompok.reduce((n, [, , br]) => n + br.filter(([, v]) => !v).length, 0)
+        const semua = [...utama.map(([, k, v]) => [k, v] as const), ...rincian], belum = semua.filter(([, v]) => !v), persen = Math.round((1 - belum.length / semua.length) * 100)
+        const terisi = rincian.filter(([, v]) => v), ubah = boleh('pengaturan')
         return (
-          <Card title="Profil & Informasi Sekolah" actions={boleh('pengaturan') ? <button className="icon-btn" title="Ubah di Pengaturan" onClick={() => nav.open('pengaturan')}><Icon name="edit" size={16} /></button> : undefined}>
-            <div className="profil-sk">
-              <div className="profil-id">
-                <LogoSekolah logo={sekolah.logo} t={{ ...tampilanDari(sekolah), logoUkuran: 68, logoLatar: 'putih', logoBingkai: true }} />
+          <Card title="Profil & Informasi Sekolah" actions={<>
+            <button type="button" className="prs-buka" aria-expanded={rinci} onClick={() => setRinci(!rinci)}>{rinci ? 'Ringkas' : 'Selengkapnya'}<Icon name="chevR" size={13} /></button>
+            {ubah && <button className="icon-btn" title="Ubah di Pengaturan" onClick={() => nav.open('pengaturan')}><Icon name="edit" size={16} /></button>}
+          </>}>
+            <div className="prs">
+              <div className="prs-id">
+                <LogoSekolah logo={sekolah.logo} t={{ ...tampilanDari(sekolah), logoUkuran: 54, logoLatar: 'putih', logoBingkai: true }} />
                 <div>
                   <b>{sekolah.nama}</b>
-                  <span>{gabung(sekolah.npsn && `NPSN ${sekolah.npsn}`, sekolah.statusSekolah, sekolah.akreditasi && `Akreditasi ${sekolah.akreditasi}`) ?? ' '}</span>
-                  {sekolah.statusOperasional && <span className={`pill ${sekolah.statusOperasional === 'Aktif' ? 'ok' : 'warn'}`}>{sekolah.statusOperasional}</span>}
+                  <p>{[sekolah.npsn && `NPSN ${sekolah.npsn}`, sekolah.jenjang.join(', '), sekolah.statusSekolah, sekolah.akreditasi && `Akreditasi ${sekolah.akreditasi}`].filter(Boolean).map((x) => <span key={String(x)}>{x}</span>)}{sekolah.statusOperasional && <span className={sekolah.statusOperasional === 'Aktif' ? 'ok' : 'warn'}>{sekolah.statusOperasional}</span>}</p>
                 </div>
               </div>
-              <div className="profil-ringkas">{([['Alamat', alamatLengkap(sekolah)], ['Kontak', gabung(sekolah.telepon, sekolah.email)], ['Kepala sekolah', p(sekolah.kepalaSekolahId)]] as const).map(([k, v]) => <div key={k}><span>{k}</span><b>{v || 'Belum diisi'}</b></div>)}</div>
-              {rinci && <div className="profil-grup">
-                {kelompok.map(([judul, , baris]) => {
-                  // Minimal 4 baris per kelompok: yang belum diisi ditandai, bukan dibiarkan kosong.
-                  const terisi = baris.filter(([, v]) => v)
-                  const isi = [...terisi, ...baris.filter(([, v]) => !v).slice(0, Math.max(0, 4 - terisi.length))]
-                  return isi.length ? (
-                    <section key={judul}>
-                      <h5>{judul}</h5>
-                      <dl>{isi.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v ?? <span className="belum">Belum diisi</span>}</dd></div>)}</dl>
-                    </section>
-                  ) : null
-                })}
-              </div>}
+              <dl className="prs-utama">{utama.map(([ikon, k, v]) => <div key={k}><Icon name={ikon} size={16} /><dt>{k}</dt><dd className={v ? '' : 'belum'}>{v ?? 'Belum diisi'}</dd></div>)}</dl>
             </div>
-            <div className="al-aksi"><button type="button" className="link small" aria-expanded={rinci} onClick={() => setRinci(!rinci)}>{rinci ? 'Sembunyikan rincian' : 'Lihat profil lengkap'}</button>
-            {kosong > 0 && boleh('pengaturan') && <button className="profil-lengkapi" onClick={() => nav.open('pengaturan')}>{kosong} isian profil belum diisi · Lengkapi di Pengaturan →</button>}</div>
+            {rinci && <dl className="prs-rinci">{[...terisi, ...rincian.filter(([, v]) => !v)].map(([k, v]) => <div key={k}><dt>{k}</dt><dd className={v ? '' : 'belum'}>{v || 'Belum diisi'}</dd></div>)}</dl>}
+            {belum.length > 0 && ubah && <div className="prs-kaki">
+              <span className="prs-bar" role="img" aria-label={`Profil terisi ${persen}%`}><i style={{ width: `${persen}%` }} /></span><b>{persen}% terisi</b>
+              <span className="prs-belum">{belum.length} isian belum lengkap</span>
+              <button type="button" className="link small" onClick={() => nav.open('pengaturan')}>Lengkapi</button>
+            </div>}
           </Card>
         )
     },
