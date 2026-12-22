@@ -2,6 +2,8 @@
 // Setiap bidang berisi: tautan ke modul yang sudah ada, buku/register (tabel + formulir + cetak),
 // dan daftar dokumen wajib (status ada/belum, nomor, masa berlaku, lampiran PDF).
 // Register didefinisikan secara deklaratif sehingga mudah ditambah tanpa membuat halaman baru.
+import { PREDIKAT } from './bankTemplate'
+import { BAGIAN_RAPOR } from './templateRapor'
 import { NAMA_RUMPUN } from './bankMapel'
 import { BAGIAN_BANK, NAMA_TINGKAT } from './deskripsiRapor'
 import { getSekolah, getState, put } from './store'
@@ -287,7 +289,17 @@ const guru: Bidang = {
         { k: 'rumpun', l: 'Kelompok mapel', t: 'select', opsi: ['Semua', ...Object.values(NAMA_RUMPUN)], daftar: true },
         { k: 'bagian', l: 'Bagian kalimat', t: 'select', opsi: [...BAGIAN_BANK], wajib: true, daftar: true },
         { k: 'tingkat', l: 'Tingkat capaian', t: 'select', opsi: ['Semua', ...Object.values(NAMA_TINGKAT)], daftar: true },
-        { k: 'teks', l: 'Kalimat (pakai {nama}, {mapel}, dan {tp} untuk tujuan pembelajaran)', t: 'textarea', span: 4, wajib: true, daftar: true },
+        { k: 'teks', l: 'Kalimat (pakai {nama}, {mapel}, {tp} untuk tujuan yang dikuasai, {tp2} untuk yang perlu dilatih)', t: 'textarea', span: 4, wajib: true, daftar: true },
+      ],
+    }),
+    reg({
+      id: 'bank-rapor', nama: 'Bank Catatan Rapor', ket: 'Template catatan wali kelas, kokurikuler, ekstrakurikuler, sikap, pertumbuhan, refleksi, dan keputusan. Dipilih dari Cetak Rapor, tombol Catatan.',
+      fields: [
+        { k: 'bagian', l: 'Bagian rapor', t: 'select', opsi: [...BAGIAN_RAPOR], wajib: true, daftar: true },
+        { k: 'jenjang', l: 'Jenjang', t: 'select', opsi: ['Semua', 'PAUD', 'SD', 'SMP', 'SMA', 'SMK', 'PKBM'], daftar: true },
+        { k: 'topik', l: 'Topik', daftar: true },
+        { k: 'capaian', l: 'Capaian', t: 'select', opsi: ['Semua', ...PREDIKAT, 'BB', 'MB', 'BSH', 'BSB', ...Object.values(NAMA_TINGKAT).filter((x) => !(PREDIKAT as readonly string[]).includes(x))], daftar: true },
+        { k: 'teks', l: 'Kalimat (pakai {nama} untuk nama murid, {ekskul} untuk nama kegiatan)', t: 'textarea', span: 4, wajib: true, daftar: true },
       ],
     }),
     dok('kosp-guru', 'Capaian Pembelajaran per Fase', 'Salinan CP terbaru dari BSKAP'),

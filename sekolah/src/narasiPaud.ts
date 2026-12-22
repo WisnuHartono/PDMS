@@ -18,7 +18,7 @@ export function elemenDari(namaMapel: string): ElemenPaud {
   return 'steam'
 }
 
-const LABEL_BANK: Record<ElemenPaud, string> = {
+export const LABEL_BANK: Record<ElemenPaud, string> = {
   nab: 'Nilai Agama dan Budi Pekerti', jd: 'Jati Diri', steam: 'Dasar Literasi, Matematika, Sains, Teknologi, Rekayasa, dan Seni', p5: 'Kokurikuler',
 }
 
@@ -121,10 +121,10 @@ export const PERILAKU: Record<ElemenPaud, Record<Capaian, Perilaku>> = {
     },
   },
   p5: {
-    BB: { u: ['Saat kegiatan bersama, {nama} lebih banyak mengamati dan perlu diajak bergabung.', '{nama} masih perlu ditemani ketika bekerja dalam kelompok.', 'Bagian tugas {nama} masih dikerjakan bersama guru.'], k: [], b: [] },
-    MB: { u: ['{nama} mulai ikut bekerja dengan teman dalam kelompok kecil.', '{nama} mau mencoba bagian tugasnya setelah diberi contoh.', '{nama} mulai menyebutkan apa yang dikerjakan kelompoknya.'], k: [], b: [] },
-    BSH: { u: ['{nama} bekerja sama dan berbagi alat dengan teman.', 'Bagian tugasnya dalam karya bersama diselesaikan sampai akhir.', '{nama} dapat menceritakan hasil karya kelompoknya.', '{nama} ikut merapikan alat setelah kegiatan selesai.'], k: [], b: [] },
-    BSB: { u: ['{nama} sering mengajukan ide untuk karya kelompok.', 'Setelah tugasnya selesai, {nama} membantu teman lain.', '{nama} dapat menjelaskan karya kelompok di depan teman-teman.', '{nama} mengajak teman yang masih ragu untuk ikut bergabung.'], k: [], b: [] },
+    BB: { u: ['Saat kegiatan bersama, {nama} lebih banyak mengamati dan perlu diajak bergabung.', '{nama} masih perlu ditemani ketika bekerja dalam kelompok.', 'Bagian tugas {nama} masih dikerjakan bersama guru.'], k: ['{nama} masih memilih bermain sendiri saat teman membuat karya bersama.', '{nama} memegang bahan karya setelah tangannya dituntun guru.'], b: ['{nama} belum terbiasa membagi alat saat membuat karya bersama.', '{nama} masih perlu dijelaskan kembali tentang bagian tugasnya.'] },
+    MB: { u: ['{nama} mulai ikut bekerja dengan teman dalam kelompok kecil.', '{nama} mau mencoba bagian tugasnya setelah diberi contoh.', '{nama} mulai menyebutkan apa yang dikerjakan kelompoknya.'], k: ['{nama} mulai mau menempel bagian kecil pada karya bersama.', '{nama} mulai memberikan alat kepada teman bila diminta guru.'], b: ['{nama} mulai memilih sendiri bagian tugas yang ingin dikerjakan.', '{nama} mulai memberi pendapat ketika kelompoknya memilih warna atau bahan.'] },
+    BSH: { u: ['{nama} bekerja sama dan berbagi alat dengan teman.', 'Bagian tugasnya dalam karya bersama diselesaikan sampai akhir.', '{nama} dapat menceritakan hasil karya kelompoknya.', '{nama} ikut merapikan alat setelah kegiatan selesai.'], k: ['{nama} mau menempel dan mewarnai bagiannya di karya bersama.', '{nama} menyebutkan nama benda pada karya kelompoknya.'], b: ['{nama} mengikuti urutan kerja kelompok dari awal sampai selesai.', '{nama} mau menerima usul teman saat membuat karya bersama.'] },
+    BSB: { u: ['{nama} sering mengajukan ide untuk karya kelompok.', 'Setelah tugasnya selesai, {nama} membantu teman lain.', '{nama} dapat menjelaskan karya kelompok di depan teman-teman.', '{nama} mengajak teman yang masih ragu untuk ikut bergabung.'], k: ['{nama} memilih bahan untuk karya bersama dan menyebutkan alasannya dengan sederhana.', '{nama} mengingatkan teman untuk bergantian memakai alat.'], b: ['{nama} membagi tugas kelompok dan memastikan semua teman mendapat bagian.', '{nama} mengusulkan cara memperbaiki karya kelompok yang belum berhasil.'] },
   },
 }
 

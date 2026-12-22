@@ -13,7 +13,7 @@ export const setGayaDeskripsi = (g?: GayaDeskripsi) => { gayaAktif = g === 'ring
 export const getGayaDeskripsi = () => gayaAktif
 
 /** Kalimat buatan sekolah (register Bank Narasi Rapor SD–SMA/SMK) didahulukan dari kalimat bawaan. */
-export const BAGIAN_BANK = ['Pembuka', 'Kekuatan', 'Perlu dilatih', 'Saran'] as const
+export const BAGIAN_BANK = ['Paragraf lengkap', 'Pembuka', 'Kekuatan', 'Perlu dilatih', 'Saran'] as const
 let bankSekolah: Arsip[] = []
 export const setBankSekolah = (arsip: Arsip[]) => { bankSekolah = arsip.filter((a) => a.register === 'bank-deskripsi') }
 
@@ -61,6 +61,14 @@ export function susunDeskripsi(m: MasukanDeskripsi): string {
   const sebut = (xs: typeof tp) => gabung(xs.map((x) => haluskanTp(x.t)))
   const lemah = belum.length ? belum.slice(0, 2) : urut.length > 1 && urut[0].v - urut[urut.length - 1].v >= 3 ? [urut[urut.length - 1]] : []
   const kuat = tuntas.filter((x) => !lemah.includes(x)).slice(0, 2)
+  const rapi = (kalimat: string[]) => {
+    const teks = kalimat.map((k) => (/[.!?]$/.test(k.trim()) ? k.trim() : `${k.trim()}.`)).join(' ').replace(/\{mapel\}/g, () => m.mapel || 'pelajaran ini')
+    return sebutNama(teks, m.nama || 'murid').replace(/(^|[.!?]\s+)murid/g, '$1Murid').replace(/pelajaran pelajaran ini/g, 'pelajaran ini')
+  }
+  // Paragraf utuh dari bank sekolah menggantikan susunan kalimat, asalkan data untuk penandanya ada.
+  const utuh = punya('Paragraf lengkap', tk).filter((k) => (!k.includes('{tp}') || kuat.length) && (!k.includes('{tp2}') || lemah.length))
+  if (utuh.length) return rapi([ambil('Paragraf lengkap', utuh).replace(/\{tp\}/g, () => sebut(kuat)).replace(/\{tp2\}/g, () => sebut(lemah))])
+
   const kalimat = [pakai('Pembuka', tk, [...UMUM[tk], ...UMUM_FASE[fase][tk]])]
 
   const tkKuat = kuat.length ? Math.max(3, tingkatDari(rata(kuat.map((x) => x.v)), kkm)) as 3 | 4 | 5 : 3
@@ -81,6 +89,5 @@ export function susunDeskripsi(m: MasukanDeskripsi): string {
     else if (m.akhir !== undefined) kalimat.push(ambil('sas', SAS_SEJALAN))
   }
   kalimat.push(pakai('Saran', tk, SARAN[rumpun][fase === 'sd' ? 'dasar' : 'lanjut'][tk >= 4 ? 0 : tk === 3 ? 1 : 2]))
-  const teks = kalimat.map((k) => (/[.!?]$/.test(k.trim()) ? k.trim() : `${k.trim()}.`)).join(' ').replace(/\{mapel\}/g, () => m.mapel || 'pelajaran ini')
-  return sebutNama(teks, m.nama || 'murid').replace(/(^|[.!?]\s+)murid/g, '$1Murid').replace(/pelajaran pelajaran ini/g, 'pelajaran ini')
+  return rapi(kalimat)
 }

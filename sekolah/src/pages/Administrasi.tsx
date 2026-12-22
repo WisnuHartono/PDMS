@@ -6,6 +6,8 @@ import {
   type Bidang, type FieldDef, type ItemDef, type RegisterDef,
 } from '../administrasi'
 import { LABEL_AJUAN, bolehSahkan, registerSurat } from '../aturanPersetujuan'
+import { TemplateSiap } from '../PilihTemplate'
+import { REGISTER_BANK, templateBank } from '../templateRapor'
 import { LabelInventaris, OpnameInventaris, butirInventaris } from '../inventaris'
 import { CetakDaftar, CetakItem, labelNilai } from '../cetakAdministrasi'
 import { Icon } from '../icons'
@@ -293,7 +295,7 @@ function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDe
   const [edit, setEdit] = useState<Arsip | null>(null)
   const [hapus, setHapus] = useState('')
   const [alat, setAlat] = useState<'' | 'label' | 'opname' | 'terima'>('')
-  const [lihat, setLihat] = useState<'minggu' | 'daftar'>('minggu')
+  const [lihat, setLihat] = useState<'minggu' | 'daftar'>('minggu'), bank = REGISTER_BANK.includes(reg.id), siapPakai = bank && lihat === 'minggu'
   const butirInv = useMemo(() => (reg.id === 'inventaris' ? butirInventaris(arsip) : []), [reg.id, arsip])
   useEffect(() => { if (!hapus) return; const t = setTimeout(() => setHapus(''), 4000); return () => clearTimeout(t) }, [hapus])
 
@@ -371,7 +373,8 @@ function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDe
       ]} />
       {reg.id === 'jadwal' && <Tabs tabs={[['minggu', 'Mingguan'], ['daftar', 'Daftar']]} value={lihat} onChange={setLihat} />}
       {reg.id === 'kaldik' && <Tabs tabs={[['minggu', 'Kalender'], ['daftar', 'Daftar']]} value={lihat} onChange={setLihat} />}
-      {kalender ? <KalenderPendidikan onUbah={setEdit} onTambah={(d) => setEdit({ ...baru(), data: d })} /> : minggu ? <JadwalMingguan jadwal={semua.map((r) => r.a)} onUbah={setEdit} onTambah={(d) => setEdit({ ...baru(), data: d })} /> : <>
+      {bank && <Tabs tabs={[['minggu', `Template siap pakai (${templateBank(reg.id).length.toLocaleString('id-ID')})`], ['daftar', `Bank sekolah (${semua.length})`]]} value={lihat} onChange={setLihat} />}
+      {siapPakai ? <TemplateSiap register={reg.id} onUbah={(d) => setEdit({ ...baru(), data: { ...d } })} /> : kalender ? <KalenderPendidikan onUbah={setEdit} onTambah={(d) => setEdit({ ...baru(), data: d })} /> : minggu ? <JadwalMingguan jadwal={semua.map((r) => r.a)} onUbah={setEdit} onTambah={(d) => setEdit({ ...baru(), data: d })} /> : <>
       <div className="filters bar">
         <input placeholder="Cari…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cari" />
         {tg && (

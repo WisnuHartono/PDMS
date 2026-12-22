@@ -1,6 +1,9 @@
 import { fmtTanggal, today } from '../util'
 import { buatCatatanWali } from '../catatanWali'
 import { useState } from 'react'
+import { jenisEkskul } from '../bankTemplate'
+import { PilihTemplate } from '../PilihTemplate'
+import { BAGIAN_ISIAN, isiTemplate, keputusanCocok, type BagianRapor } from '../templateRapor'
 import { getKurikulum } from '../curricula'
 import { aiSiap, isiNama, variasiHint, panggilAi, promptCatatan, systemPrompt } from '../ai'
 import { asesmenSiswa } from '../asesmen'
@@ -148,6 +151,10 @@ function CatatanForm({ siswa, rombel, semester, onClose }: { siswa: Siswa; rombe
     set({ catatanWali: t }); setVarWali(varWali + 1)
     toast('Catatan diisi dari bank. Periksa dan sunting sebelum disimpan.')
   }
+  const panggil = siswa.namaPanggilan || siswa.nama.split(' ')[0], sambung = (lama: string | undefined, t: string) => [lama?.trim(), t].filter(Boolean).join(' ')
+  const [pilih, setPilih] = useState<{ judul: string; awal: Record<string, string>; ekskul?: string; pakai: (t: string) => void } | null>(null)
+  const tombol = (judul: string, bagian: BagianRapor, awal: Record<string, string>, pakai: (t: string) => void, nama?: string) =>
+    <Btn kind="ghost" icon="rpp" title={`Pilih template ${judul}`} onClick={() => setPilih({ judul, awal: { bagian, jenjang: kur.naratif ? 'PAUD' : rombel.jenjang, ...awal }, pakai, ekskul: nama })}>Pilih template</Btn>
   const numOrU = (v: string) => (v === '' ? undefined : Number(v))
   return (
     <Modal title={`Catatan Rapor · ${siswa.nama}`} onClose={onClose} wide footer={<><Btn onClick={onClose}>Batal</Btn><Btn kind="primary" onClick={async () => { await put('rapor', c); toast('Catatan rapor disimpan'); onClose() }}>Simpan</Btn></>}>
@@ -171,6 +178,7 @@ function CatatanForm({ siswa, rombel, semester, onClose }: { siswa: Siswa; rombe
               : x.options
               ? <select value={c.isian[x.key] ?? ''} onChange={(e) => set({ isian: { ...c.isian, [x.key]: e.target.value } })}><option value="">-</option>{x.options.map((o) => <option key={o}>{o}</option>)}</select>
               : <textarea rows={2} value={c.isian[x.key] ?? ''} onChange={(e) => set({ isian: { ...c.isian, [x.key]: e.target.value } })} />}
+            {BAGIAN_ISIAN[x.key] && tombol(x.label, BAGIAN_ISIAN[x.key], {}, (t) => set({ isian: { ...c.isian, [x.key]: sambung(c.isian[x.key], t) } }))}
           </Field>
         ))}
       </div>
@@ -184,6 +192,7 @@ function CatatanForm({ siswa, rombel, semester, onClose }: { siswa: Siswa; rombe
             <option value="">Predikat</option>{['Sangat Baik', 'Baik', 'Cukup', 'Kurang'].map((p) => <option key={p}>{p}</option>)}
           </select>
           <input aria-label={`Keterangan ${e.nama}`} placeholder="Keterangan" value={e.ket ?? ''} onChange={(x) => { const n = [...c.ekskul]; n[i] = { ...e, ket: x.target.value }; set({ ekskul: n }) }} />
+          {tombol(`Keterangan ${e.nama || 'ekstrakurikuler'}`, 'Ekstrakurikuler', { topik: jenisEkskul(e.nama), capaian: e.predikat }, (t) => { const n = [...c.ekskul]; n[i] = { ...e, ket: t }; set({ ekskul: n }) }, e.nama)}
           <Btn title="Hapus" icon="trash" kind="ghost" onClick={() => set({ ekskul: c.ekskul.filter((_, j) => j !== i) })} />
         </div>
       ))}
@@ -197,10 +206,11 @@ function CatatanForm({ siswa, rombel, semester, onClose }: { siswa: Siswa; rombe
       </div>
       <div className="form-grid">
         <Field label="Catatan wali kelas" span={4}><textarea rows={3} value={c.catatanWali ?? ''} onChange={(e) => set({ catatanWali: e.target.value })} /></Field>
-        <div className="span-4"><Btn icon="refresh" onClick={catatanBank} title="Susun catatan dari nilai, kehadiran, dan ekstrakurikuler. Klik lagi untuk kalimat lain.">{varWali ? 'Kalimat lain' : 'Isi dari bank narasi'}</Btn> <span className="muted small">Mengganti teks di atas. Klik lagi untuk pilihan kalimat lain.</span></div>
+        <div className="span-4"><Btn icon="refresh" onClick={catatanBank} title="Susun catatan dari nilai, kehadiran, dan ekstrakurikuler. Klik lagi untuk kalimat lain.">{varWali ? 'Kalimat lain' : 'Isi dari bank narasi'}</Btn> {tombol('Catatan wali kelas', 'Catatan wali kelas', {}, (t) => set({ catatanWali: sambung(c.catatanWali, t) }))} <span className="muted small">Isi dari bank mengganti teks di atas menurut nilai. Template ditambahkan di akhir teks.</span></div>
         {aiSiap(sekolah.ai) && <div className="span-3"><Btn icon="ai" onClick={catatanAi} disabled={sibuk} title="Susun catatan dari seluruh nilai/capaian, kehadiran, dan ekstrakurikuler">{sibuk ? 'Menyusun…' : 'Susun catatan dengan AI'}</Btn> <span className="muted small">Nama tidak dikirim ke AI. Hasil dapat disunting.</span></div>}
-        <Field label="Keputusan (akhir tahun)" span={4}><input value={c.keputusan ?? ''} placeholder="mis. Naik ke kelas 5 / Lulus" onChange={(e) => set({ keputusan: e.target.value })} /></Field>
+        <Field label="Keputusan (akhir tahun)" span={4}><input value={c.keputusan ?? ''} placeholder="mis. Naik ke kelas 5 / Lulus" onChange={(e) => set({ keputusan: e.target.value })} />{tombol('Keputusan', 'Keputusan', {}, (t) => set({ keputusan: t }))}</Field>
       </div>
+      {pilih && <PilihTemplate judul={`Template: ${pilih.judul}`} register="bank-rapor" awal={pilih.awal} kunci={['bagian']} isi={(t) => pilih.awal.bagian === 'Keputusan' && !keputusanCocok(t, rombel.tingkat) ? '' : isiTemplate(t, { nama: panggil, ekskul: pilih.ekskul })} onPilih={pilih.pakai} onClose={() => setPilih(null)} />}
     </Modal>
   )
 }

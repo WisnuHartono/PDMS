@@ -3,7 +3,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getKurikulum, type Baris } from '../curricula'
 import { aiSiap, isiNama, variasiHint, jalankanBatch, panggilAi, promptMapel, promptPaud, systemPrompt } from '../ai'
 import { tpScores } from '../curricula'
-import { buatNarasi, bintang, kelompokUsia, type Capaian } from '../narasiPaud'
+import { NAMA_RUMPUN, rumpunDari } from '../bankMapel'
+import { NAMA_TINGKAT, tingkatDari } from '../deskripsiRapor'
+import { PilihTemplate } from '../PilihTemplate'
+import { isiTemplate } from '../templateRapor'
+import { LABEL_BANK, buatNarasi, bintang, elemenDari, kelompokUsia, type Capaian } from '../narasiPaud'
 import { NilaiExcel } from '../PanelNilaiExcel'
 import { gabungDraf } from '../gabung'
 import { put, useCol, useSekolah } from '../store'
@@ -80,6 +84,19 @@ export default function Penilaian() {
     setTimeout(() => toast(n ? `${n} narasi dibuat. Periksa dan sunting sebelum disimpan.` : 'Tidak ada baris kosong yang sudah diberi capaian.'), 0)
   }
 
+  const [pilih, setPilih] = useState('')
+  /** Jendela template untuk satu murid, disaring menurut capaian atau nilainya. */
+  const jendela = (sid: string) => {
+    const sw = siswa.find((x) => x.id === sid), row = data[sid], teksKe = kur.komponen.find((k) => k.type === 'text')?.key
+    if (!sw || !teksKe) return null
+    const tp = tpScores(row ?? {}, tujuan).sort((a, b) => b.v - a.v), n = kur.hitung(row ?? {}, tujuan, kkm).nilai, belum = tp.filter((x) => x.v < kkm).reverse().slice(0, 2)
+    const lemah = belum.length ? belum : tp.length > 1 && tp[0].v - tp[tp.length - 1].v >= 3 ? [tp[tp.length - 1]] : [], kuat = tp.filter((x) => x.v >= kkm && !lemah.includes(x)).slice(0, 2)
+    const awal: Record<string, string> = kur.naratif ? { elemen: LABEL_BANK[elemenDari(m.nama)], usia: kelompokUsia(sw.tanggalLahir, tglRapor) ?? '', capaian: String(row?.capaian ?? '') }
+      : { bagian: 'Paragraf lengkap', jenjang: r.jenjang, rumpun: NAMA_RUMPUN[rumpunDari(m.nama)], tingkat: n === undefined ? '' : NAMA_TINGKAT[tingkatDari(n, kkm)] }
+    return <PilihTemplate judul={`Template ${kur.naratif ? 'narasi' : 'deskripsi'}: ${sw.nama}`} register={kur.naratif ? 'bank-narasi' : 'bank-deskripsi'} awal={awal} onClose={() => setPilih('')}
+      isi={(t) => isiTemplate(t, { nama: sw.namaPanggilan || sw.nama.split(' ')[0], mapel: m.nama, tp: kuat.map((x) => x.t), tp2: lemah.map((x) => x.t) })}
+      onPilih={(t) => { setCell(sid, teksKe, t); if (!kur.naratif) setCell(sid, 'modeDesk', 'manual'); toast('Template dimasukkan. Periksa, lalu simpan nilai.') }} />
+  }
   const aiOn = aiSiap(sekolah.ai)
   const kunciTeks = kur.komponen.find((k) => k.type === 'text')?.key
   const CAP: Record<string, string> = { BB: 'Belum Berkembang (BB)', MB: 'Mulai Berkembang (MB)', BSH: 'Berkembang Sesuai Harapan (BSH)', BSB: 'Berkembang Sangat Baik (BSB)' }
@@ -232,6 +249,7 @@ export default function Penilaian() {
                               {kunciTeks && <option value="manual">Manual</option>}
                             </select>
                             {(row?.modeDesk ?? 'otomatis') === 'otomatis' && <Btn kind="ghost" icon="refresh" title="Pilih variasi kalimat lain dari bank data" onClick={() => setCell(s.id, 'variasiDesk', (typeof row?.variasiDesk === 'number' ? row.variasiDesk : 0) + 1)}>Variasi</Btn>}
+                            {kunciTeks && <Btn kind="ghost" icon="rpp" title="Pilih paragraf siap pakai, lalu sunting bila perlu" onClick={() => setPilih(s.id)}>Template</Btn>}
                             {row?.modeDesk === 'ai' && <Btn kind="ghost" icon="ai" disabled={!promptAi(s.id) || sibukAi[s.id]} title="Susun ulang dengan AI dari nilai per TP" onClick={() => narasiAiSatu(s.id)}>{sibukAi[s.id] ? '…' : 'Ulangi AI'}</Btn>}
                           </div>
                         )}</td>}
@@ -240,6 +258,7 @@ export default function Penilaian() {
                           {typeof row?.capaian === 'string' && <div className="bintang" title={String(row.capaian)}>{bintang(row.capaian)}</div>}
                           <Btn kind="ghost" icon="refresh" disabled={!row?.capaian} title={row?.capaian ? 'Susun narasi dari capaian, tujuan pembelajaran, usia, dan bank narasi' : 'Pilih capaian dulu'}
                             onClick={() => { const v = (varian[s.id] ?? 0) + 1; setVarian((x) => ({ ...x, [s.id]: v })); const t = narasiUntuk(s.id, v); if (t) setCell(s.id, 'deskripsi', t) }}>Narasi</Btn>
+                          <Btn kind="ghost" icon="rpp" title="Pilih narasi siap pakai, lalu sunting bila perlu" onClick={() => setPilih(s.id)}>Template</Btn>
                           {aiOn && <Btn kind="ghost" icon="ai" disabled={!row?.capaian || sibukAi[s.id]} title="Susun narasi dengan AI dari capaian dan tujuan" onClick={() => narasiAiSatu(s.id)}>{sibukAi[s.id] ? '…' : 'AI'}</Btn>}
                           {(() => {
                             const foto = fotoDari(row), atur = (xs: string[]) => { for (const [k, v] of Object.entries(simpanFoto(xs))) setCell(s.id, k, v) }
@@ -264,6 +283,7 @@ export default function Penilaian() {
           </div>
         )}
       </Card>
+      {pilih && jendela(pilih)}
     </div>
   )
 }

@@ -2198,3 +2198,15 @@ button.pj-kartu { cursor: pointer; transition: transform .15s, box-shadow .15s; 
   .tumpuk tr { padding: 8px 4px; border-bottom: 1px solid var(--line); } .tumpuk td { padding: 3px 4px; border: 0; }
   .tumpuk select, .tumpuk input { min-width: 0; }
 }
+
+/* Template bank kalimat rapor */
+.tpl { list-style: none; margin: 10px 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tpl li { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tpl p { margin: 0; font-size: 13.5px; line-height: 1.5; flex: 1; overflow-wrap: anywhere; }
+.tpl-tanda { display: flex; flex-wrap: wrap; gap: 4px; } .tpl-tanda .pill { font-size: 11px; white-space: normal; }
+.tpl-aksi { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.tpl.pilih li { padding: 0; } .tpl.pilih button { all: unset; box-sizing: border-box; width: 100%; height: 100%; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; border-radius: 8px; }
+.tpl.pilih li:hover { border-color: var(--accent); } .tpl.pilih button:focus-visible { outline: 2px solid var(--accent); }
+.tpl-saring select { max-width: 230px; }
+.modal.besar .modal-b:has(> .tpl-saring) { padding: 14px 18px; overflow-y: auto; }
+@media (max-width: 800px) { .tpl { grid-template-columns: 1fr; } .tpl-saring select, .tpl-saring input { max-width: none; flex: 1 1 130px; min-width: 0; } }
