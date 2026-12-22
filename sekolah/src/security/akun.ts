@@ -83,14 +83,14 @@ export interface Audit {
 
 interface Pemulihan { kdf: KdfParams; verifier: string; dekWrap: Bungkus }
 
-export const SEMUA_HALAMAN: PageId[] = ['dashboard', 'siswa', 'pegawai', 'induk', 'rombel', 'mapel', 'ekskul', 'absensiSiswa', 'absensiPegawai', 'nilai', 'asesmen', 'rapor', 'perpus', 'prasarana', 'administrasi', 'keuangan', 'validasi', 'pengaturan', 'akun']
+export const SEMUA_HALAMAN: PageId[] = ['dashboard', 'siswa', 'pegawai', 'induk', 'rombel', 'mapel', 'ekskul', 'absensiSiswa', 'absensiPegawai', 'rpp', 'nilai', 'asesmen', 'rapor', 'perpus', 'prasarana', 'administrasi', 'keuangan', 'validasi', 'pengaturan', 'akun']
 
 export const PERAN_BAWAAN: Peran[] = [
   { id: 'admin', nama: 'Administrator', ket: 'Akses penuh, termasuk akun, keamanan, cadangan data', halaman: SEMUA_HALAMAN, bawaan: true, wajib2fa: false },
   { id: 'kepsek', nama: 'Kepala Sekolah', ket: 'Melihat dan mengelola seluruh data sekolah', halaman: SEMUA_HALAMAN.filter((h) => h !== 'akun'), bawaan: true },
   { id: 'operator', nama: 'Operator / Tata Usaha', ket: 'Data induk, rombel, absensi, rapor, prasarana', halaman: ['dashboard', 'siswa', 'pegawai', 'induk', 'rombel', 'mapel', 'ekskul', 'absensiSiswa', 'absensiPegawai', 'rapor', 'perpus', 'prasarana', 'administrasi', 'keuangan', 'validasi'], bidang: ['anak', 'sdm', 'umum', 'sarpras', 'tu'], bawaan: true },
-  { id: 'wali', nama: 'Wali Kelas', ket: 'Absensi, penilaian, dan rapor kelas yang diwalikan', halaman: ['dashboard', 'siswa', 'induk', 'absensiSiswa', 'nilai', 'asesmen', 'rapor', 'administrasi'], bidang: ['anak', 'guru'], bawaan: true },
-  { id: 'guru', nama: 'Guru Mata Pelajaran', ket: 'Absensi dan penilaian kelas serta mapel yang diampu', halaman: ['dashboard', 'absensiSiswa', 'nilai', 'asesmen', 'administrasi'], bidang: ['guru'], bawaan: true },
+  { id: 'wali', nama: 'Wali Kelas', ket: 'Absensi, RPP, penilaian, dan rapor kelas yang diwalikan', halaman: ['dashboard', 'siswa', 'induk', 'absensiSiswa', 'rpp', 'nilai', 'asesmen', 'rapor', 'administrasi'], bidang: ['anak', 'guru'], bawaan: true },
+  { id: 'guru', nama: 'Guru Mata Pelajaran', ket: 'Absensi, RPP, dan penilaian kelas serta mapel yang diampu', halaman: ['dashboard', 'absensiSiswa', 'rpp', 'nilai', 'asesmen', 'administrasi'], bidang: ['guru'], bawaan: true },
   { id: 'sarpras', nama: 'Petugas Sarpras', ket: 'Data dan pengajuan prasarana', halaman: ['dashboard', 'prasarana', 'administrasi'], bidang: ['sarpras'], bawaan: true },
   { id: 'bendahara', nama: 'Bendahara', ket: 'Administrasi keuangan: BKU, pajak, RKAS, pembayaran siswa, honor', halaman: ['dashboard', 'siswa', 'administrasi', 'keuangan'], bidang: ['keuangan'], bawaan: true },
   { id: 'pustakawan', nama: 'Pustakawan', ket: 'Katalog buku, peminjaman, pengembalian, dan denda', halaman: ['dashboard', 'perpus'], bawaan: true },

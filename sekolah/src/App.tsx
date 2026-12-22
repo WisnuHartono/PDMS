@@ -29,6 +29,7 @@ export const MENU: MenuItem[] = [
   { id: 'induk', label: 'Buku Induk', icon: 'induk', group: 'Data Induk' },
   { id: 'rombel', label: 'Kelas / Rombel', icon: 'rombel', group: 'Akademik' },
   { id: 'mapel', label: 'Mata Pelajaran', icon: 'mapel', group: 'Akademik' },
+  { id: 'rpp', label: 'RPP / Modul Ajar', icon: 'rpp', group: 'Akademik' },
   { id: 'ekskul', label: 'Ekstrakurikuler', icon: 'ekskul', group: 'Akademik' },
   { id: 'absensiSiswa', label: 'Absensi Siswa', icon: 'absensi', group: 'Kehadiran' },
   { id: 'absensiPegawai', label: 'Absensi Guru & Pegawai', icon: 'absenPegawai', group: 'Kehadiran' },
@@ -55,6 +56,7 @@ const AbsensiSiswa = lazy(() => import('./pages/AbsensiSiswa'))
 const AbsensiPegawai = lazy(() => import('./pages/AbsensiPegawai'))
 const Penilaian = lazy(() => import('./pages/Penilaian'))
 const Rapor = lazy(() => import('./pages/Rapor'))
+const RppPage = lazy(() => import('./pages/Rpp'))
 const Asesmen = lazy(() => import('./pages/Asesmen'))
 const Pengaturan = lazy(() => import('./pages/Pengaturan'))
 const Prasarana = lazy(() => import('./pages/Prasarana'))
@@ -73,6 +75,7 @@ const PAGES: Record<PageId, () => ReactNode> = {
   absensiSiswa: () => <AbsensiSiswa />,
   absensiPegawai: () => <AbsensiPegawai />,
   nilai: () => <Penilaian />,
+  rpp: () => <RppPage />,
   asesmen: () => <Asesmen />,
   rapor: () => <Rapor />,
   prasarana: () => <Prasarana />,

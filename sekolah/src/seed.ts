@@ -1,5 +1,7 @@
 // Data contoh agar aplikasi bisa langsung dicoba. Dipanggil dari menu Pengaturan atau saat database kosong.
 import { kurikulumDefault } from './curricula'
+import { fase } from './rapor'
+import { MENIT_JP, pertemuanKosong, susunOtomatis } from './rpp'
 import { defaultTahunAjaran, getState, put, resetAll } from './store'
 import type { Absensi, CatatanHadir, LembarNilai, Mapel, Pegawai, Rombel, Siswa, StatusHadir } from './types'
 import { isoDate, uid } from './util'
@@ -189,6 +191,15 @@ export async function seedDemo() {
   }
   await seedPrasarana()
   await seedAdministrasi()
+
+  // Contoh RPP: satu tematik TK (menunggu persetujuan) dan satu Matematika SD (disetujui)
+  for (const [nm, kode, topik, status] of [['TK B', '', 'Tanaman di sekitarku', 'diajukan'], ['4A', 'SD-MTK', 'Pecahan senilai', 'disetujui']] as const) {
+    const r = rombel.find((x) => x.nama === nm)!, jp = kode ? 2 : 1, menitJp = MENIT_JP[r.jenjang]
+    await put('rpp', { ...susunOtomatis({
+      id: uid(), tahunAjaran: ta, semester: getState().sekolah[0].semesterAktif, jenjang: r.jenjang, tingkat: r.tingkat, fase: fase(r), kurikulumId: r.kurikulumId, rombelIds: [r.id], mapelId: mapel.find((m) => m.kode === kode)?.id, guruId: r.waliKelasId,
+      topik, jp, menitJp, dimensi: [], isi: {}, pertemuan: [pertemuanKosong(jp * menitJp)], rubrik: [], status,
+    }), pemeriksa: status === 'disetujui' ? 'Kepala Sekolah' : undefined, tanggalStatus: isoDate(new Date()), diubah: new Date().toISOString() })
+  }
 }
 
 async function seedPrasarana() {

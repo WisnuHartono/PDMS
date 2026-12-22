@@ -8,6 +8,7 @@ const P: Record<string, ReactNode> = {
   guru: <><circle cx="8" cy="7" r="3" /><path d="M2.5 20c.6-3.4 2.8-5.2 5.5-5.2 1.4 0 2.6.4 3.6 1.3" /><rect x="13" y="4" width="8.5" height="7" rx="1" /><path d="M15 15h6M18 11v4" /></>,
   induk: <><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H19v15H5.5A1.5 1.5 0 0 0 4 19.5z" /><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H19v-3" /><path d="M8 7h7M8 10.5h5" /></>,
   rombel: <><path d="M12 3 2.5 8 12 13l9.5-5z" /><path d="m2.5 12.5 9.5 5 9.5-5" /><path d="m2.5 16.5 9.5 5 9.5-5" /></>,
+  rpp: <><path d="M6 3h9l4 4v14H6z" /><path d="M15 3v4h4" /><path d="m9 12 1.3 1.3L12.5 11M9 17l1.3 1.3 2.2-2.3M14.5 12.5H16M14.5 17.5H16" /></>,
   mapel: <><path d="M2.5 5c3-1.3 6.3-1.3 9.5.8v14c-3.2-2-6.5-2-9.5-.7z" /><path d="M21.5 5c-3-1.3-6.3-1.3-9.5.8v14c3.2-2 6.5-2 9.5-.7z" /></>,
   absensi: <><rect x="3" y="4.5" width="18" height="16.5" rx="2" /><path d="M3 9.5h18M8 2.5v4M16 2.5v4" /><path d="m8.5 15 2.5 2.5 4.5-4.5" /></>,
   absenPegawai: <><rect x="3" y="4.5" width="18" height="16.5" rx="2" /><path d="M3 9.5h18M8 2.5v4M16 2.5v4" /><circle cx="12" cy="14" r="2" /><path d="M8.5 19c.6-1.4 1.9-2.2 3.5-2.2s2.9.8 3.5 2.2" /></>,

@@ -465,7 +465,27 @@ export interface Pinjam {
 export interface KartuSetting { arah: 'potret' | 'lanskap'; siswa: string; pegawai: string; belakang: boolean; ketentuan?: string; tata?: 'bersih' | 'bingkai' | 'gelombang'; latar?: string; palet?: string; warnaSatu?: string; warnaBebas?: string[]; gradasi?: string; gambar?: string; pekat?: number }
 export interface PerpusSetting { lamaHari?: number; dendaPerHari?: number; maksBuku?: number }
 
+export type StatusRpp = 'draf' | 'diajukan' | 'revisi' | 'disetujui'
+/** Satu pertemuan; `menit` berurutan: awal, memahami, mengaplikasi, merefleksi, penutup. */
+export interface RppPertemuan { topik: string; awal: string; memahami: string; mengaplikasi: string; merefleksi: string; penutup: string; menit: number[] }
+/** Kriteria ketercapaian tujuan: a = perlu bimbingan … d = sangat baik. */
+export interface RppRubrik { aspek: string; a: string; b: string; c: string; d: string }
+export interface Rpp {
+  id: string; tahunAjaran: string; semester: 1 | 2; jenjang: Jenjang; tingkat: string; fase?: string; kurikulumId?: string
+  /** Kelas yang memakai RPP ini (kelas paralel pada tingkat yang sama). */
+  rombelIds: string[]
+  mapelId?: string; guruId?: string; topik: string; tanggal?: string
+  /** Jam pelajaran per pertemuan dan menit per JP. */
+  jp: number; menitJp: number
+  model?: string; dimensi: string[]; elemen?: string[]
+  /** Kolom teks menurut KOLOM di rpp.ts. */
+  isi: Record<string, string>
+  pertemuan: RppPertemuan[]; rubrik: RppRubrik[]
+  status: StatusRpp; catatan?: string; pemeriksa?: string; tanggalStatus?: string; diubah?: string
+}
+
 export interface Collections {
+  rpp: Rpp
   buku: Buku
   pinjam: Pinjam
   jenisBayar: JenisBayar
@@ -487,7 +507,7 @@ export interface Collections {
   arsip: Arsip
 }
 export type CollectionName = keyof Collections
-export const COLLECTIONS: CollectionName[] = ['sekolah', 'siswa', 'pegawai', 'rombel', 'mapel', 'absensi', 'nilai', 'rapor', 'ekskul', 'tanah', 'bangunan', 'ruang', 'pengajuan', 'arsip', 'jenisBayar', 'tagihan', 'pembayaran', 'buku', 'pinjam']
+export const COLLECTIONS: CollectionName[] = ['sekolah', 'siswa', 'pegawai', 'rombel', 'mapel', 'absensi', 'nilai', 'rapor', 'ekskul', 'tanah', 'bangunan', 'ruang', 'pengajuan', 'arsip', 'jenisBayar', 'tagihan', 'pembayaran', 'buku', 'pinjam', 'rpp']
 
 // ---------- Prasarana ----------
 

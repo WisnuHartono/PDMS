@@ -199,6 +199,7 @@ const guru: Bidang = {
   id: 'guru', no: '02', nama: 'Administrasi Guru / Perangkat Pembelajaran', ket: 'Dokumen perencanaan dan pelaksanaan pembelajaran', tema: 'merah', ikon: 'mapel',
   items: [
     hal('mapel', 'Mata Pelajaran / Elemen CP', 'Daftar mapel atau elemen capaian PAUD per jenjang'),
+    hal('rpp', 'RPP / Modul Ajar', 'Penyusunan, persetujuan, dan cetak RPP semua jenjang'),
     hal('nilai', 'Penilaian / Asesmen', 'Nilai per tujuan pembelajaran dan narasi PAUD'),
     reg({
       id: 'kaldik', nama: 'Kalender Pendidikan', ket: 'Hari efektif, libur, asesmen, dan kegiatan', tanggal: 'mulai',
