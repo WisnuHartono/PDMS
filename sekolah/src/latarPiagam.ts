@@ -10,7 +10,7 @@ export const WARNA_PIAGAM: Record<string, WarnaPiagam> = {
   toska: { nama: 'Toska dan jingga', tua: '#0c5560', muda: '#239aa0', aksen: '#e08a34' },
   hitam: { nama: 'Hitam dan emas', tua: '#1f2227', muda: '#5b616b', aksen: '#b98f35' },
 }
-export const DESAIN_PIAGAM: Record<string, string> = { klasik: 'Klasik berukir', batik: 'Bingkai batik', gelombang: 'Gelombang modern', panel: 'Panel samping', deko: 'Garis elegan', ceria: 'Ceria (TK dan PAUD)' }
+export const DESAIN_PIAGAM: Record<string, string> = { klasik: 'Klasik berukir', batik: 'Bingkai batik', gelombang: 'Gelombang modern', panel: 'Panel samping', deko: 'Garis elegan', diploma: 'Diploma berharga', mahkota: 'Kepala lengkung', pita: 'Pita kehormatan', geometri: 'Geometris modern', songket: 'Songket emas', botani: 'Dedaunan halus', ceria: 'Ceria (TK dan PAUD)' }
 
 const L = 287, T = 199
 const deret = (n: number, f: (i: number) => string) => Array.from({ length: n }, (_, i) => f(i)).join('')
@@ -45,6 +45,44 @@ export function latarPiagam(desain: string, w: WarnaPiagam, motif = 'megamendung
     isi += kotak(2, `fill="none" stroke="${w.tua}" stroke-width="1.3"`) + mawar(L / 2, T / 2, 76, w.muda, 0.11)
       + sudut(`<path d="${tangga(5)}" fill="none" stroke="url(#e)" stroke-width="1"/><path d="${tangga(9)}" fill="none" stroke="${w.tua}" stroke-width=".4"/><path d="M5 31V${T / 2}M31 5H${L / 2}" stroke="url(#e)" stroke-width="1"/><path d="M9 35V${T / 2}M35 9H${L / 2}" stroke="${w.tua}" stroke-width=".4"/>${deret(7, (i) => `<path d="M6 6L${(6 + 17 * Math.cos((i * 15 * Math.PI) / 180)).toFixed(1)} ${(6 + 17 * Math.sin((i * 15 * Math.PI) / 180)).toFixed(1)}" stroke="${w.aksen}" stroke-width=".35"/>`)}<path d="M5 5H12A7 7 0 0 1 5 12Z" fill="${w.tua}"/>`)
       + `<g fill="url(#e)"><path d="M${L / 2 - 9} 7L${L / 2} 3.500L${L / 2 + 9} 7L${L / 2} 10.500Z"/><path d="M${L / 2 - 9} ${T - 7}L${L / 2} ${T - 3.5}L${L / 2 + 9} ${T - 7}L${L / 2} ${T - 10.5}Z"/></g>`
+  } else if (desain === 'diploma') {
+    // Pita guilloche: gelombang yang saling menyilang di keempat sisi, ditutup roset di sudut.
+    const gel = (n: number, dari: number, sampai: number, f: (u: number, v: number) => string) => deret(n, (k) => { let d = ''; for (let u = dari; u <= sampai; u += 1.25) d += `${d ? 'L' : 'M'}${f(u, 7.75 + 3.9 * Math.sin((u * Math.PI) / 9 + (k * 2 * Math.PI) / n))}`; return `<path d="${d}" stroke="${k % 2 ? w.aksen : w.muda}"/>` })
+    const n = (x: number) => x.toFixed(2), kertas = '#fffcf2'
+    isi = kotak(0, `fill="${kertas}"`) + kotak(1.2, 'fill="none" stroke="url(#e)" stroke-width="1.6"') + `<g fill="none" stroke-width=".32" opacity=".9">${gel(8, 12, L - 12, (u, v) => `${n(u)} ${n(v)}`)}${gel(8, 12, L - 12, (u, v) => `${n(u)} ${n(T - v)}`)}${gel(8, 12, T - 12, (u, v) => `${n(v)} ${n(u)}`)}${gel(8, 12, T - 12, (u, v) => `${n(L - v)} ${n(u)}`)}</g>`
+      + kotak(3.2, `fill="none" stroke="${w.tua}" stroke-width=".5"`) + kotak(12.6, `fill="none" stroke="${w.tua}" stroke-width=".9"`) + kotak(14, 'fill="none" stroke="url(#e)" stroke-width=".5"')
+      + sudut(`<circle cx="9" cy="9" r="8.6" fill="${kertas}" stroke="url(#e)" stroke-width=".9"/><circle cx="9" cy="9" r="7.4" fill="${w.tua}"/><g fill="none" stroke="${w.aksen}" stroke-width=".22">${deret(12, (i) => `<ellipse cx="9" cy="9" rx="6.8" ry="2.6" transform="rotate(${i * 15} 9 9)"/>`)}</g><circle cx="9" cy="9" r="1.5" fill="url(#e)"/>`)
+      + mawar(L / 2, T / 2, 66, w.muda, 0.17) + mawar(L / 2, T / 2, 40, w.aksen, 0.2)
+  } else if (desain === 'mahkota') {
+    const lengkung = (y: number) => `M0 ${y}Q${L / 2} ${y + 30} ${L} ${y}`
+    def += `<clipPath id="k"><path d="${lengkung(48)}V0H0Z"/></clipPath>`
+    isi += mawar(L / 2, 136, 62, w.muda, 0.13) + `<path d="${lengkung(51.6)}V0H0Z" fill="${w.aksen}" opacity=".28"/><path d="${lengkung(49.6)}V0H0Z" fill="url(#e)"/><path d="${lengkung(48)}V0H0Z" fill="url(#g)"/><g clip-path="url(#k)">${mawar(L / 2, 8, 92, '#fff', 0.3)}${mawar(12, 6, 44, w.aksen, 0.45)}${mawar(L - 12, 6, 44, w.aksen, 0.45)}<path d="${lengkung(44.8)}" fill="none" stroke="${w.aksen}" stroke-width=".4"/></g>`
+      + `<path d="M0 ${T}V${T - 8}Q${L / 2} ${T + 1} ${L} ${T - 8}V${T}Z" fill="url(#e)"/><path d="M0 ${T}V${T - 6.4}Q${L / 2} ${T + 3} ${L} ${T - 6.4}V${T}Z" fill="url(#g)"/>`
+      + `<path d="M7 62V${T - 13}M${L - 7} 62V${T - 13}" stroke="${w.aksen}" stroke-width=".5"/><path d="M9 66V${T - 17}M${L - 9} 66V${T - 17}" stroke="${w.tua}" stroke-width=".25"/>`
+  } else if (desain === 'pita') {
+    isi += mawar(112, 104, 74, w.muda, 0.12) + kotak(6, `fill="none" stroke="${w.aksen}" stroke-width=".45"`) + kotak(8, `fill="none" stroke="${w.tua}" stroke-width=".2"`)
+      + `<path d="M0 0H30V2.400H2.400V30H0Z" fill="${w.tua}"/><path d="M0 ${T}H30V${T - 2.4}H2.400V${T - 30}H0Z" fill="${w.tua}"/>`
+      + `<path d="M230 0H270V169L250 156L230 169Z" fill="#000" opacity=".1" transform="translate(1.6 1.800)"/><path d="M230 0H270V169L250 156L230 169Z" fill="url(#g)"/><path d="M233 0V163.500M267 0V163.500" stroke="url(#e)" stroke-width="1.3"/><path d="M235 0V161.700M265 0V161.700" stroke="${w.aksen}" stroke-width=".25"/>`
+      + `<g fill="none" stroke="#fff" stroke-width=".22" opacity=".16">${deret(15, (i) => `<path d="M236 ${8 + i * 10}L250 ${i * 10}L264 ${8 + i * 10}"/>`)}</g>`
+  } else if (desain === 'geometri') {
+    const bilah = `<path d="M0 0H132L0 104Z" fill="${w.muda}" opacity=".13"/><path d="M0 0H104.500L0 83.200Z" fill="url(#e)"/><path d="M0 0H101L0 80.400Z" fill="url(#g)"/><path d="M0 0H68L0 130Z" fill="url(#e)"/><path d="M0 0H65.500L0 125.200Z" fill="${w.tua}"/><path d="M0 0H65.500L24 34Z" fill="#fff" opacity=".1"/><path d="M0 0L24 34L0 125.200Z" fill="#fff" opacity=".05"/><path d="M0 0H36L0 70Z" fill="${w.muda}" opacity=".45"/>`
+    isi += mawar(L / 2 + 14, T / 2, 72, w.muda, 0.12) + `<path d="M112 6H${L - 6}V${T - 50}M${L - 62} ${T - 6}H6V${T - 58}" fill="none" stroke="${w.aksen}" stroke-width=".5"/>` + bilah + `<g transform="translate(${L} ${T}) rotate(180) scale(.4)">${bilah}</g>`
+      + `<path d="M${L - 26} 11H${L - 11}V26" fill="none" stroke="${w.tua}" stroke-width="1.1"/>`
+  } else if (desain === 'songket') {
+    // Kain songket: belah ketupat bertabur di pita, pucuk rebung menghadap ke dalam.
+    const ketupat = (x: number, y: number, r: number) => `M${x} ${y - r}L${x + r} ${y}L${x} ${y + r}L${x - r} ${y}Z`
+    def += `<pattern id="s" width="10.250" height="10" patternUnits="userSpaceOnUse"><path d="${ketupat(5.125, 5, 4.4)}" fill="none" stroke="#e7c56b" stroke-width=".45"/><path d="${ketupat(5.125, 5, 2.7)}" fill="none" stroke="#e7c56b" stroke-width=".3"/><path d="${ketupat(5.125, 5, 1.2)}${ketupat(0, 0, 1.3)}${ketupat(10.25, 0, 1.3)}${ketupat(0, 10, 1.3)}${ketupat(10.25, 10, 1.3)}" fill="#e7c56b"/></pattern>`
+    const rebung = deret(28, (i) => { const x = i * 10.25; return `<path d="M${x} 12.400H${x + 10.25}L${x + 5.125} 20.500Z" fill="${w.tua}"/><path d="M${x + 2} 13.300H${x + 8.25}L${x + 5.125} 18.300Z" fill="none" stroke="#e7c56b" stroke-width=".35"/><path d="${ketupat(x + 5.125, 14.9, 0.9)}" fill="#e7c56b"/>` })
+    const pita = `<rect width="${L}" height="10" fill="url(#g)"/><rect width="${L}" height="10" fill="url(#s)"/><rect y="10" width="${L}" height="1.100" fill="url(#e)"/><rect y="11.100" width="${L}" height="1.300" fill="${w.tua}"/>${rebung}`
+    isi += mawar(L / 2, T / 2, 66, w.muda, 0.13) + `<path d="M6 0V${T}M${L - 6} 0V${T}" stroke="url(#e)" stroke-width="1.2"/><path d="M8.500 0V${T}M${L - 8.5} 0V${T}" stroke="${w.tua}" stroke-width=".3"/>` + pita + `<g transform="translate(0 ${T}) scale(1 -1)">${pita}</g>`
+  } else if (desain === 'botani') {
+    const daun = (x: number, y: number, r: number, z: number, f: string, o: number) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${r}) scale(${z.toFixed(2)})"><path d="M0 0C3-5.500 10-6 16 0C10 4 4 4 0 0Z" fill="${f}" opacity="${o}"/><path d="M0 0H13" stroke="#fffdf7" stroke-width=".35" opacity=".7"/></g>`
+    // Satu ranting mendatar; ranting kedua adalah cerminannya terhadap diagonal sudut.
+    const ranting = `<path d="M12 12C34 6 62 17 92 8" fill="none" stroke="${w.tua}" stroke-width=".5"/>` + deret(8, (i) => { const u = i / 7, x = 22 + u * 66, y = 10.6 + 1.6 * Math.sin(u * 5.2 - 0.6), z = 1.15 - u * 0.55; return daun(x, y, 38 - u * 14, z, i % 2 ? w.muda : w.tua, i % 2 ? 0.5 : 0.82) + daun(x + 3, y, -42 + u * 14, z * 0.8, i % 3 ? w.aksen : w.muda, 0.6) }) + `<g fill="url(#e)"><circle cx="95" cy="7" r="1.300"/><circle cx="90" cy="4.500" r="1"/><circle cx="60" cy="19" r="1.200"/><circle cx="41" cy="22" r="1"/></g>`
+    const bunga = `<g transform="translate(15 15)">${deret(8, (i) => `<ellipse cx="6.800" rx="6.400" ry="3.300" transform="rotate(${i * 45})" fill="${w.muda}" opacity=".55"/>`)}${deret(8, (i) => `<ellipse cx="4.600" rx="4.400" ry="2.100" transform="rotate(${i * 45 + 22})" fill="${w.tua}" opacity=".8"/>`)}<circle r="2.300" fill="url(#e)"/></g>`
+    const pojok = ranting + `<g transform="matrix(0 1 1 0 0 0)">${ranting}</g>` + bunga
+    isi += mawar(L / 2, T / 2, 68, w.muda, 0.1) + kotak(6, 'fill="none" stroke="url(#e)" stroke-width=".9"') + kotak(8.4, `fill="none" stroke="${w.aksen}" stroke-width=".25"`) + sudut(pojok, true)
+      + `<g transform="translate(0 ${T}) scale(.62 -.62)">${pojok}</g><g transform="translate(${L} ${T}) scale(-.62)">${pojok}</g>`
   } else if (desain === 'ceria') {
     const cerah = ['#ef5b5b', '#f7b32b', '#3aa76d', '#3f8efc', '#9b5de5'], awan = (x: number, y: number, z: number) => `<g transform="translate(${x} ${y}) scale(${z})" fill="#fff"><circle cx="0" cy="0" r="7"/><circle cx="9" cy="-4" r="9"/><circle cx="19" cy="0" r="7"/><rect x="-5" y="0" width="29" height="7" rx="3.500"/></g>`
     const balon = (x: number, y: number, f: string) => `<path d="M${x} ${y + 9}q3 9 -1 17" fill="none" stroke="#7b8794" stroke-width=".4"/><ellipse cx="${x}" cy="${y}" rx="7" ry="8.600" fill="${f}"/><path d="M${x - 1.6} ${y + 10}L${x} ${y + 8.2}L${x + 1.6} ${y + 10}Z" fill="${f}"/><ellipse cx="${x - 2.4}" cy="${y - 3}" rx="1.500" ry="2.500" fill="#fff" opacity=".6"/>`

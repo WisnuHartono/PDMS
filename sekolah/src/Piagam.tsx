@@ -60,6 +60,7 @@ export function Piagam() {
   const terpilih = sumber === 'tulis' ? calon : calon.filter((c) => pakai.includes(c.id))
   const semua = calon.length > 0 && calon.every((c) => pakai.includes(c.id))
   const w = WARNA_PIAGAM[warna], J = JENIS_PIAGAM[jenis], latar = useMemo(() => latarPiagam(desain, w, motif), [desain, w, motif])
+  const contohLatar = useMemo(() => Object.entries(DESAIN_PIAGAM).map(([k, n]) => [k, n, latarPiagam(k, w, motif)]), [w, motif]), samping = desain === 'panel' || desain === 'pita'
   const wali = pegawai.find((p) => p.id === r?.waliKelasId)
 
   const lembar = (p: Penerima, i: number) => {
@@ -71,7 +72,7 @@ export function Piagam() {
       <div key={p.id + i} className="doc landscape pg-doc" data-ukuran="297x210" data-tepi="5">
         <div className={`pg pg-${desain}`} style={{ '--t': w.tua, '--m': w.muda, '--a': w.aksen, '--hn': HURUF_NAMA[huruf][1] } as CSSProperties}>
           <img className="pg-latar" src={latar} alt="" />
-          {desain === 'panel' && <div className="pg-samping">{sekolah.logo && <img src={sekolah.logo} alt="" />}<img className="pg-lambang" src={lambang} alt="" /><span>{v.tahun}</span></div>}
+          {samping && <div className="pg-samping">{desain === 'panel' && sekolah.logo && <img src={sekolah.logo} alt="" />}<img className="pg-lambang" src={lambang} alt="" /><span>{v.tahun}</span></div>}
           <div className="pg-isi">
             <header>{desain !== 'panel' && sekolah.logo && <img src={sekolah.logo} alt="" />}<div className="pg-sek">{sekolah.nama}</div>{alamat && <small>{alamatLengkap(sekolah)}</small>}</header>
             <h1>{t.judul}</h1>
@@ -83,7 +84,7 @@ export function Piagam() {
             <p className="pg-ur">{isiPiagam(t.uraian, v)}</p>
             <div className={`pg-kaki ${tambahan ? '' : 'satu'}`}>
               <TandaTangan kiri={tambahan} kanan={kepsek} tanggal={t.tgl} waktu={bhs ? tglEn(t.tgl) : fmtTanggal(t.tgl)} />
-              {foto && p.foto ? <img className="pg-foto" src={p.foto} alt="" /> : desain !== 'panel' && <img className="pg-lambang" src={lambang} alt="" />}
+              {foto && p.foto ? <img className="pg-foto" src={p.foto} alt="" /> : !samping && <img className="pg-lambang" src={lambang} alt="" />}
             </div>
           </div>
         </div>
@@ -116,7 +117,7 @@ export function Piagam() {
       <div>
         <Card title="Desain" actions={<Btn icon="print" kind="primary" onClick={() => printDoc(<>{terpilih.map(lembar)}</>)} disabled={!terpilih.length}>{terpilih.length ? `Pratinjau ${terpilih.length} lembar` : 'Pilih penerima dulu'}</Btn>}>
           <Lihat>{lembar(contoh, 0)}</Lihat>
-          <div className="pg-pilih" role="group" aria-label="Desain piagam">{Object.entries(DESAIN_PIAGAM).map(([k, n]) => <button key={k} type="button" className={desain === k ? 'on' : ''} aria-pressed={desain === k} onClick={() => setDesain(k)}><img src={latarPiagam(k, w, motif)} alt="" />{n}</button>)}</div>
+          <div className="pg-pilih" role="group" aria-label="Desain piagam">{contohLatar.map(([k, n, gambar]) => <button key={k} type="button" className={desain === k ? 'on' : ''} aria-pressed={desain === k} onClick={() => setDesain(k)}><img src={gambar} alt="" />{n}</button>)}</div>
           <div className="form-grid">
             <Field label="Warna"><select value={warna} onChange={(e) => setWarna(e.target.value)}>{Object.entries(WARNA_PIAGAM).map(([k, x]) => <option key={k} value={k}>{x.nama}</option>)}</select></Field>
             {desain === 'batik' && <Field label="Motif batik"><select value={motif} onChange={(e) => setMotif(e.target.value)}>{Object.entries(MOTIF).filter(([, m]) => !m.awal).map(([k, m]) => <option key={k} value={k}>{m.nama} ({m.asal})</option>)}</select></Field>}
