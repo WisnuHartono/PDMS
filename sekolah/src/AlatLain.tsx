@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Atur, Centang, Kosong, batas, potong, salin, useKelas, usePilihKelas } from './AlatDasar'
 import { nilaiSkor, tabelRekap, tanggalKata } from './alat'
+import { useBankSoal, soalNaskah, titipan } from './bankSoal'
 import { qrUrl } from './barcode'
 import { terbilang } from './keuangan'
 import { KopSurat, TandaTangan, pejabat } from './print'
@@ -47,22 +48,31 @@ export function Blanko() {
 export function Ljk() {
   const { r, isi, pilih } = usePilihKelas(), sekolah = useSekolah()
   const [nama, setNama] = useState('Sumatif Akhir Semester'), [mapel, setMapel] = useState(''), [n, setN] = useState(40), [opsi, setOpsi] = useState(4), [esai, setEsai] = useState(0), [pakai, setPakai] = useState(true)
+  const bank = useBankSoal(), [naskah, setNaskah] = useState(titipan.naskah), dari = bank.naskah.find((x) => x.id === naskah)
+  const ambil = (id: string) => {
+    setNaskah(id); titipan.naskah = ''
+    const x = bank.naskah.find((q) => q.id === id); if (!x) return
+    const q = soalNaskah(x, bank.soal), pg = q.filter((y) => y.bentuk === 'pg')
+    setNama(x.judul); setMapel(bank.namaMapel(x.mapelId)); setN(pg.length); setOpsi(Math.max(3, ...pg.map((y) => y.opsi.length))); setEsai(q.length - pg.length)
+  }
+  useEffect(() => { if (titipan.naskah) ambil(titipan.naskah) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const kolom = n > 30 ? 4 : n > 15 ? 3 : 2, per = Math.ceil(n / kolom)
   const lembar = (s?: { nama: string; noInduk?: string }) => <>
     <KopSurat judul="LEMBAR JAWABAN" sub={`${nama} · Tahun Ajaran ${sekolah.tahunAjaranAktif}`} />
-    <table className="al-ident"><tbody><tr><td>Nama</td><td>: {s?.nama ?? '.'.repeat(44)}</td><td>Mata pelajaran</td><td>: {mapel || '.'.repeat(30)}</td></tr><tr><td>Kelas / NIS</td><td>: {s ? `${r?.nama} / ${s.noInduk ?? '-'}` : '.'.repeat(44)}</td><td>Tanggal</td><td>: {'.'.repeat(30)}</td></tr></tbody></table>
-    <p className="small">Hitamkan satu bulatan untuk tiap nomor. Bila salah, hapus sampai bersih lalu hitamkan jawaban yang benar.</p>
-    <div className="al-ljk">{Array.from({ length: kolom }, (_, k) => <div key={k}>{Array.from({ length: Math.max(0, Math.min(per, n - k * per)) }, (_, i) => <p key={i}><b>{k * per + i + 1}</b>{'ABCDE'.slice(0, opsi).split('').map((h) => <i key={h}>{h}</i>)}</p>)}</div>)}</div>
-    {esai > 0 && <><h4>Uraian</h4>{Array.from({ length: esai }, (_, i) => <div key={i} className="al-esai">{i + 1}.<span /><span /><span /></div>)}</>}
+    <table className="al-ident"><tbody><tr><td>Nama</td><td>: {s?.nama ?? '.'.repeat(44)}</td><td>Mata pelajaran</td><td>: {mapel || '.'.repeat(30)}</td></tr><tr><td>Kelas / NIS</td><td>: {s ? `${r?.nama} / ${s.noInduk ?? '-'}` : '.'.repeat(44)}</td><td>{dari && dari.paket > 1 ? 'Paket soal' : 'Tanggal'}</td><td>: {'.'.repeat(30)}</td></tr></tbody></table>
+    {n > 0 && <p className="small">Hitamkan satu bulatan untuk tiap nomor. Bila salah, hapus sampai bersih lalu hitamkan jawaban yang benar.</p>}
+    {n > 0 && <div className="al-ljk">{Array.from({ length: kolom }, (_, k) => <div key={k}>{Array.from({ length: Math.max(0, Math.min(per, n - k * per)) }, (_, i) => <p key={i}><b>{k * per + i + 1}</b>{'ABCDE'.slice(0, opsi).split('').map((h) => <i key={h}>{h}</i>)}</p>)}</div>)}</div>}
+    {esai > 0 && <><h4>{dari ? 'Jawaban tertulis' : 'Uraian'}</h4>{Array.from({ length: esai }, (_, i) => <div key={i} className="al-esai">{(dari ? n : 0) + i + 1}.<span /><span /><span /></div>)}</>}
     <table className="al-ident al-hasil"><tbody><tr><td>Benar</td><td>Salah</td><td>Nilai</td><td>Paraf guru</td></tr></tbody></table>
   </>
   const cetak = () => printDoc(<div className="doc">{pakai && isi.length ? isi.map((s, i) => <div key={s.id} className={i ? 'hal-baru' : ''}>{lembar(s)}</div>) : lembar()}</div>)
   return <>
     <Atur aksi={<Btn icon="print" kind="primary" onClick={cetak}>{pakai && isi.length ? `Cetak ${isi.length} lembar` : 'Cetak lembar kosong'}</Btn>}>
+      {bank.naskah.length > 0 && <Field label="Ambil dari naskah ujian"><select value={dari?.id ?? ''} onChange={(e) => ambil(e.target.value)}><option value="">Isi sendiri</option>{bank.naskah.map((x) => <option key={x.id} value={x.id}>{x.judul} {bank.namaMapel(x.mapelId)} kelas {x.tingkat}</option>)}</select></Field>}
       {pilih}<Field label="Nama kegiatan"><input value={nama} onChange={(e) => setNama(e.target.value)} /></Field><Field label="Mata pelajaran"><input value={mapel} placeholder="Boleh dikosongkan" onChange={(e) => setMapel(e.target.value)} /></Field>
-      <Field label="Jumlah soal pilihan ganda"><input type="number" min={5} max={60} value={n} onChange={(e) => setN(batas(e.target.value, 5, 60))} /></Field>
+      <Field label="Jumlah soal pilihan ganda"><input type="number" min={0} max={60} value={n} onChange={(e) => setN(batas(e.target.value, 0, 60))} /></Field>
       <Field label="Pilihan jawaban"><select value={opsi} onChange={(e) => setOpsi(Number(e.target.value))}><option value={3}>A sampai C</option><option value={4}>A sampai D</option><option value={5}>A sampai E</option></select></Field>
-      <Field label="Soal uraian"><input type="number" min={0} max={5} value={esai} onChange={(e) => setEsai(batas(e.target.value, 0, 5))} /></Field>
+      <Field label={dari ? 'Soal yang dijawab tertulis' : 'Soal uraian'}><input type="number" min={0} max={20} value={esai} onChange={(e) => setEsai(batas(e.target.value, 0, 20))} /></Field>
       <Centang v={pakai} set={setPakai}>Isi nama siswa otomatis</Centang>
     </Atur>
     <Card title="Contoh isian"><div className="al-ljk al-ljk-layar">{Array.from({ length: Math.min(n, 12) }, (_, i) => <p key={i}><b>{i + 1}</b>{'ABCDE'.slice(0, opsi).split('').map((h) => <i key={h}>{h}</i>)}</p>)}</div><p className="muted small">Lembar ini diperiksa dengan tangan. Hasilnya bisa dianalisis di alat Analisis Butir Soal.</p></Card>

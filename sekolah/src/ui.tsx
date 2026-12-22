@@ -5,7 +5,7 @@ import { Icon } from './icons'
 // ---------- Navigasi tab ----------
 export type PageId =
   | 'dashboard' | 'siswa' | 'pegawai' | 'induk' | 'rombel' | 'mapel' | 'ekskul'
-  | 'absensiSiswa' | 'absensiPegawai' | 'rpp' | 'nilai' | 'asesmen' | 'rapor' | 'perpus' | 'prasarana' | 'administrasi' | 'keuangan' | 'alat' | 'persetujuan' | 'validasi' | 'pengaturan' | 'akun'
+  | 'absensiSiswa' | 'absensiPegawai' | 'rpp' | 'nilai' | 'soal' | 'asesmen' | 'rapor' | 'perpus' | 'prasarana' | 'administrasi' | 'keuangan' | 'alat' | 'persetujuan' | 'validasi' | 'pengaturan' | 'akun'
 
 /** Asal navigasi: dipakai untuk tombol "Kembali" ke halaman/menu sebelumnya. */
 export interface AsalNav { label: string; page: PageId; onBack?: () => void }

@@ -1,4 +1,6 @@
 // Data contoh agar aplikasi bisa langsung dicoba. Dipanggil dari menu Pengaturan atau saat database kosong.
+import { REG_NASKAH, REG_SOAL, bacaSoal, keArsipNaskah, keArsipSoal } from './bankSoal'
+import { SOAL_CONTOH } from './contohSoal'
 import { kurikulumDefault } from './curricula'
 import { fase } from './rapor'
 import { HARI, susunJadwal } from './jadwal'
@@ -180,6 +182,13 @@ export async function seedDemo() {
       data[id] = row
     }
     await put('nilai', { id: `${ta}|${sem}|${r4.id}|${m.id}`, tahunAjaran: ta, semester: sem as 1 | 2, rombelId: r4.id, mapelId: m.id, tujuan, data })
+  }
+  // Bank soal dan satu naskah contoh Matematika kelas 4
+  const mtk = mapel.find((m) => m.kode === 'SD-MTK')
+  if (mtk) {
+    const lingkup = { mapelId: mtk.id, jenjang: r4.jenjang, tingkat: r4.tingkat }, tp = TP_CONTOH.MTK, waktu = Date.now()
+    const soal = bacaSoal(SOAL_CONTOH).map((x, i) => ({ id: uid(), register: REG_SOAL, dibuat: new Date(waktu + i).toISOString(), data: keArsipSoal({ ...lingkup, materi: '', indikator: '', level: 'L1', sukar: 'Sedang', pasangan: [], ...x, tp: /pecahan/i.test(x.materi ?? '') ? tp[0] : 'Membaca, menulis, membandingkan, dan menghitung bilangan cacah sampai 10.000' }) }))
+    await putMany('arsip', [...soal, { id: uid(), register: REG_NASKAH, dibuat: new Date(waktu).toISOString(), data: keArsipNaskah({ id: '', ...lingkup, judul: 'Penilaian Harian', kelas: r4.nama, ta, tanggal: isoDate(new Date()), waktu: 60, paket: 2, seed: 7, petunjuk: 'Berdoalah sebelum mengerjakan.\nTulis nama, kelas, dan nomor absen.\nPeriksa kembali jawaban sebelum dikumpulkan.', soal: soal.map((q) => q.id) }) }])
   }
   // Nilai PAUD untuk TK B
   const rtk = rombel[0]

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { acak, analisisButir, bagiKelompok, hariEfektif, isiPesan, pesertaUjian, selang, usiaPada, type PesertaUjian } from '../alat'
 import { Atur, Centang, Kosong, batas, potong, salin, useKelas, usePilihKelas } from '../AlatDasar'
+import { namaPaket, soalNaskah, susunPaket, titipan, useBankSoal } from '../bankSoal'
 import { daftarAcara } from '../dasbor'
 import { Icon } from '../icons'
 import { KalenderPendidikan } from '../KalenderPendidikan'
@@ -129,6 +130,14 @@ const CONTOH = 'ABCDABCDAB'
 function Butir() {
   const { r, isi, pilih } = usePilihKelas()
   const [kunci, setKunci] = useState(''), [teks, setTeks] = useState(''), [judul, setJudul] = useState('Penilaian Harian')
+  const bank = useBankSoal(), [naskah, setNaskah] = useState(''), adaPg = bank.naskah.filter((x) => soalNaskah(x, bank.soal).some((q) => q.bentuk === 'pg'))
+  const ambil = (v: string) => {
+    setNaskah(v); titipan.naskah = ''
+    const [id, p] = v.split('|'), x = bank.naskah.find((q) => q.id === id); if (!x) return
+    setKunci(susunPaket(soalNaskah(x, bank.soal), x.seed, Number(p)).filter((b) => b.soal.bentuk === 'pg').map((b) => b.kunci).join(''))
+    setJudul(`${x.judul} ${bank.namaMapel(x.mapelId)}${x.paket > 1 ? ` Paket ${namaPaket(Number(p))}` : ''}`)
+  }
+  useEffect(() => { if (titipan.naskah) ambil(`${titipan.naskah}|0`) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const data = useMemo(() => teks.split('\n').filter((l) => l.trim()).map((l, i) => { const m = /^(.*)[;\t]([^;\t]*)$/.exec(l); return { nama: m?.[1].trim() || `Siswa ${i + 1}`, jawab: m ? m[2] : l } }).filter((x) => x.jawab.trim()), [teks])
   const h = useMemo(() => analisisButir(kunci, data.map((d) => d.jawab)), [kunci, data]), siap = h.butir.length > 0 && data.length > 1
   const contoh = () => { setKunci(CONTOH); setTeks(Array.from({ length: 12 }, (_, i) => `Siswa ${i + 1}; ${[...CONTOH].map((c, j) => ((i * 7 + j * 5) % 13 < 12 - i ? c : 'ABCDE'[(i + j) % 5])).join('')}`).join('\n')) }
@@ -143,9 +152,10 @@ function Butir() {
     <TandaTangan kiri={pejabat('kepsek')} kanan={{ jabatan: 'Guru Mata Pelajaran' }} /></div>)
   return <>
     <Atur aksi={<><Btn onClick={() => setTeks(isi.map((s) => `${s.nama}; `).join('\n'))} disabled={!isi.length}>Isi nama dari kelas</Btn><Btn onClick={contoh}>Coba contoh</Btn><Btn icon="print" kind="primary" onClick={cetak} disabled={!siap}>Cetak analisis</Btn></>}>
+      {adaPg.length > 0 && <Field label="Ambil kunci dari naskah"><select value={naskah} onChange={(e) => ambil(e.target.value)}><option value="">Isi sendiri</option>{adaPg.flatMap((x) => Array.from({ length: x.paket }, (_, i) => <option key={`${x.id}${i}`} value={`${x.id}|${i}`}>{x.judul} {bank.namaMapel(x.mapelId)} kelas {x.tingkat}{x.paket > 1 ? ` paket ${namaPaket(i)}` : ''}</option>))}</select></Field>}
       {pilih}
       <Field label="Nama ujian"><input value={judul} onChange={(e) => setJudul(e.target.value)} /></Field>
-      <Field label="Kunci jawaban" span={2}><input className="al-mono" value={kunci} placeholder="ABCDABCDAB" onChange={(e) => setKunci(e.target.value.toUpperCase())} /></Field>
+      <Field label="Kunci jawaban" span={adaPg.length ? 4 : 2}><input className="al-mono" value={kunci} placeholder="ABCDABCDAB" onChange={(e) => setKunci(e.target.value.toUpperCase())} /></Field>
       <Field label="Jawaban siswa, satu baris satu siswa" span={4} hint="Tulis Nama; ABCDE. Tanda - berarti tidak dijawab. Bisa juga ditempel dari Excel dengan dua kolom."><textarea className="al-mono" rows={9} value={teks} placeholder={'Andi; ABCDABCDAB\nBudi; ABCAABCD-B'} onChange={(e) => setTeks(e.target.value)} /></Field>
     </Atur>
     {!siap ? <Empty>Isi kunci dan jawaban minimal dua siswa untuk melihat analisisnya.</Empty> : <>
