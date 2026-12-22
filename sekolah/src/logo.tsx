@@ -177,7 +177,7 @@ export async function terapkanTandaAir(logo: string | undefined, on: boolean, uk
   const cetakP = { w: w - 2 * MARGIN.potret.x, h: h - MARGIN.potret.y - MARGIN.potret.b }
   const cetakL = { w: h - 2 * MARGIN.lanskap.x, h: w - MARGIN.lanskap.y - MARGIN.lanskap.b }
   // Lembar kwitansi pendek (UKURAN_KW): persen yang sama dari sisi 10 cm terlalu kecil, jadi diperbesar sebatas lembar.
-  const kw = (w: number, h: number) => `background:${ubin(w, h, Math.min(88, ukuran * 1.4))} 0 0/${w}mm ${h}mm no-repeat`
+  const kw = (w: number, h: number) => `background:${ubin(w, h, Math.min(80, ukuran * 1.15))} 0 0/${w}mm ${h}mm no-repeat`
   const bg = (d: { w: number; h: number }, o: string) => `background:${ubin(d.w, d.h)} ${o}/${d.w}mm ${d.h}mm repeat-y`
   // Layar/pratinjau: satu halaman penuh per ubin. Cetak: isi halaman (tanpa margin), sehingga logo tepat di tengah tiap halaman fisik.
   // multiply: tinta tanda air menyatu dengan kertas, sehingga teks hitam di depannya tetap hitam pekat pada opasitas berapa pun.
