@@ -10,6 +10,7 @@ import { Icon } from '../icons'
 import { KopSurat, alamatLengkap, kontakLengkap } from '../print'
 import { put, useCol, useSekolah } from '../store'
 import { JENJANG, type KopSetting, type Sekolah } from '../types'
+import { polaPengaman, WARNA_PENGAMAN, type WarnaPengaman } from '../pengaman'
 import { BrandApp, FONT_APP, FONT_DOK, gambarTandaAir, LogoSekolah, tampilanDari, tinggiBrand } from '../logo'
 import { LampuKoneksi } from '../koneksi'
 import { getSesi } from '../security/sesi'
@@ -543,6 +544,16 @@ function PanelTampilan({ s, set }: { s: Sekolah; set: (p: Partial<Sekolah>) => v
         </div>
         {t.tandaAir && <ContohTandaAir logo={s.logo} ukuran={t.tandaAirUkuran} opasitas={t.tandaAirOpasitas} />}
         <p className="muted small">Logo sekolah dipasang di tengah setiap halaman kuitansi, bukti bayar, surat, register, rapor, dan semua dokumen administrasi, dengan ukuran mengikuti kertas (potret maupun lanskap). Teks dokumen tetap hitam pekat di atas tanda air. Agar benar-benar tajam, unggah ulang logo berukuran minimal 1200 piksel (PNG) atau SVG; label inventaris tidak diberi tanda air.</p>
+      </Card>
+      <Card title="Latar pengaman (anti-pemalsuan)" className="mb">
+        <div className="form-grid g4">
+          <Field label="Rapor"><div className="radio-row"><input type="checkbox" aria-label="Latar pengaman rapor" checked={t.pengamanRapor} onChange={(e) => ubah({ pengamanRapor: e.target.checked })} /> Pakai latar pengaman</div></Field>
+          <Field label="Kwitansi"><div className="radio-row"><input type="checkbox" aria-label="Latar pengaman kwitansi" checked={t.pengamanKuitansi} onChange={(e) => ubah({ pengamanKuitansi: e.target.checked })} /> Pakai latar pengaman</div></Field>
+          <Field label="Warna"><select value={t.pengamanWarna} onChange={(e) => ubah({ pengamanWarna: e.target.value as WarnaPengaman })}>{Object.entries(WARNA_PENGAMAN).map(([k, v]) => <option key={k} value={k}>{v.nama}</option>)}</select></Field>
+          {geser('pengamanOpasitas', 'Kejelasan pola', 15, 80, '%', 5)}
+        </div>
+        <img className="pengaman-contoh" alt="Contoh latar pengaman" src={`data:image/svg+xml,${encodeURIComponent(polaPengaman(198, 88, t.pengamanWarna, `${s.nama} • DOKUMEN ASLI`, true, t.pengamanOpasitas / 100, !!s.logo && t.tandaAir))}`} />
+        <p className="muted small">Pola garis halus, roset, dan tulisan mikro nama sekolah seperti pada kertas berharga. Garis dan tulisan mikro sulit ditiru dengan fotokopi biasa, tetapi tidak menggantikan stempel basah dan tanda tangan. Cetak dengan kualitas tinggi agar tulisan mikro terbaca dengan kaca pembesar.</p>
       </Card>
       <Card title="Huruf aplikasi" className="mb">
         <div className="form-grid g4">

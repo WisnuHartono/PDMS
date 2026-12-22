@@ -16,3 +16,8 @@ export type IdKertas = keyof typeof KERTAS
 export const MARGIN = { potret: { y: 14, b: 24, x: 15 }, lanskap: { y: 10, b: 20, x: 12 } }
 
 export const kertasDari = (s: Pick<Sekolah, 'ukuranKertas'>) => KERTAS[(s.ukuranKertas ?? 'A4') as IdKertas] ?? KERTAS.A4
+
+/** Dokumen sampai sekian halaman memakai satu lapis latar per halaman; `repeat-y` membuat gambarnya disalin ulang di PDF tiap halaman. */
+export const HAL_PENDEK = 6
+/** Lapisan latar cetak: `gambar` (nilai CSS url/var) seukuran w × h mm, satu per halaman. */
+export const latarPerHalaman = (gambar: string, w: number, h: number) => Array.from({ length: HAL_PENDEK }, (_, i) => `${gambar} 0 ${Math.round(i * h * 100) / 100}mm/${w}mm ${h}mm no-repeat`).join(',')

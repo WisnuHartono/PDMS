@@ -1087,7 +1087,8 @@ body { background: var(--bg); color: var(--text); }
 #print-root.open .pp-body .doc.label-sheet { margin-top: 20px; margin-bottom: 40px; }
 @media print {
   .pp-halaman { display: none !important; }
-  .pp-sumber { position: static !important; visibility: visible !important; width: auto !important; pointer-events: auto; z-index: auto; }
+  .doc.pp-sumber:not(.label-sheet) { min-height: var(--tinggi-cetak, 0) !important; }
+  .pp-sumber { position: relative !important; /* bukan static: tanda air tiap dokumen harus ikut dokumennya sendiri */ visibility: visible !important; width: auto !important; pointer-events: auto; z-index: auto; }
 }
 
 /* Hasil uji integrasi Google */
@@ -1907,3 +1908,4 @@ ul.lampiran { display: grid; gap: 6px; } ul.lampiran:empty { display: none; } ul
 .batas-skala { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; margin: 6px 0 14px; }
 .batas-skala label { display: grid; gap: 4px; text-align: center; font-weight: 600; margin: 0; } .batas-skala input { text-align: center; }
 .doc .rapor-skala { margin: 6px 0 10px; font-size: .82em; line-height: 1.4; }
+.pengaman-contoh { display: block; width: min(640px, 100%); margin: 10px 0; }

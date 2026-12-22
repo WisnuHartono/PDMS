@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from './icons'
 import { getSesi } from './security/sesi'
-import { MARGIN } from './kertas'
+import { HAL_PENDEK, MARGIN } from './kertas'
 import { setUkuranKw, UKURAN_KW, useUkuranKw, type UkuranKw } from './kuitansi'
 import { put } from './store'
 import { Btn, _pasangPrint, toast } from './ui'
@@ -41,7 +41,7 @@ export function htmlDokumen(isi: string, judul: string, word = false) {
   const head = word
     ? '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->'
     : '<!doctype html><html lang="id"><head><meta charset="utf-8">'
-  return `${head}<title>${judul.replace(/</g, '&lt;')}</title><style>${cssDokumen()}\n:root{--ta-opasitas:${getComputedStyle(document.getElementById('print-root') ?? document.documentElement).getPropertyValue('--ta-opasitas') || 0};--kw:${getComputedStyle(document.documentElement).getPropertyValue('--kw') || '210mm'};--kh:${getComputedStyle(document.documentElement).getPropertyValue('--kh') || '297mm'};--kw-l:${getComputedStyle(document.documentElement).getPropertyValue('--kw-l') || '297mm'};--kh-l:${getComputedStyle(document.documentElement).getPropertyValue('--kh-l') || '210mm'}}\n#print-root{display:block;position:static;background:#fff}.pp-body{padding:0}.doc{margin:0 auto 12px}${halaman}</style></head><body><div id="print-root"><div class="pp-body${u ? ' Bagian1' : ''}">${isi}</div></div></body></html>`
+  return `${head}<title>${judul.replace(/</g, '&lt;')}</title><style>${cssDokumen()}\n:root{--kw:${getComputedStyle(document.documentElement).getPropertyValue('--kw') || '210mm'};--kh:${getComputedStyle(document.documentElement).getPropertyValue('--kh') || '297mm'};--kw-l:${getComputedStyle(document.documentElement).getPropertyValue('--kw-l') || '297mm'};--kh-l:${getComputedStyle(document.documentElement).getPropertyValue('--kh-l') || '210mm'}}\n#print-root{display:block;position:static;background:#fff}.pp-body{padding:0}.doc{margin:0 auto 12px}${halaman}</style></head><body><div id="print-root"><div class="pp-body${u ? ' Bagian1' : ''}">${isi}</div></div></body></html>`
 }
 
 /**
@@ -116,6 +116,9 @@ function susunLembar(el: HTMLElement, out: HTMLElement) {
       halamanDoc.push({ s: a, e, hdr }); a = e
     }
     const n = halamanDoc.length
+    // Dokumen dicetak setinggi halaman penuh agar latar di halaman terakhir tidak terpotong mengikuti isi (2 mm cadangan agar tidak muncul halaman kosong).
+    d.style.setProperty('--tinggi-cetak', `calc(${n * C}px - 2mm)`)
+    d.classList.toggle('cetak-pendek', n <= HAL_PENDEK)
     halamanDoc.forEach(({ s: s0, e: e0, hdr }, i) => {
       const lb = document.createElement('div')
       lb.className = `pp-sheet${land ? ' landscape' : ''}`

@@ -105,6 +105,11 @@ export interface TampilanSetting {
   tandaAir?: boolean
   tandaAirUkuran?: number // persen lebar kertas, 20-90
   tandaAirOpasitas?: number // persen, 5-60
+  /** Latar pengaman (guilloche) untuk mempersulit pemalsuan. */
+  pengamanRapor?: boolean
+  pengamanKuitansi?: boolean
+  pengamanWarna?: 'hijau' | 'biru' | 'emas' | 'merah' | 'abu'
+  pengamanOpasitas?: number // persen, 15-80
   appFont?: string // kunci FONT_APP
   appUkuran?: number // px, 12-17
   /** Identitas aplikasi di pojok kiri atas (diatur Administrator) */

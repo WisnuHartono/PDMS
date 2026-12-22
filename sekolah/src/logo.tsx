@@ -1,4 +1,4 @@
-import { MARGIN } from './kertas'
+import { latarPerHalaman, MARGIN } from './kertas'
 import type { CSSProperties, ReactNode } from 'react'
 import { Icon } from './icons'
 import type { Sekolah, TampilanSetting } from './types'
@@ -6,7 +6,8 @@ import type { Sekolah, TampilanSetting } from './types'
 export const TAMPILAN_DEFAULT: Required<TampilanSetting> = {
   logoUkuran: 42, logoBentuk: 'sudut', logoLatar: 'putih', logoBingkai: false, logoBayangan: false, logoIsi: 'contain',
   logoZoom: 100, logoGeserX: 0, logoGeserY: 0, namaUkuran: 17, tampilLegalitas: true, tampilNama: true,
-  dokFont: 'times', dokUkuran: 11.5, dokJarak: 135, tandaAir: true, tandaAirUkuran: 55, tandaAirOpasitas: 18, appFont: 'segoe', appUkuran: 14,
+  dokFont: 'times', dokUkuran: 11.5, dokJarak: 135, tandaAir: true, tandaAirUkuran: 55, tandaAirOpasitas: 18,
+  pengamanRapor: false, pengamanKuitansi: false, pengamanWarna: 'hijau', pengamanOpasitas: 40, appFont: 'segoe', appUkuran: 14,
   appNama: 'SIMAS', appSub: 'Administrasi Sekolah', appLogo: '', appLogoUkuran: 48, appLogoBentuk: 'sudut', appLogoLatar: 'kuning',
   appNamaUkuran: 19, appSubUkuran: 11, appNamaFont: 'segoe', appNamaTebal: true, appNamaWarna: '', appNamaSpasi: 2,
   appTampilSub: true, appTampilVersi: true, appTampilLampu: true,
@@ -130,6 +131,7 @@ export function putihJadiBening(d: Uint8ClampedArray) {
 }
 
 const SISI_TANDA_AIR = 1400 // piksel; ± 300 dpi pada ukuran bawaan di kertas A4
+const BATAS_URL = 290_000 // Chromium membuang nilai var() di atas ± 2 MB; gambar ini dipakai HAL_PENDEK kali dalam satu nilai (latarPerHalaman)
 let siap: { logo: string; hasil: Promise<{ url: string; rasio: number } | null> } | undefined
 /** Logo resolusi tinggi dengan tepi dipertajam untuk tanda air. Hasil disimpan selama logonya sama. */
 export function gambarTandaAir(logo: string) {
@@ -149,7 +151,16 @@ export function gambarTandaAir(logo: string) {
     tajamkan(px.data, c.width, c.height, Math.max(1, Math.min(6, Math.round(s))), s > 1.2 ? 1.4 : 0.6) // logo kecil yang diperbesar perlu lebih kuat
     putihJadiBening(px.data)
     g.putImageData(px, 0, 0)
-    return { url: c.toDataURL('image/webp', 0.92), rasio: c.width / c.height }
+    let url = c.toDataURL('image/webp', 0.92)
+    for (let k = 0.85; url.length > BATAS_URL && k > 0.3; k *= 0.85) {
+      const kecil = document.createElement('canvas')
+      kecil.width = Math.max(1, Math.round(c.width * k)); kecil.height = Math.max(1, Math.round(c.height * k))
+      const kg = kecil.getContext('2d')!
+      kg.imageSmoothingQuality = 'high'
+      kg.drawImage(c, 0, 0, kecil.width, kecil.height)
+      url = kecil.toDataURL('image/webp', 0.9)
+    }
+    return { url, rasio: c.width / c.height }
   })()
   siap = { logo, hasil }
   return hasil
@@ -170,7 +181,7 @@ export async function terapkanTandaAir(logo: string | undefined, on: boolean, uk
     // kotak logo = persen dari sisi pendek kertas, rasio gambar dipertahankan, di tengah halaman
     const maks = Math.min(w, h) * (ukur / 100)
     const lw = rasio >= 1 ? maks : maks * rasio, lh = rasio >= 1 ? maks / rasio : maks
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"><image href="${url}" x="${(w - lw) / 2}" y="${(h - lh) / 2}" width="${lw}" height="${lh}" preserveAspectRatio="xMidYMid meet"/></svg>`
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"><image href="${url}" x="${(w - lw) / 2}" y="${(h - lh) / 2}" width="${lw}" height="${lh}" opacity="${opasitas / 100}" preserveAspectRatio="xMidYMid meet"/></svg>`
     return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
   }
   const { w, h } = kertas
@@ -181,11 +192,11 @@ export async function terapkanTandaAir(logo: string | undefined, on: boolean, uk
   const bg = (d: { w: number; h: number }, o: string) => `background:${ubin(d.w, d.h)} ${o}/${d.w}mm ${d.h}mm repeat-y`
   // Layar/pratinjau: satu halaman penuh per ubin. Cetak: isi halaman (tanpa margin), sehingga logo tepat di tengah tiap halaman fisik.
   // multiply: tinta tanda air menyatu dengan kertas, sehingga teks hitam di depannya tetap hitam pekat pada opasitas berapa pun.
-  st.textContent = `:root{--ta-opasitas:${opasitas / 100}}
-.doc,.pp-sheet{position:relative;isolation:isolate}
-.doc::before,.pp-sheet::before{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;opacity:var(--ta-opasitas);mix-blend-mode:multiply;${bg({ w, h }, '50% 0')};-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  // Kejelasan ditulis di dalam SVG agar ikut ke berkas arsip dan Word.
+  st.textContent = `.doc,.pp-sheet{position:relative;isolation:isolate}
+.doc::before,.pp-sheet::before{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;mix-blend-mode:multiply;${bg({ w, h }, '50% 0')};-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .doc.landscape::before,.pp-sheet.landscape::before{${bg({ w: h, h: w }, '50% 0')}}
 .doc.label-sheet::before{display:none}
 .doc.kw-asli::before{${kw(198, 87.5)}}.pp-sheet:has(.kw-asli)::before{${kw(210, 100)}}
-@media print{.doc::before{${bg(cetakP, '0 0')}}.doc.landscape::before{${bg(cetakL, '0 0')}}.doc.kw-asli::before{${kw(198, 87.5)}}}`
+@media print{.doc::before{${bg(cetakP, '0 0')}}.doc.landscape::before{${bg(cetakL, '0 0')}}.doc.cetak-pendek::before{--ta:${ubin(cetakP.w, cetakP.h)};background:${latarPerHalaman('var(--ta)', cetakP.w, cetakP.h)}}.doc.landscape.cetak-pendek::before{--ta:${ubin(cetakL.w, cetakL.h)};background:${latarPerHalaman('var(--ta)', cetakL.w, cetakL.h)}}.doc.kw-asli.kw-asli::before{${kw(198, 87.5)}}}`
 }

@@ -13,6 +13,7 @@ import { boleh, keluar, useSesi } from './security/sesi'
 import { namaPegawai } from './util'
 import { terapkanTema } from './tema'
 import { kertasDari, MARGIN } from './kertas'
+import { terapkanPengaman } from './pengaman'
 import { setBatasGrade } from './curricula'
 import { setGayaDeskripsi } from './deskripsiRapor'
 import { Lonceng } from './Notifikasi'
@@ -108,6 +109,7 @@ export default function App() {
   const tm = tampilanDari(sekolah)
   useEffect(() => { terapkanHuruf(tampilanDari({ tampilan: sekolah.tampilan })) }, [sekolah.tampilan])
   useEffect(() => { const t = tampilanDari({ tampilan: sekolah.tampilan }); void terapkanTandaAir(sekolah.logo, t.tandaAir, t.tandaAirUkuran, t.tandaAirOpasitas, kertasDari(sekolah)) }, [sekolah.logo, sekolah.tampilan, sekolah.ukuranKertas])
+  useEffect(() => { terapkanPengaman(tampilanDari({ tampilan: sekolah.tampilan }), [sekolah.nama, sekolah.npsn && `NPSN ${sekolah.npsn}`, 'DOKUMEN ASLI'].filter(Boolean).join(' • '), kertasDari(sekolah), !!sekolah.logo && tampilanDari({ tampilan: sekolah.tampilan }).tandaAir) }, [sekolah.nama, sekolah.npsn, sekolah.logo, sekolah.tampilan, sekolah.ukuranKertas])
   // Cadangan otomatis terenkripsi (folder / WebDAV) saat aplikasi dibuka bila sudah waktunya
   const [otoJalan, setOtoJalan] = useState(false)
   useEffect(() => {
