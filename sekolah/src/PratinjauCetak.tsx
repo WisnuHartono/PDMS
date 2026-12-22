@@ -40,7 +40,18 @@ export function PrintHost() {
   useEffect(() => { _pasangPrint((n) => setNode(n)) }, [])
   useEffect(() => {
     if (!node) return
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && setNode(null)
+    const root = document.getElementById('print-root')
+    root?.setAttribute('tabindex', '-1'); root?.focus({ preventScroll: true }) // fokus ke pratinjau agar tombol keyboard menggulir dokumen, bukan halaman di belakangnya
+    const k = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') return setNode(null)
+      const tg = e.target as HTMLElement | null
+      if (!root || tg?.closest('input,textarea,select,[contenteditable],button')) return
+      const h = root.clientHeight
+      const d = { ArrowDown: 60, ArrowUp: -60, PageDown: h * 0.9, PageUp: -h * 0.9, ' ': e.shiftKey ? -h * 0.9 : h * 0.9 }[e.key as string]
+      if (d !== undefined) { root.scrollBy({ top: d }); e.preventDefault() }
+      else if (e.key === 'Home') { root.scrollTo({ top: 0 }); e.preventDefault() }
+      else if (e.key === 'End') { root.scrollTo({ top: root.scrollHeight }); e.preventDefault() }
+    }
     window.addEventListener('keydown', k)
     document.body.classList.add('pratinjau')
     return () => { window.removeEventListener('keydown', k); document.body.classList.remove('pratinjau') }
