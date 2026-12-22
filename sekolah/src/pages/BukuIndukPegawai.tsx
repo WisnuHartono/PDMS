@@ -1,5 +1,5 @@
 import { Fragment, useLayoutEffect, useRef, useState } from 'react'
-import { KopSurat, TandaTangan } from '../print'
+import { alamatLengkap, KopSurat, TandaTangan } from '../print'
 import { getState, useCol } from '../store'
 import { type Pegawai } from '../types'
 import { Btn, Card, Empty, printDoc } from '../ui'
@@ -63,7 +63,7 @@ export function LembarIndukPegawai({ p }: { p: Pegawai }) {
       <div className="induk-top">
         <div className="kvn">
           {row('Nama lengkap', namaPegawai(p), true)}{row('Jenis kelamin', p.jk === 'L' ? 'Laki-laki' : 'Perempuan')}{row('Tempat, tanggal lahir', ttl(p))}
-          {row('NIK', p.nik)}{row('Agama', p.agama)}{row('Alamat', p.alamat)}{row('No. HP', p.telepon)}{row('Email', p.email)}
+          {row('NIK', p.nik)}{row('Agama', p.agama)}{row('Alamat', alamatLengkap(p))}{row('No. HP', p.telepon)}{row('Email', p.email)}
         </div>
         <div className="pasfoto">{p.foto ? <img src={p.foto} alt="" /> : <span>Pas foto<br />3 × 4</span>}</div>
       </div>

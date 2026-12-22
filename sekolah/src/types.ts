@@ -260,6 +260,11 @@ export interface Pegawai {
   tanggalLahir?: string
   agama?: string
   alamat?: string
+  kelurahan?: string
+  kecamatan?: string
+  kabupaten?: string
+  provinsi?: string
+  kodePos?: string
   telepon?: string
   email?: string
   statusKepegawaian?: StatusKepegawaian

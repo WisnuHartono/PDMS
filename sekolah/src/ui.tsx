@@ -55,7 +55,7 @@ export function Btn({ icon, children, kind = 'default', ...rest }: React.ButtonH
 }
 
 // ---------- Modal ----------
-export function Modal({ title, onClose, children, footer, wide }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+export function Modal({ title, onClose, children, footer, wide, besar }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean; besar?: boolean }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', k)
@@ -63,7 +63,7 @@ export function Modal({ title, onClose, children, footer, wide }: { title: strin
   }, [onClose])
   return createPortal(
     <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-label={title}>
+      <div className={`modal ${wide ? 'wide' : ''} ${besar ? 'besar' : ''}`} role="dialog" aria-label={title}>
         <header className="modal-h">
           <h3>{title}</h3>
           <button className="icon-btn" onClick={onClose} aria-label="Tutup"><Icon name="close" size={18} /></button>

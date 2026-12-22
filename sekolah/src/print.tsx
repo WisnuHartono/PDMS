@@ -11,7 +11,8 @@ const HURUF: Record<string, string> = {
   Cambria: 'Cambria, Georgia, serif',
 }
 
-export function alamatLengkap(s: Sekolah) {
+/** Alamat sekolah, siswa, atau pegawai dalam satu baris. */
+export function alamatLengkap(s: Partial<Pick<Sekolah, 'alamat' | 'rt' | 'rw' | 'dusun' | 'kelurahan' | 'kecamatan' | 'kabupaten' | 'provinsi' | 'kodePos'>>) {
   const rtrw = s.rt || s.rw ? `RT ${s.rt || '-'}/RW ${s.rw || '-'}` : ''
   return [s.alamat, rtrw, s.dusun, s.kelurahan && `Kel. ${s.kelurahan}`, s.kecamatan && `Kec. ${s.kecamatan}`, s.kabupaten, s.provinsi, s.kodePos].filter(Boolean).join(', ')
 }

@@ -1,6 +1,6 @@
 // Dokumen cetak untuk buku/register administrasi.
 import { predikatSupervisi, type FieldDef, type RegisterDef } from './administrasi'
-import { KopSurat, TandaTangan, pejabat } from './print'
+import { alamatLengkap, KopSurat, TandaTangan, pejabat } from './print'
 import { getSekolah, getState } from './store'
 import type { Arsip, NilaiArsip } from './types'
 import { fmtTanggal, fmtTanggalHari, namaPegawai, today } from './util'
@@ -166,7 +166,7 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
               <tr><td>NIS / NISN</td><td>: {sw?.noInduk ?? ''}{sw?.nisn ? ` / ${sw.nisn}` : ''}</td></tr>
               <tr><td>Tempat, tanggal lahir</td><td>: {sw?.tempatLahir ?? ''}{sw?.tanggalLahir ? `, ${fmtTanggal(sw.tanggalLahir)}` : ''}</td></tr>
               <tr><td>Nama orang tua/wali</td><td>: {sw?.ayah.nama || sw?.ibu.nama || sw?.wali.nama || ''}</td></tr>
-              <tr><td>Alamat</td><td>: {sw?.alamat ?? ''}</td></tr>
+              <tr><td>Alamat</td><td>: {sw ? alamatLengkap(sw) : ''}</td></tr>
             </tbody>
           </table>
           <p>{isi}</p>
@@ -299,7 +299,7 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
               <tr><td>Lamanya</td><td>: {lama ? `${lama} (${terbilang(lama)}) hari kerja` : '-'}</td></tr>
               <tr><td>Mulai tanggal</td><td>: {f('mulai')}</td></tr>
               <tr><td>Sampai dengan</td><td>: {f('selesai') || f('mulai')}</td></tr>
-              <tr><td>Alamat selama cuti</td><td>: {f('alamatCuti') || p?.alamat || '-'}</td></tr>
+              <tr><td>Alamat selama cuti</td><td>: {f('alamatCuti') || (p && alamatLengkap(p)) || '-'}</td></tr>
               <tr><td>Telepon</td><td>: {f('telpCuti') || p?.telepon || '-'}</td></tr>
             </tbody>
           </table>
@@ -361,7 +361,7 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
               <tr><td>NIP / NUPTK</td><td>: {[p?.nip, p?.nuptk].filter(Boolean).join(' / ') || '-'}</td></tr>
               <tr><td>Tempat, tanggal lahir</td><td>: {p?.tempatLahir ?? ''}{p?.tanggalLahir ? `, ${fmtTanggal(p.tanggalLahir)}` : ''}</td></tr>
               <tr><td>Jabatan</td><td>: {p?.jabatan ?? p?.jenis ?? ''}</td></tr>
-              <tr><td>Alamat</td><td>: {p?.alamat ?? ''}</td></tr>
+              <tr><td>Alamat</td><td>: {p ? alamatLengkap(p) : ''}</td></tr>
             </tbody>
           </table>
           <p>{isi}</p>

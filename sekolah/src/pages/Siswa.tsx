@@ -1,7 +1,9 @@
 import { useMemo, useRef, useState } from 'react'
-import { put, remove, useCol } from '../store'
+import { FormBagian, IsianAlamat } from '../FormBagian'
+import { alamatLengkap } from '../print'
+import { put, remove, useCol, useSekolah } from '../store'
 import { AGAMA, JENJANG, type Jenjang, type OrangTua, type Siswa, type StatusSiswa } from '../types'
-import { Avatar, Btn, Card, Empty, Field, Inp, Modal, PageHead, Sel, Tabs, toast, tanya } from '../ui'
+import { Avatar, Btn, Card, Empty, Field, Inp, Modal, PageHead, Sel, toast, tanya } from '../ui'
 import { download, fmtTanggal, fotoKecil, readFileAsText, toCsv, uid } from '../util'
 import { parseCsv } from '../csv'
 
@@ -103,9 +105,11 @@ export default function SiswaPage() {
   )
 }
 
-function OrtuForm({ v, set, kandung }: { v: OrangTua; set: (p: Partial<OrangTua>) => void; kandung?: boolean }) {
+function OrtuForm({ judul, v, set, kandung, alamatSiswa }: { judul: string; v: OrangTua; set: (p: Partial<OrangTua>) => void; kandung?: boolean; alamatSiswa: string }) {
   return (
-    <>
+    <div className="fb-sub">
+      <h5>{judul}{alamatSiswa && v.alamat !== alamatSiswa && <Btn kind="ghost" onClick={() => set({ alamat: alamatSiswa })}>Samakan alamat dengan siswa</Btn>}</h5>
+      <div className="form-grid">
       {kandung && (
         <Field label="Status hidup *">
           <div className="radio-row">
@@ -113,20 +117,21 @@ function OrtuForm({ v, set, kandung }: { v: OrangTua; set: (p: Partial<OrangTua>
           </div>
         </Field>
       )}
-      <Field label="Nama" span={kandung ? 1 : 2}><Inp obj={v} k="nama" set={set} /></Field>
+      <Field label="Nama" span={kandung ? 2 : 3}><Inp obj={v} k="nama" set={set} /></Field>
       <Field label="NIK"><Inp obj={v} k="nik" set={set} inputMode="numeric" maxLength={16} /></Field>
-      <Field label="Pekerjaan"><Inp obj={v} k="pekerjaan" set={set} /></Field>
-      <Field label="Pendidikan"><Inp obj={v} k="pendidikan" set={set} /></Field>
       <Field label="Tahun lahir"><Inp obj={v} k="tahunLahir" set={set} inputMode="numeric" maxLength={4} /></Field>
-      <Field label="Telepon"><Inp obj={v} k="telepon" set={set} /></Field>
-      <Field label="Alamat" span={2}><Inp obj={v} k="alamat" set={set} /></Field>
-    </>
+      <Field label="Pendidikan"><Inp obj={v} k="pendidikan" set={set} /></Field>
+      <Field label="Pekerjaan"><Inp obj={v} k="pekerjaan" set={set} /></Field>
+      <Field label="Telepon / WhatsApp"><Inp obj={v} k="telepon" set={set} inputMode="tel" /></Field>
+      <Field label="Alamat" span={4}><Inp obj={v} k="alamat" set={set} /></Field>
+      </div>
+    </div>
   )
 }
 
 export function SiswaForm({ initial, onClose }: { initial: Siswa; onClose: () => void }) {
   const [s, setS] = useState<Siswa>(initial)
-  const [tab, setTab] = useState<'id' | 'ortu' | 'riwayat' | 'keluar'>('id')
+  const sekolah = useSekolah()
   const set = (p: Partial<Siswa>) => setS((x) => ({ ...x, ...p }))
   const simpan = async () => {
     if (!s.nama.trim()) return toast('Nama wajib diisi')
@@ -135,85 +140,91 @@ export function SiswaForm({ initial, onClose }: { initial: Siswa; onClose: () =>
     onClose()
   }
   return (
-    <Modal title={initial.nama ? `Ubah: ${initial.nama}` : 'Peserta Didik Baru'} onClose={onClose} wide footer={<><Btn onClick={onClose}>Batal</Btn><Btn kind="primary" onClick={simpan}>Simpan</Btn></>}>
-      <Tabs tabs={[['id', 'Identitas'], ['ortu', 'Orang Tua / Wali'], ['riwayat', 'Riwayat Masuk'], ['keluar', 'Meninggalkan Sekolah']]} value={tab} onChange={setTab} />
-      {tab === 'id' && (
-        <div className="form-grid">
-          <div className="foto-box span-1">
-            <Avatar nama={s.nama || '?'} foto={s.foto} size={96} />
-            <label className="btn btn-ghost">Pilih foto<input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) set({ foto: await fotoKecil(f) }) }} /></label>
+    <Modal title={initial.nama ? `Ubah: ${initial.nama}` : 'Peserta Didik Baru'} onClose={onClose} besar footer={<><Btn onClick={onClose}>Batal</Btn><Btn kind="primary" onClick={simpan}>Simpan</Btn></>}>
+      <FormBagian kepala={<>
+        <Avatar nama={s.nama || '?'} foto={s.foto} size={84} />
+        <b>{s.nama || 'Siswa baru'}</b><small>{[s.jenjang, s.noInduk && `NIS ${s.noInduk}`].filter(Boolean).join(' · ')}</small>
+        <label className="btn btn-ghost">Pilih foto<input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) set({ foto: await fotoKecil(f) }) }} /></label>
+      </>} bagian={[
+        { id: 'diri', judul: 'Data diri', ket: 'Identitas sesuai akta kelahiran dan kartu keluarga', ikon: 'siswa', isi: (
+          <div className="form-grid">
+            <Field label="Nama lengkap *" span={3}><Inp obj={s} k="nama" set={set} autoFocus /></Field>
+            <Field label="Nama panggilan"><Inp obj={s} k="namaPanggilan" set={set} /></Field>
+            <Field label="No Induk (NIS)"><Inp obj={s} k="noInduk" set={set} /></Field>
+            <Field label="NISN"><Inp obj={s} k="nisn" set={set} /></Field>
+            <Field label="NIK"><Inp obj={s} k="nik" set={set} /></Field>
+            <Field label="Jenis kelamin"><Sel obj={s} k="jk" set={set} options={[['L', 'Laki-laki'], ['P', 'Perempuan']]} /></Field>
+            <Field label="Tempat lahir"><Inp obj={s} k="tempatLahir" set={set} /></Field>
+            <Field label="Tanggal lahir"><Inp obj={s} k="tanggalLahir" set={set} type="date" /></Field>
+            <Field label="Agama"><Sel obj={s} k="agama" set={set} options={AGAMA} empty="-" /></Field>
+            <Field label="Kewarganegaraan"><Inp obj={s} k="kewarganegaraan" set={set} /></Field>
           </div>
-          <Field label="Nama lengkap *" span={2}><Inp obj={s} k="nama" set={set} autoFocus /></Field>
-          <Field label="Nama panggilan"><Inp obj={s} k="namaPanggilan" set={set} /></Field>
-          <Field label="No Induk (NIS)"><Inp obj={s} k="noInduk" set={set} /></Field>
-          <Field label="NISN"><Inp obj={s} k="nisn" set={set} /></Field>
-          <Field label="NIK"><Inp obj={s} k="nik" set={set} /></Field>
-          <Field label="Jenis kelamin"><Sel obj={s} k="jk" set={set} options={[['L', 'Laki-laki'], ['P', 'Perempuan']]} /></Field>
-          <Field label="Tempat lahir"><Inp obj={s} k="tempatLahir" set={set} /></Field>
-          <Field label="Tanggal lahir"><Inp obj={s} k="tanggalLahir" set={set} type="date" /></Field>
-          <Field label="Agama"><Sel obj={s} k="agama" set={set} options={AGAMA} empty="-" /></Field>
-          <Field label="Kewarganegaraan"><Inp obj={s} k="kewarganegaraan" set={set} /></Field>
-          <Field label="Anak ke-"><Inp obj={s} k="anakKe" set={set} type="number" /></Field>
-          <Field label="Jumlah saudara"><Inp obj={s} k="jumlahSaudara" set={set} type="number" /></Field>
-          <Field label="Bahasa di rumah"><Inp obj={s} k="bahasaRumah" set={set} /></Field>
-          <Field label="Golongan darah"><Sel obj={s} k="golDarah" set={set} options={['A', 'B', 'AB', 'O']} empty="-" /></Field>
-          <Field label="Tinggi badan (cm)"><Inp obj={s} k="tinggiBadan" set={set} type="number" /></Field>
-          <Field label="Berat badan (kg)"><Inp obj={s} k="beratBadan" set={set} type="number" /></Field>
-          <Field label="Riwayat penyakit" span={2}><Inp obj={s} k="riwayatPenyakit" set={set} /></Field>
-          <Field label="Tinggal dengan"><Sel obj={s} k="tinggalDengan" set={set} options={['Orang tua', 'Wali', 'Asrama', 'Lainnya']} empty="-" /></Field>
-          <Field label="Telepon"><Inp obj={s} k="telepon" set={set} /></Field>
-          <Field label="Status dalam keluarga"><Sel obj={s} k="statusKeluarga" set={set} options={['Anak kandung', 'Anak tiri', 'Anak angkat', 'Lainnya']} empty="-" /></Field>
-          <Field label="Kebutuhan khusus"><Inp obj={s} k="kebutuhanKhusus" set={set} /></Field>
-          <Field label="Alamat" span={4}><Inp obj={s} k="alamat" set={set} /></Field>
-          <Field label="Kelurahan / desa"><Inp obj={s} k="kelurahan" set={set} /></Field>
-          <Field label="Kecamatan"><Inp obj={s} k="kecamatan" set={set} /></Field>
-          <Field label="Kabupaten / kota"><Inp obj={s} k="kabupaten" set={set} /></Field>
-          <Field label="Provinsi"><Inp obj={s} k="provinsi" set={set} /></Field>
-          <Field label="Kode pos"><Inp obj={s} k="kodePos" set={set} inputMode="numeric" maxLength={5} /></Field>
-          <Field label="Jarak ke sekolah"><Inp obj={s} k="jarakSekolah" set={set} /></Field>
-          <Field label="Transportasi"><Inp obj={s} k="transportasi" set={set} /></Field>
-        </div>
-      )}
-      {tab === 'ortu' && (
-        <>
-          <p className="muted small">Status hidup ayah dan ibu kandung wajib diisi sesuai kondisi sebenarnya.</p>
-          <h4 className="sec">Ayah kandung</h4>
-          <div className="form-grid"><OrtuForm kandung v={s.ayah} set={(p) => set({ ayah: { ...s.ayah, ...p } })} /></div>
-          <h4 className="sec">Ibu kandung</h4>
-          <div className="form-grid"><OrtuForm kandung v={s.ibu} set={(p) => set({ ibu: { ...s.ibu, ...p } })} /></div>
-          <h4 className="sec">Wali (jika ada)</h4>
-          <div className="form-grid"><OrtuForm v={s.wali} set={(p) => set({ wali: { ...s.wali, ...p } })} /></div>
-        </>
-      )}
-      {tab === 'riwayat' && (
-        <div className="form-grid">
-          <Field label="Jenjang"><Sel obj={s} k="jenjang" set={set} options={JENJANG} /></Field>
-          <Field label="Jenis pendaftaran"><Sel obj={s} k="jenisPendaftaran" set={set} options={['Siswa baru', 'Pindahan', 'Kembali bersekolah']} empty="-" /></Field>
-          <Field label="Tanggal diterima"><Inp obj={s} k="tanggalMasuk" set={set} type="date" /></Field>
-          <Field label="Diterima di kelas"><Inp obj={s} k="diterimaDiKelas" set={set} /></Field>
-          <Field label="Asal sekolah" span={2}><Inp obj={s} k="asalSekolah" set={set} /></Field>
-          <Field label="No ijazah / STTB asal"><Inp obj={s} k="noIjazahAsal" set={set} /></Field>
-          <Field label="Pindahan dari (jika mutasi masuk)" span={2}><Inp obj={s} k="pindahanDari" set={set} /></Field>
-          <Field label="Alasan pindah"><Inp obj={s} k="alasanPindah" set={set} /></Field>
-          {s.jenjang === 'SMK' && (
-            <>
-              <Field label="Kompetensi keahlian" span={2}><Inp obj={s} k="kompetensiKeahlian" set={set} placeholder="mis. Teknik Kendaraan Ringan" /></Field>
-              <Field label="Peserta Kebekerjaan LN"><select value={s.pesertaKln ? '1' : ''} onChange={(e) => set({ pesertaKln: e.target.value === '1' })}><option value="">Tidak</option><option value="1">Ya (ditetapkan Ditjen)</option></select></Field>
-              {s.pesertaKln && <Field label="Negara tujuan"><Inp obj={s} k="negaraTujuan" set={set} placeholder="mis. Jepang" /></Field>}
-            </>
-          )}
-          <Field label="Catatan" span={3}><textarea value={s.catatan ?? ''} onChange={(e) => set({ catatan: e.target.value })} rows={3} /></Field>
-        </div>
-      )}
-      {tab === 'keluar' && (
-        <div className="form-grid">
-          <Field label="Status"><Sel obj={s} k="status" set={set} options={STATUS} /></Field>
-          <Field label="Tanggal keluar / lulus"><Inp obj={s} k="tanggalKeluar" set={set} type="date" /></Field>
-          <Field label="No ijazah"><Inp obj={s} k="noIjazah" set={set} /></Field>
-          <Field label="Alasan keluar / pindah ke" span={2}><Inp obj={s} k="alasanKeluar" set={set} /></Field>
-          <Field label="Melanjutkan ke"><Inp obj={s} k="melanjutkanKe" set={set} /></Field>
-        </div>
-      )}
+        ) },
+        { id: 'keluarga', judul: 'Keluarga', ket: 'Kedudukan anak dalam keluarga', ikon: 'anak', isi: (
+          <div className="form-grid">
+            <Field label="Status dalam keluarga"><Sel obj={s} k="statusKeluarga" set={set} options={['Anak kandung', 'Anak tiri', 'Anak angkat', 'Lainnya']} empty="-" /></Field>
+            <Field label="Anak ke-"><Inp obj={s} k="anakKe" set={set} type="number" /></Field>
+            <Field label="Jumlah saudara"><Inp obj={s} k="jumlahSaudara" set={set} type="number" /></Field>
+            <Field label="Tinggal dengan"><Sel obj={s} k="tinggalDengan" set={set} options={['Orang tua', 'Wali', 'Asrama', 'Lainnya']} empty="-" /></Field>
+            <Field label="Bahasa di rumah" span={2}><Inp obj={s} k="bahasaRumah" set={set} /></Field>
+          </div>
+        ) },
+        { id: 'kesehatan', judul: 'Kesehatan', ket: 'Data fisik dan kebutuhan khusus', ikon: 'validasi', isi: (
+          <div className="form-grid">
+            <Field label="Golongan darah"><Sel obj={s} k="golDarah" set={set} options={['A', 'B', 'AB', 'O']} empty="-" /></Field>
+            <Field label="Tinggi badan (cm)"><Inp obj={s} k="tinggiBadan" set={set} type="number" /></Field>
+            <Field label="Berat badan (kg)"><Inp obj={s} k="beratBadan" set={set} type="number" /></Field>
+            <Field label="Kebutuhan khusus"><Inp obj={s} k="kebutuhanKhusus" set={set} /></Field>
+            <Field label="Riwayat penyakit" span={4}><Inp obj={s} k="riwayatPenyakit" set={set} /></Field>
+          </div>
+        ) },
+        { id: 'alamat', judul: 'Alamat & kontak', ket: 'Tempat tinggal, telepon, dan perjalanan ke sekolah', ikon: 'school', isi: (
+          <>
+            <IsianAlamat obj={s} set={set} dekat={sekolah.kabupaten} />
+            <div className="form-grid">
+              <Field label="Telepon" span={2}><Inp obj={s} k="telepon" set={set} /></Field>
+              <Field label="Jarak ke sekolah"><Inp obj={s} k="jarakSekolah" set={set} /></Field>
+              <Field label="Transportasi"><Inp obj={s} k="transportasi" set={set} /></Field>
+            </div>
+          </>
+        ) },
+        { id: 'ortu', judul: 'Orang tua / wali', ket: 'Status hidup ayah dan ibu kandung wajib diisi sesuai kondisi sebenarnya', ikon: 'guru', isi: (
+          <>
+            <OrtuForm judul="Ayah kandung" kandung v={s.ayah} set={(p) => set({ ayah: { ...s.ayah, ...p } })} alamatSiswa={alamatLengkap(s)} />
+            <OrtuForm judul="Ibu kandung" kandung v={s.ibu} set={(p) => set({ ibu: { ...s.ibu, ...p } })} alamatSiswa={alamatLengkap(s)} />
+            <OrtuForm judul="Wali (jika ada)" v={s.wali} set={(p) => set({ wali: { ...s.wali, ...p } })} alamatSiswa={alamatLengkap(s)} />
+          </>
+        ) },
+        { id: 'masuk', judul: 'Riwayat masuk', ket: 'Pendaftaran dan sekolah asal', ikon: 'induk', isi: (
+          <div className="form-grid">
+            <Field label="Jenjang"><Sel obj={s} k="jenjang" set={set} options={JENJANG} /></Field>
+            <Field label="Jenis pendaftaran"><Sel obj={s} k="jenisPendaftaran" set={set} options={['Siswa baru', 'Pindahan', 'Kembali bersekolah']} empty="-" /></Field>
+            <Field label="Tanggal diterima"><Inp obj={s} k="tanggalMasuk" set={set} type="date" /></Field>
+            <Field label="Diterima di kelas"><Inp obj={s} k="diterimaDiKelas" set={set} /></Field>
+            <Field label="Asal sekolah" span={2}><Inp obj={s} k="asalSekolah" set={set} /></Field>
+            <Field label="No ijazah / STTB asal" span={2}><Inp obj={s} k="noIjazahAsal" set={set} /></Field>
+            <Field label="Pindahan dari (jika mutasi masuk)" span={2}><Inp obj={s} k="pindahanDari" set={set} /></Field>
+            <Field label="Alasan pindah" span={2}><Inp obj={s} k="alasanPindah" set={set} /></Field>
+            {s.jenjang === 'SMK' && (
+              <>
+                <Field label="Kompetensi keahlian" span={2}><Inp obj={s} k="kompetensiKeahlian" set={set} placeholder="mis. Teknik Kendaraan Ringan" /></Field>
+                <Field label="Peserta Kebekerjaan LN"><select value={s.pesertaKln ? '1' : ''} onChange={(e) => set({ pesertaKln: e.target.value === '1' })}><option value="">Tidak</option><option value="1">Ya (ditetapkan Ditjen)</option></select></Field>
+                {s.pesertaKln && <Field label="Negara tujuan"><Inp obj={s} k="negaraTujuan" set={set} placeholder="mis. Jepang" /></Field>}
+              </>
+            )}
+            <Field label="Catatan" span={4}><textarea value={s.catatan ?? ''} onChange={(e) => set({ catatan: e.target.value })} rows={3} /></Field>
+          </div>
+        ) },
+        { id: 'keluar', judul: 'Meninggalkan sekolah', ket: 'Diisi saat siswa lulus, pindah, atau keluar', ikon: 'surat', isi: (
+          <div className="form-grid">
+            <Field label="Status"><Sel obj={s} k="status" set={set} options={STATUS} /></Field>
+            <Field label="Tanggal keluar / lulus"><Inp obj={s} k="tanggalKeluar" set={set} type="date" /></Field>
+            <Field label="No ijazah" span={2}><Inp obj={s} k="noIjazah" set={set} /></Field>
+            <Field label="Alasan keluar / pindah ke" span={2}><Inp obj={s} k="alasanKeluar" set={set} /></Field>
+            <Field label="Melanjutkan ke" span={2}><Inp obj={s} k="melanjutkanKe" set={set} /></Field>
+          </div>
+        ) },
+      ]} />
     </Modal>
   )
 }

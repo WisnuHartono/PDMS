@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { FormBagian, IsianAlamat } from '../FormBagian'
 import { put, remove, useCol, useSekolah } from '../store'
 import { AGAMA, type JenisPegawai, type Pegawai, type StatusKepegawaian } from '../types'
 import { Avatar, Btn, Card, Empty, Field, Inp, Modal, PageHead, Sel, toast, tanya } from '../ui'
@@ -97,60 +98,79 @@ function PegawaiForm({ initial, onClose }: { initial: Pegawai; onClose: () => vo
   }
   const toggleMapel = (id: string) => set({ mapelIds: (p.mapelIds ?? []).includes(id) ? p.mapelIds!.filter((x) => x !== id) : [...(p.mapelIds ?? []), id] })
   return (
-    <Modal title={initial.nama ? `Ubah: ${initial.nama}` : 'Guru / Pegawai Baru'} onClose={onClose} wide footer={<><Btn onClick={onClose}>Batal</Btn><Btn kind="primary" onClick={simpan}>Simpan</Btn></>}>
-      <div className="form-grid">
-        <div className="foto-box span-1">
-          <Avatar nama={p.nama || '?'} foto={p.foto} size={96} />
-          <label className="btn btn-ghost">Pilih foto<input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) set({ foto: await fotoKecil(f) }) }} /></label>
-        </div>
-        <Field label="Gelar depan"><Inp obj={p} k="gelarDepan" set={set} /></Field>
-        <Field label="Nama lengkap *"><Inp obj={p} k="nama" set={set} autoFocus /></Field>
-        <Field label="Gelar belakang"><Inp obj={p} k="gelarBelakang" set={set} /></Field>
-        <Field label="Jenis"><Sel obj={p} k="jenis" set={set} options={JENIS} /></Field>
-        <Field label="Jabatan"><Inp obj={p} k="jabatan" set={set} placeholder="Guru Kelas, Kepala TU, …" /></Field>
-        <Field label="Status kepegawaian"><Sel obj={p} k="statusKepegawaian" set={set} options={STATUS} empty="-" /></Field>
-        <Field label="NIP"><Inp obj={p} k="nip" set={set} /></Field>
-        <Field label="NUPTK"><Inp obj={p} k="nuptk" set={set} /></Field>
-        <Field label="NIK"><Inp obj={p} k="nik" set={set} /></Field>
-        <Field label="Jenis kelamin"><Sel obj={p} k="jk" set={set} options={[['L', 'Laki-laki'], ['P', 'Perempuan']]} /></Field>
-        <Field label="Tempat lahir"><Inp obj={p} k="tempatLahir" set={set} /></Field>
-        <Field label="Tanggal lahir"><Inp obj={p} k="tanggalLahir" set={set} type="date" /></Field>
-        <Field label="Agama"><Sel obj={p} k="agama" set={set} options={AGAMA} empty="-" /></Field>
-        <Field label="Pendidikan terakhir"><Inp obj={p} k="pendidikanTerakhir" set={set} /></Field>
-        <Field label="Jurusan"><Inp obj={p} k="jurusan" set={set} /></Field>
-        <Field label="TMT"><Inp obj={p} k="tmt" set={set} type="date" /></Field>
-        <Field label="Telepon"><Inp obj={p} k="telepon" set={set} /></Field>
-        <Field label="Email" span={2}><Inp obj={p} k="email" set={set} type="email" /></Field>
-        <Field label="Alamat" span={2}><Inp obj={p} k="alamat" set={set} /></Field>
-        <Field label="Tugas tambahan" span={2}><Inp obj={p} k="tugasTambahan" set={set} placeholder="Wakasek, Kepala Perpustakaan, Operator, …" /></Field>
-        <Field label="No. sertifikat pendidik"><Inp obj={p} k="noSertifikatPendidik" set={set} /></Field>
-        <Field label="Tahun sertifikasi"><Inp obj={p} k="tahunSertifikasi" set={set} type="number" /></Field>
-        <Field label="Bidang sertifikasi" span={3}><Inp obj={p} k="bidangSertifikasi" set={set} /></Field>
-        <Field label="Status"><select value={p.aktif ? '1' : '0'} onChange={(e) => set({ aktif: e.target.value === '1' })}><option value="1">Aktif</option><option value="0">Nonaktif</option></select></Field>
-      </div>
-      {p.jenis === 'Guru' && mapel.length > 0 && (
-        <>
-          <h4 className="sec">Mata pelajaran yang diampu</h4>
-          <div className="chips">
-            {[...mapel].sort((a, b) => a.urutan - b.urutan).map((m) => (
-              <label key={m.id} className={`chip ${(p.mapelIds ?? []).includes(m.id) ? 'on' : ''}`}>
-                <input type="checkbox" checked={(p.mapelIds ?? []).includes(m.id)} onChange={() => toggleMapel(m.id)} />{m.nama} <span className="muted">({m.jenjang.join('/')})</span>
-              </label>
-            ))}
+    <Modal title={initial.nama ? `Ubah: ${initial.nama}` : 'Guru / Pegawai Baru'} onClose={onClose} besar footer={<><Btn onClick={onClose}>Batal</Btn><Btn kind="primary" onClick={simpan}>Simpan</Btn></>}>
+      <FormBagian kepala={<>
+        <Avatar nama={p.nama || '?'} foto={p.foto} size={84} />
+        <b>{p.nama ? namaPegawai(p) : 'Pegawai baru'}</b><small>{p.jabatan || p.jenis}</small>
+        <label className="btn btn-ghost">Pilih foto<input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) set({ foto: await fotoKecil(f) }) }} /></label>
+      </>} bagian={[
+        { id: 'diri', judul: 'Data diri', ket: 'Identitas sesuai KTP', ikon: 'siswa', isi: (
+          <div className="form-grid">
+            <Field label="Gelar depan"><Inp obj={p} k="gelarDepan" set={set} /></Field>
+            <Field label="Nama lengkap *" span={2}><Inp obj={p} k="nama" set={set} autoFocus /></Field>
+            <Field label="Gelar belakang"><Inp obj={p} k="gelarBelakang" set={set} /></Field>
+            <Field label="NIK" span={2}><Inp obj={p} k="nik" set={set} /></Field>
+            <Field label="Jenis kelamin"><Sel obj={p} k="jk" set={set} options={[['L', 'Laki-laki'], ['P', 'Perempuan']]} /></Field>
+            <Field label="Agama"><Sel obj={p} k="agama" set={set} options={AGAMA} empty="-" /></Field>
+            <Field label="Tempat lahir" span={2}><Inp obj={p} k="tempatLahir" set={set} /></Field>
+            <Field label="Tanggal lahir" span={2}><Inp obj={p} k="tanggalLahir" set={set} type="date" /></Field>
           </div>
-        </>
-      )}
-      {p.tmt && <p className="muted small">Masa kerja sejak {fmtTanggal(p.tmt)}</p>}
-      {p.jenis === 'Guru' && (() => {
-        const tugas = rombel.filter((r) => r.tahunAjaran === sekolah.tahunAjaranAktif).flatMap((r) => (r.pembelajaran ?? []).filter((x) => x.guruId === p.id).map((x) => ({ r, x })))
-        const jp = tugas.reduce((a, t) => a + (t.x.jp || 0), 0)
-        return (
-          <p className="small"><b>Beban kerja TA {sekolah.tahunAjaranAktif}:</b> {jp} JP/minggu {jp > 0 && jp < 24 && !p.tugasTambahan ? <span className="pill warn">di bawah 24 JP</span> : null}
-            {tugas.length > 0 && <span className="muted"> · {tugas.map((t) => `${mapel.find((m) => m.id === t.x.mapelId)?.nama ?? '?'} ${t.r.nama} (${t.x.jp})`).join(', ')}</span>}
-            {!tugas.length && <span className="muted"> · atur di Kelas / Rombel → Pembelajaran</span>}
-          </p>
-        )
-      })()}
+        ) },
+        { id: 'alamat', judul: 'Alamat & kontak', ket: 'Tempat tinggal, telepon, dan email', ikon: 'school', isi: (
+          <>
+            <IsianAlamat obj={p} set={set} dekat={sekolah.kabupaten} />
+            <div className="form-grid">
+              <Field label="Telepon" span={2}><Inp obj={p} k="telepon" set={set} /></Field>
+              <Field label="Email" span={2}><Inp obj={p} k="email" set={set} type="email" /></Field>
+            </div>
+          </>
+        ) },
+        { id: 'kerja', judul: 'Kepegawaian', ket: 'Jabatan, status, dan nomor induk', ikon: 'administrasi', isi: (
+          <>
+            <div className="form-grid">
+              <Field label="Jenis"><Sel obj={p} k="jenis" set={set} options={JENIS} /></Field>
+              <Field label="Jabatan" span={2}><Inp obj={p} k="jabatan" set={set} placeholder="Guru Kelas, Kepala TU, …" /></Field>
+              <Field label="Status"><select value={p.aktif ? '1' : '0'} onChange={(e) => set({ aktif: e.target.value === '1' })}><option value="1">Aktif</option><option value="0">Nonaktif</option></select></Field>
+              <Field label="Status kepegawaian" span={2}><Sel obj={p} k="statusKepegawaian" set={set} options={STATUS} empty="-" /></Field>
+              <Field label="TMT" span={2}><Inp obj={p} k="tmt" set={set} type="date" /></Field>
+              <Field label="NIP" span={2}><Inp obj={p} k="nip" set={set} /></Field>
+              <Field label="NUPTK" span={2}><Inp obj={p} k="nuptk" set={set} /></Field>
+              <Field label="Tugas tambahan" span={4}><Inp obj={p} k="tugasTambahan" set={set} placeholder="Wakasek, Kepala Perpustakaan, Operator, …" /></Field>
+            </div>
+            {p.tmt && <p className="muted small">Masa kerja sejak {fmtTanggal(p.tmt)}</p>}
+          </>
+        ) },
+        { id: 'didik', judul: 'Pendidikan & sertifikasi', ket: 'Ijazah terakhir dan sertifikat pendidik', ikon: 'mapel', isi: (
+          <div className="form-grid">
+            <Field label="Pendidikan terakhir" span={2}><Inp obj={p} k="pendidikanTerakhir" set={set} /></Field>
+            <Field label="Jurusan" span={2}><Inp obj={p} k="jurusan" set={set} /></Field>
+            <Field label="No. sertifikat pendidik" span={2}><Inp obj={p} k="noSertifikatPendidik" set={set} /></Field>
+            <Field label="Tahun sertifikasi" span={2}><Inp obj={p} k="tahunSertifikasi" set={set} type="number" /></Field>
+            <Field label="Bidang sertifikasi" span={4}><Inp obj={p} k="bidangSertifikasi" set={set} /></Field>
+          </div>
+        ) },
+        ...(p.jenis === 'Guru' ? [{ id: 'ajar', judul: 'Tugas mengajar', ket: 'Mata pelajaran yang diampu dan beban kerja', ikon: 'rombel' as const, isi: (
+          <>
+            <div className="chips">
+              {[...mapel].sort((a, b) => a.urutan - b.urutan).map((m) => (
+                <label key={m.id} className={`chip ${(p.mapelIds ?? []).includes(m.id) ? 'on' : ''}`}>
+                  <input type="checkbox" checked={(p.mapelIds ?? []).includes(m.id)} onChange={() => toggleMapel(m.id)} />{m.nama} <span className="muted">({m.jenjang.join('/')})</span>
+                </label>
+              ))}
+            </div>
+            {p.jenis === 'Guru' && (() => {
+              const tugas = rombel.filter((r) => r.tahunAjaran === sekolah.tahunAjaranAktif).flatMap((r) => (r.pembelajaran ?? []).filter((x) => x.guruId === p.id).map((x) => ({ r, x })))
+              const jp = tugas.reduce((a, t) => a + (t.x.jp || 0), 0)
+              return (
+                <p className="small"><b>Beban kerja TA {sekolah.tahunAjaranAktif}:</b> {jp} JP/minggu {jp > 0 && jp < 24 && !p.tugasTambahan ? <span className="pill warn">di bawah 24 JP</span> : null}
+                  {tugas.length > 0 && <span className="muted"> · {tugas.map((t) => `${mapel.find((m) => m.id === t.x.mapelId)?.nama ?? '?'} ${t.r.nama} (${t.x.jp})`).join(', ')}</span>}
+                  {!tugas.length && <span className="muted"> · atur di Kelas / Rombel → Pembelajaran</span>}
+                </p>
+              )
+            })()}
+          </>
+        ) }] : []),
+      ]} />
     </Modal>
   )
 }

@@ -1253,3 +1253,43 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
 .pp-win { contain: layout paint; }
 #print-root.open { overscroll-behavior: contain; overflow-anchor: none; }
 #print-root:focus { outline: none; }
+
+/* Form satu halaman: menu bagian di kiri, kartu bagian digulir di kanan */
+.modal.besar { width: min(1120px, 100%); height: calc(100vh - 32px); }
+.modal.besar .modal-b { padding: 0; overflow: hidden; flex: 1; min-height: 0; }
+.fb { display: grid; grid-template-columns: 220px minmax(0, 1fr); height: 100%; }
+.fb-sisi { border-right: 1px solid var(--line-2); padding: 16px 12px; overflow: auto; display: flex; flex-direction: column; gap: 14px; }
+.fb-kepala { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; }
+.fb-kepala b { font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
+.fb-kepala small { color: var(--muted); }
+.fb-menu { display: flex; flex-direction: column; gap: 2px; }
+.fb-menu button { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 10px; border: 0; border-radius: 8px; background: none; color: #4b5d6e; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.fb-menu button:hover { background: var(--bg); }
+.fb-menu button.on { background: var(--accent-soft); color: var(--accent-2); font-weight: 700; }
+.fb-menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.fb-isi { overflow: auto; padding: 16px; background: var(--bg); overscroll-behavior: contain; }
+.fb-kartu { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 16px; margin-bottom: 14px; scroll-margin-top: 16px; }
+.fb-kartu > header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.fb-kartu > header h4 { margin: 0; font-size: 15px; color: var(--text); }
+.fb-kartu > header p { margin: 1px 0 0; font-size: 12px; color: var(--muted); }
+.fb-ikon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-2); flex: none; }
+.fb-isi .form-grid { gap: 12px 14px; margin: 0; }
+.fb-isi .form-grid + .form-grid { margin-top: 12px; }
+.fb-isi .field { gap: 4px; min-width: 0; }
+.fb-isi input:not([type=checkbox]):not([type=radio]), .fb-isi select { height: 36px; width: 100%; }
+.fb-isi textarea { width: 100%; }
+.fb-sub + .fb-sub { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line-2); }
+.fb-sub h5 { display: flex; align-items: center; justify-content: space-between; min-height: 30px; margin: 0 0 8px; font-size: 13.5px; color: var(--text); }
+.fb-cari ul { list-style: none; margin: 4px 0 0; padding: 4px; border: 1px solid var(--line); border-radius: 8px; max-height: 264px; overflow: auto; }
+.fb-cari li { padding: 7px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+.fb-cari li span { color: var(--muted); } .fb-cari li i { font-style: normal; font-variant-numeric: tabular-nums; }
+.fb-cari li:hover, .fb-cari li[aria-selected=true] { background: var(--accent-soft); }
+.fb-info { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 6px 4px 12px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-2); font-size: 13px; }
+@media (max-width: 760px) {
+  .fb { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .fb-sisi { border-right: 0; border-bottom: 1px solid var(--line-2); padding: 8px 12px; overflow: visible; min-width: 0; }
+  .fb-kepala { flex-direction: row; flex-wrap: wrap; text-align: left; } .fb-kepala .avatar { width: 36px !important; height: 36px !important; }
+  .fb-menu { flex-direction: row; overflow-x: auto; } .fb-menu button { flex: none; }
+  .fb-isi { padding: 10px; }
+  .fb-isi .span-3, .fb-isi .span-4 { grid-column: span 2; }
+}
