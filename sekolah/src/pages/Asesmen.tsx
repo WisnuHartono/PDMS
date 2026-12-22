@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { aiSiap, isiNama, panggilAi, promptAsesmen, systemPrompt, variasiHint } from '../ai'
 import { INSTRUMEN_BAWAAN, SKALA, bacaRekam, catatRiwayat, deskriptor, idRekam, kelengkapan, labelSkor, REG_ASESMEN, ringkasan, semuaInstrumen, simpanInstrumen, tulisRekam, type Aspek, type Instrumen, type Rekam } from '../asesmen'
 import { put, remove, useCol, useSekolah } from '../store'
+import { useCakupan } from '../security/cakupan'
 import { useSesi } from '../security/sesi'
 import type { Rombel, Siswa } from '../types'
 import { Btn, Card, Empty, Field, Modal, PageHead, tanya, toast } from '../ui'
@@ -13,7 +14,8 @@ export default function Asesmen() {
   const siswa = useCol('siswa')
   const arsip = useCol('arsip')
   const sesi = useSesi()
-  const rombelAktif = rombel.filter((r) => r.tahunAjaran === sekolah.tahunAjaranAktif).sort((a, b) => a.nama.localeCompare(b.nama, 'id', { numeric: true }))
+  const cak = useCakupan()
+  const rombelAktif = rombel.filter((r) => r.tahunAjaran === sekolah.tahunAjaranAktif && cak.rombel(r)).sort((a, b) => a.nama.localeCompare(b.nama, 'id', { numeric: true }))
   const [rid, setRid] = useState('')
   const [sem, setSem] = useState<1 | 2>(sekolah.semesterAktif)
   const [iid, setIid] = useState('sikap')
@@ -30,7 +32,7 @@ export default function Asesmen() {
   const bisaBuka = sesi?.akun.peranId === 'admin' || sesi?.akun.peranId === 'kepsek'
   useEffect(() => setDrafts({}), [r?.id, sem, inst?.id])
 
-  if (!r || !inst) return <div><PageHead title="Asesmen Siswa" /><Empty>Belum ada rombel pada tahun ajaran aktif.</Empty></div>
+  if (!r || !inst) return <div><PageHead title="Asesmen Siswa" /><Empty>{cak.alasan || 'Belum ada rombel pada tahun ajaran aktif.'}</Empty></div>
 
   const anggota = r.siswaIds.map((i) => siswa.find((s) => s.id === i)).filter((s): s is Siswa => !!s).sort((a, b) => a.nama.localeCompare(b.nama))
   const arsipDari = (sid: string) => arsip.find((a) => a.id === idRekam(r.tahunAjaran, sem, inst.id, sid))

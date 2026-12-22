@@ -3,6 +3,7 @@ import { FormBagian, Hitungan, IsianAlamat, Kombo, Nomor, Pilihan, Saran, Status
 import { HUBUNGAN, JARAK, KEBUTUHAN, PEKERJAAN, PENDIDIKAN, PENGHASILAN, TRANSPORTASI, bacaNik, emailSah, imt, lama, nisBerikut, usiaTidakLazim } from '../isian'
 import { alamatLengkap } from '../print'
 import { Icon } from '../icons'
+import { useCakupan } from '../security/cakupan'
 import { put, remove, useCol, useSekolah } from '../store'
 import { AGAMA, JENJANG, type Jenjang, type OrangTua, type Siswa, type StatusSiswa } from '../types'
 import { Avatar, Btn, Card, Empty, Field, Inp, Modal, PageHead, Ringkas, Sel, toast, tanya } from '../ui'
@@ -16,7 +17,9 @@ export const siswaBaru = (jenjang: Jenjang = 'SD'): Siswa => ({
 })
 
 export default function SiswaPage() {
-  const siswa = useCol('siswa')
+  const cak = useCakupan()
+  const semuaSiswa = useCol('siswa')
+  const siswa = useMemo(() => semuaSiswa.filter((s) => cak.siswa(s.id)), [semuaSiswa, cak])
   const rombel = useCol('rombel')
   const [q, setQ] = useState('')
   const [jenjang, setJenjang] = useState('')
@@ -46,9 +49,9 @@ export default function SiswaPage() {
   return (
     <div>
       <PageHead title="Peserta Didik" sub="Identitas siswa / peserta didik dari PAUD sampai SMA">
-        <Btn icon="upload" onClick={() => setUnggah(true)}>Template &amp; Unggah</Btn>
+        {!cak.terbatas && <Btn icon="upload" onClick={() => setUnggah(true)}>Template &amp; Unggah</Btn>}
         <Btn icon="download" onClick={exportCsv}>Ekspor CSV</Btn>
-        <Btn icon="plus" kind="primary" onClick={() => setEdit(siswaBaru((jenjang || 'SD') as Jenjang))}>Tambah Siswa</Btn>
+        {!cak.terbatas && <Btn icon="plus" kind="primary" onClick={() => setEdit(siswaBaru((jenjang || 'SD') as Jenjang))}>Tambah Siswa</Btn>}
       </PageHead>
       <Ringkas butir={[
         { l: 'Peserta didik aktif', v: aktif.length, ket: `${siswa.length} seluruh data`, icon: 'siswa' },
@@ -63,7 +66,7 @@ export default function SiswaPage() {
           <select aria-label="Saring status" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Semua status</option>{STATUS.map((j) => <option key={j}>{j}</option>)}</select>
         </div>
       }>
-        {list.length === 0 ? <Empty>Belum ada data. Klik <b>Tambah Siswa</b> atau gunakan <b>Template &amp; Unggah</b> untuk memasukkan banyak data sekaligus dari Excel.</Empty> : (
+        {list.length === 0 ? <Empty>{cak.alasan || (cak.terbatas ? 'Tidak ada siswa yang cocok.' : <>Belum ada data. Klik <b>Tambah Siswa</b> atau gunakan <b>Template &amp; Unggah</b> untuk memasukkan banyak data sekaligus dari Excel.</>)}</Empty> : (
           <div className="table-wrap">
             <table className="tbl">
               <thead><tr><th></th><th>No Induk</th><th>NISN</th><th>Nama</th><th className="c">L/P</th><th>Tempat, Tgl Lahir</th><th className="c">Jenjang</th><th className="c">Kelas</th><th>Status</th><th></th></tr></thead>
@@ -77,7 +80,7 @@ export default function SiswaPage() {
                     <td><span className={`pill ${s.status === 'Aktif' ? 'ok' : ''}`}>{s.status}</span></td>
                     <td className="row-actions">
                       <Btn icon="edit" kind="ghost" title="Ubah" onClick={() => setEdit(s)} />
-                      <Btn icon="trash" kind="ghost" title="Hapus" onClick={async () => { if (await tanya(`Hapus ${s.nama}?`)) { await remove('siswa', s.id); toast('Dihapus') } }} />
+                      {!cak.terbatas && <Btn icon="trash" kind="ghost" title="Hapus" onClick={async () => { if (await tanya(`Hapus ${s.nama}?`)) { await remove('siswa', s.id); toast('Dihapus') } }} />}
                     </td>
                   </tr>
                 ))}
@@ -87,7 +90,7 @@ export default function SiswaPage() {
         )}
       </Card>
       {unggah && <UnggahData jenis="siswa" onClose={() => setUnggah(false)} />}
-      {edit && <SiswaForm key={edit.id} initial={edit} onClose={() => setEdit(null)} onLagi={(j) => setEdit(siswaBaru(j))} />}
+      {edit && <SiswaForm key={edit.id} initial={edit} onClose={() => setEdit(null)} onLagi={cak.terbatas ? undefined : (j) => setEdit(siswaBaru(j))} />}
     </div>
   )
 }

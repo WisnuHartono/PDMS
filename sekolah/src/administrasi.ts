@@ -3,7 +3,9 @@
 // dan daftar dokumen wajib (status ada/belum, nomor, masa berlaku, lampiran PDF).
 // Register didefinisikan secara deklaratif sehingga mudah ditambah tanpa membuat halaman baru.
 import { getSekolah, getState, put } from './store'
-import type { Arsip, NilaiArsip, Sekolah } from './types'
+import { bkuDariRegister, hapusBku } from './bku'
+import { bacaJam, bentrokDengan } from './jadwal'
+import { JENJANG, type Arsip, type NilaiArsip, type Sekolah } from './types'
 import type { PageId } from './ui'
 
 export type TipeField = 'text' | 'textarea' | 'date' | 'time' | 'number' | 'rupiah' | 'select' | 'pegawai' | 'siswa' | 'rombel' | 'mapel' | 'ruang'
@@ -45,7 +47,10 @@ export interface RegisterDef {
   lampiran?: boolean
   /** olah data sebelum disimpan (mis. nomor inventaris otomatis) */
   prasimpan?: (d: Record<string, NilaiArsip>, semua: Arsip[]) => Record<string, NilaiArsip>
-  onSimpan?: (d: Record<string, NilaiArsip>) => Promise<void>
+  onSimpan?: (d: Record<string, NilaiArsip>, a: Arsip) => Promise<void>
+  onHapus?: (id: string) => Promise<void>
+  /** masalah yang perlu dikonfirmasi sebelum disimpan */
+  periksa?: (a: Arsip) => string[]
 }
 
 export type ItemDef =
@@ -77,6 +82,17 @@ const reg = (r: RegisterDef): ItemDef => ({ jenis: 'register', reg: r })
 const hal = (page: PageId, nama: string, ket: string): ItemDef => ({ jenis: 'halaman', page, nama, ket })
 const dok = (id: string, nama: string, ket: string, berlaku = false): ItemDef => ({ jenis: 'dokumen', id, nama, ket, berlaku })
 
+
+function periksaJadwal(a: Arsip): string[] {
+  const st = getState()
+  if (!bacaJam(a.data.jam)) return ['Jam belum terbaca. Tulis seperti 07.00–08.10 agar tampil di jadwal mingguan dan diperiksa bentroknya']
+  return bentrokDengan(a.data, a.id, st.arsip, st.rombel).map(({ a: x, sebab }) => {
+    const kelas = st.rombel.find((r) => r.id === x.data.rombel)?.nama, mapel = st.mapel.find((m) => m.id === x.data.mapel)?.nama ?? 'kegiatan lain'
+    const guru = st.pegawai.find((p) => p.id === x.data.guru)?.nama
+    return `Bentrok ${x.data.hari} ${x.data.jam}: ${sebab === 'guru' ? `${guru} sudah mengajar ${mapel} di ${kelas}` : `${kelas} sudah ada ${mapel}${guru ? ` dengan ${guru}` : ''}`}`
+  })
+}
+
 // ---------- 01 Anak Didik ----------
 const anak: Bidang = {
   id: 'anak', no: '01', nama: 'Administrasi Anak Didik', ket: 'Data dan rekam jejak peserta didik', tema: 'hijau', ikon: 'anak',
@@ -86,13 +102,15 @@ const anak: Bidang = {
     hal('absensiSiswa', 'Daftar Hadir Peserta Didik', 'Absensi harian dan rekap bulanan'),
     hal('rapor', 'Rapor', 'Catatan wali kelas dan cetak rapor'),
     reg({
-      id: 'spmb', nama: 'Pendaftaran Peserta Didik Baru (SPMB)', ket: 'Buku pendaftaran dan hasil seleksi', tanggal: 'tanggal',
+      id: 'spmb', nama: 'Pendaftaran Peserta Didik Baru (SPMB)', ket: 'Pendaftaran, hasil seleksi, dan penerimaan menjadi peserta didik', tanggal: 'tanggal',
       nomor: { k: 'noDaftar', buat: (u, d) => `PD-${thn(d.tanggal)}-${pad3(u)}` },
       fields: [
         { k: 'noDaftar', l: 'No. pendaftaran', daftar: true }, { k: 'tanggal', l: 'Tanggal daftar', t: 'date', wajib: true, daftar: true },
         { k: 'nama', l: 'Nama calon peserta didik', wajib: true, span: 2, daftar: true }, { k: 'jk', l: 'L/P', t: 'select', opsi: ['L', 'P'], daftar: true },
-        { k: 'tglLahir', l: 'Tanggal lahir', t: 'date' }, { k: 'jalur', l: 'Jalur', t: 'select', opsi: ['Domisili/Zonasi', 'Afirmasi', 'Prestasi', 'Mutasi', 'Reguler'], daftar: true },
-        { k: 'asal', l: 'Asal sekolah', daftar: true }, { k: 'ortu', l: 'Nama orang tua/wali' }, { k: 'telp', l: 'No. HP orang tua' },
+        { k: 'tmpLahir', l: 'Tempat lahir' }, { k: 'tglLahir', l: 'Tanggal lahir', t: 'date' },
+        { k: 'nik', l: 'NIK' }, { k: 'nisn', l: 'NISN' }, { k: 'jenjang', l: 'Jenjang tujuan', t: 'select', opsi: [...JENJANG] }, { k: 'jalur', l: 'Jalur', t: 'select', opsi: ['Domisili/Zonasi', 'Afirmasi', 'Prestasi', 'Mutasi', 'Reguler'], daftar: true },
+        { k: 'asal', l: 'Asal sekolah', daftar: true }, { k: 'ortu', l: 'Nama orang tua/wali' }, { k: 'hubungan', l: 'Hubungan', t: 'select', opsi: ['Ayah', 'Ibu', 'Wali'] }, { k: 'telp', l: 'No. HP orang tua' },
+        { k: 'alamat', l: 'Alamat', span: 2 },
         { k: 'hasil', l: 'Hasil', t: 'select', opsi: ['Diproses', 'Diterima', 'Cadangan', 'Tidak diterima', 'Mengundurkan diri'], daftar: true },
       ],
     }),
@@ -191,10 +209,10 @@ const guru: Bidang = {
       ],
     }),
     reg({
-      id: 'jadwal', nama: 'Jadwal Pelajaran', ket: 'Jadwal mengajar per rombel',
+      id: 'jadwal', nama: 'Jadwal Pelajaran', ket: 'Jadwal mingguan per kelas dan guru, dengan pemeriksaan bentrok', periksa: periksaJadwal,
       fields: [
         { k: 'hari', l: 'Hari', t: 'select', opsi: ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'], wajib: true, daftar: true },
-        { k: 'jam', l: 'Jam (mis. 07.00–08.10)', daftar: true }, { k: 'rombel', l: 'Rombel', t: 'rombel', wajib: true, daftar: true },
+        { k: 'jam', l: 'Jam', ph: 'mis. 07.00–08.10', wajib: true, daftar: true }, { k: 'rombel', l: 'Rombel', t: 'rombel', wajib: true, daftar: true },
         { k: 'mapel', l: 'Mata pelajaran', t: 'mapel', daftar: true }, { k: 'guru', l: 'Guru', t: 'pegawai', daftar: true },
       ],
     }),
@@ -484,7 +502,7 @@ const keuangan: Bidang = {
       ],
     }),
     reg({
-      id: 'bayar', nama: 'Pembayaran Peserta Didik', ket: 'SPP, uang pangkal, seragam, kegiatan; cetak kuitansi', tanggal: 'tanggal', cetak: 'kuitansi', total: ['jumlah'],
+      id: 'bayar', nama: 'Pembayaran Peserta Didik', ket: 'SPP, uang pangkal, seragam, kegiatan; cetak kuitansi, otomatis masuk BKU', onSimpan: (_, a) => bkuDariRegister(a), onHapus: hapusBku, tanggal: 'tanggal', cetak: 'kuitansi', total: ['jumlah'],
       nomor: { k: 'noKw', buat: (u, d) => `KW/${thn(d.tanggal)}/${pad3(u)}` },
       fields: [
         { k: 'noKw', l: 'No. kuitansi', daftar: true }, { k: 'tanggal', l: 'Tanggal', t: 'date', wajib: true, daftar: true },

@@ -8,6 +8,7 @@ import { Avatar, Btn, IkonHalaman, KonfirmasiHost, Nav, ToastHost, useNav, type 
 import { PrintHost } from './PratinjauCetak'
 import Validasi, { useValidasi } from './pages/Validasi'
 import AkunPage, { ProfilSaya } from './pages/Akun'
+import { useCakupan } from './security/cakupan'
 import { boleh, keluar, useSesi } from './security/sesi'
 import { namaPegawai } from './util'
 import { terapkanTema } from './tema'
@@ -214,6 +215,7 @@ export default function App() {
 
 function QuickSearch() {
   const [q, setQ] = useState('')
+  const cak = useCakupan()
   const siswa = useCol('siswa')
   const pegawai = useCol('pegawai')
   useEffect(() => {
@@ -225,10 +227,10 @@ function QuickSearch() {
     const s = q.trim().toLowerCase()
     if (s.length < 2) return []
     return [
-      ...siswa.filter((x) => x.nama.toLowerCase().includes(s) || x.noInduk.includes(s) || x.nisn?.includes(s)).slice(0, 6).map((x) => ({ id: x.id, t: x.nama, d: `Peserta didik · ${x.noInduk} · ${x.jenjang}`, page: 'siswa' as PageId })),
+      ...siswa.filter((x) => cak.siswa(x.id) && (x.nama.toLowerCase().includes(s) || x.noInduk.includes(s) || x.nisn?.includes(s))).slice(0, 6).map((x) => ({ id: x.id, t: x.nama, d: `Peserta didik · ${x.noInduk} · ${x.jenjang}`, page: 'siswa' as PageId })),
       ...pegawai.filter((x) => x.nama.toLowerCase().includes(s) || x.nip?.includes(s)).slice(0, 4).map((x) => ({ id: x.id, t: namaPegawai(x), d: `${x.jenis} · ${x.jabatan ?? ''}`, page: 'pegawai' as PageId })),
     ]
-  }, [q, siswa, pegawai])
+  }, [q, siswa, pegawai, cak])
   return (
     <SearchBox q={q} setQ={setQ} hasil={hasil} />
   )

@@ -3,6 +3,7 @@ import { getKurikulum } from '../curricula'
 import { aiSiap, isiNama, variasiHint, panggilAi, promptCatatan, systemPrompt } from '../ai'
 import { asesmenSiswa } from '../asesmen'
 import { RaporDoc, catatanId, dataRapor } from '../rapor'
+import { useCakupan } from '../security/cakupan'
 import { getState, put, useCol, useSekolah } from '../store'
 import type { CatatanRapor, Rombel, Siswa } from '../types'
 import { Btn, Card, Empty, Field, Modal, PageHead, printDoc, toast } from '../ui'
@@ -13,12 +14,13 @@ export default function Rapor() {
   const siswa = useCol('siswa')
   const arsipAll = useCol('arsip')
   useCol('nilai'); useCol('rapor'); useCol('absensi') // render ulang saat data berubah
-  const rombelAktif = rombel.filter((r) => r.tahunAjaran === sekolah.tahunAjaranAktif).sort((a, b) => a.nama.localeCompare(b.nama, 'id', { numeric: true }))
+  const cak = useCakupan()
+  const rombelAktif = rombel.filter((r) => r.tahunAjaran === sekolah.tahunAjaranAktif && cak.wali(r)).sort((a, b) => a.nama.localeCompare(b.nama, 'id', { numeric: true }))
   const [rid, setRid] = useState('')
   const [sem, setSem] = useState<1 | 2>(sekolah.semesterAktif)
   const [edit, setEdit] = useState<Siswa | null>(null)
   const r = rombelAktif.find((x) => x.id === rid) ?? rombelAktif[0]
-  if (!r) return <div><PageHead title="Cetak Rapor" /><Empty>Belum ada rombel pada tahun ajaran aktif.</Empty></div>
+  if (!r) return <div><PageHead title="Cetak Rapor" /><Empty>{cak.alasan || (cak.terbatas ? 'Rapor dicetak oleh wali kelas. Anda belum ditetapkan sebagai wali kelas pada tahun ajaran ini.' : 'Belum ada rombel pada tahun ajaran aktif.')}</Empty></div>
   const anggota = r.siswaIds.map((i) => siswa.find((s) => s.id === i)).filter((s): s is Siswa => !!s).sort((a, b) => a.nama.localeCompare(b.nama))
   const kur = getKurikulum(r.kurikulumId)
 

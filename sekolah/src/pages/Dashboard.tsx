@@ -1,3 +1,4 @@
+import { useCakupan } from '../security/cakupan'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { boleh, useSesi } from '../security/sesi'
 import { Bars, Donut, LineChart, Meter, MultiDonut } from '../charts'
@@ -112,6 +113,7 @@ export default function Dashboard() {
   const [menu, setMenu] = useState(false)
   const [, setTick] = useState(0)
   const temuan = useValidasi()
+  const cak = useCakupan()
   const sesi = useSesi()
 
   const toggle = (id: string) => {
@@ -155,7 +157,7 @@ export default function Dashboard() {
 
   const bulanIni = new Date().getMonth()
   const ultah = [
-    ...aktif.filter((s) => s.tanggalLahir && parseIso(s.tanggalLahir).getMonth() === bulanIni).map((s) => ({ id: s.id, nama: s.nama, tgl: s.tanggalLahir!, ket: `Siswa · ${s.jenjang}` })),
+    ...aktif.filter((s) => s.tanggalLahir && cak.siswa(s.id) && parseIso(s.tanggalLahir).getMonth() === bulanIni).map((s) => ({ id: s.id, nama: s.nama, tgl: s.tanggalLahir!, ket: `Siswa · ${s.jenjang}` })),
     ...pegAktif.filter((p) => p.tanggalLahir && parseIso(p.tanggalLahir).getMonth() === bulanIni).map((p) => ({ id: p.id, nama: namaPegawai(p), tgl: p.tanggalLahir!, ket: p.jabatan ?? p.jenis })),
   ].sort((a, b) => parseIso(a.tgl).getDate() - parseIso(b.tgl).getDate())
 

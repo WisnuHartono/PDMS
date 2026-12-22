@@ -1,6 +1,7 @@
 import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
 import { MENU } from '../App'
+import { peranTerbatas } from '../security/cakupan'
 import { bidangEfektif } from '../administrasi'
 import {
   KEBIJAKAN_DEFAULT, KOLOM_PROFIL, configGoogle, hubungkanGoogle, putusGoogle, simpanConfigGoogle, sinkronProfilGoogle, ubahProfil, type ConfigGoogle, type PatchProfil, SEMUA_HALAMAN, aktifkan2fa, buatAkun, buatKodePemulihanBaru, daftarAkun, daftarAudit, daftarPeran, gantiSandi, hapusAkun, hapusPeran,
@@ -77,7 +78,7 @@ function DaftarAkun() {
                   {peran.map((p) => <option key={p.id} value={p.id}>{p.nama}</option>)}
                 </select>
               </td>
-              <td className="small">{namaPegawai(pegawai.find((p) => p.id === a.pegawaiId)) || '-'}</td>
+              <td className="small">{namaPegawai(pegawai.find((p) => p.id === a.pegawaiId)) || (peranTerbatas(peran.find((p) => p.id === a.peranId) ?? { id: a.peranId }) ? <span className="pill warn" title="Akun ini belum bisa membuka kelas mana pun. Ubah akun, lalu hubungkan ke data guru.">Belum dihubungkan</span> : '-')}</td>
               <td className="c">{a.totpEnc ? <span className="pill ok">Aktif</span> : <span className="pill warn">Belum</span>}</td>
               <td>{!a.aktif ? <span className="pill">Nonaktif</span> : terkunci ? <span className="pill bad">Terkunci</span> : a.wajibGantiSandi ? <span className="pill warn">Sandi sementara</span> : <span className="pill ok">Aktif</span>}</td>
               <td className="small">{waktu(a.loginTerakhir)}</td>
@@ -214,6 +215,7 @@ function PeranForm({ initial, onClose }: { initial: Peran; onClose: () => void }
           </div>
         </>
       )}
+      <label className="chk" style={{ marginTop: 10 }}><input type="checkbox" checked={peranTerbatas(p)} onChange={(e) => setP({ ...p, terbatas: e.target.checked })} /> Hanya kelas yang diwalikan serta kelas dan mata pelajaran yang diampu</label>
       <label className="chk" style={{ marginTop: 10 }}><input type="checkbox" checked={!!p.wajib2fa} onChange={(e) => setP({ ...p, wajib2fa: e.target.checked })} /> Wajib memakai verifikasi 2 langkah</label>
       <p className="muted small">Menu Akun & Keamanan hanya untuk Administrator.</p>
     </Modal>

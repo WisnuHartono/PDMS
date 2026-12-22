@@ -17,6 +17,8 @@ export interface Peran {
   bawaan?: boolean
   /** Peran ini wajib memakai verifikasi 2 langkah. */
   wajib2fa?: boolean
+  /** Hanya kelas yang diwalikan serta kelas dan mapel yang diampu. Kosong: berlaku untuk Wali Kelas dan Guru. */
+  terbatas?: boolean
   /** Bidang administrasi yang boleh dibuka (kosong/undefined = semua bidang). */
   bidang?: string[]
 }
@@ -85,8 +87,8 @@ export const PERAN_BAWAAN: Peran[] = [
   { id: 'admin', nama: 'Administrator', ket: 'Akses penuh, termasuk akun, keamanan, cadangan data', halaman: SEMUA_HALAMAN, bawaan: true, wajib2fa: false },
   { id: 'kepsek', nama: 'Kepala Sekolah', ket: 'Melihat dan mengelola seluruh data sekolah', halaman: SEMUA_HALAMAN.filter((h) => h !== 'akun'), bawaan: true },
   { id: 'operator', nama: 'Operator / Tata Usaha', ket: 'Data induk, rombel, absensi, rapor, prasarana', halaman: ['dashboard', 'siswa', 'pegawai', 'induk', 'rombel', 'mapel', 'ekskul', 'absensiSiswa', 'absensiPegawai', 'rapor', 'prasarana', 'administrasi', 'keuangan', 'validasi'], bidang: ['anak', 'sdm', 'umum', 'sarpras', 'tu'], bawaan: true },
-  { id: 'wali', nama: 'Wali Kelas', ket: 'Absensi siswa, penilaian, dan rapor kelasnya', halaman: ['dashboard', 'siswa', 'induk', 'absensiSiswa', 'nilai', 'asesmen', 'rapor', 'administrasi'], bidang: ['anak', 'guru'], bawaan: true },
-  { id: 'guru', nama: 'Guru Mata Pelajaran', ket: 'Absensi siswa dan penilaian', halaman: ['dashboard', 'absensiSiswa', 'nilai', 'asesmen', 'administrasi'], bidang: ['guru'], bawaan: true },
+  { id: 'wali', nama: 'Wali Kelas', ket: 'Absensi, penilaian, dan rapor kelas yang diwalikan', halaman: ['dashboard', 'siswa', 'induk', 'absensiSiswa', 'nilai', 'asesmen', 'rapor', 'administrasi'], bidang: ['anak', 'guru'], bawaan: true },
+  { id: 'guru', nama: 'Guru Mata Pelajaran', ket: 'Absensi dan penilaian kelas serta mapel yang diampu', halaman: ['dashboard', 'absensiSiswa', 'nilai', 'asesmen', 'administrasi'], bidang: ['guru'], bawaan: true },
   { id: 'sarpras', nama: 'Petugas Sarpras', ket: 'Data dan pengajuan prasarana', halaman: ['dashboard', 'prasarana', 'administrasi'], bidang: ['sarpras'], bawaan: true },
   { id: 'bendahara', nama: 'Bendahara', ket: 'Administrasi keuangan: BKU, pajak, RKAS, pembayaran siswa, honor', halaman: ['dashboard', 'siswa', 'administrasi', 'keuangan'], bidang: ['keuangan'], bawaan: true },
 ]

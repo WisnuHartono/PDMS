@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { KURIKULUM, getKurikulum, kurikulumDefault } from '../curricula'
+import { KenaikanKelas } from '../Kenaikan'
 import { put, remove, useCol, useSekolah } from '../store'
 import { JENJANG, TINGKAT_PER_JENJANG, type Jenjang, type JenisRombel, type Pembelajaran, type Rombel } from '../types'
 import { Btn, Card, Empty, Field, Inp, Modal, PageHead, Ringkas, Sel, Tabs, tanya, toast } from '../ui'
@@ -30,6 +31,7 @@ export default function RombelPage() {
   const pegawai = useCol('pegawai')
   const [ta, setTa] = useState(sekolah.tahunAjaranAktif)
   const [edit, setEdit] = useState<Rombel | null>(null)
+  const [naik, setNaik] = useState(false)
   const daftarTa = [...new Set([sekolah.tahunAjaranAktif, ...rombel.map((r) => r.tahunAjaran)])].sort().reverse()
   const semuaTa = rombel.filter((r) => r.tahunAjaran === ta)
   // Rombel anggota kelas rangkap ditampilkan tepat di bawah rombel induknya.
@@ -38,24 +40,6 @@ export default function RombelPage() {
   const list = atas.flatMap((r) => [r, ...semuaTa.filter((x) => x.indukId === r.id).sort(urut)])
   const kln = bebanKln(semuaTa)
 
-  const naikKelas = async () => {
-    const [y1] = ta.split('/').map(Number)
-    const next = `${y1 + 1}/${y1 + 2}`
-    if (rombel.some((r) => r.tahunAjaran === next)) return toast(`Rombel TA ${next} sudah ada`)
-    if (!await tanya(`Buat rombel TA ${next} dengan menaikkan tingkat semua rombel TA ${ta}? Kelas tingkat akhir tidak disalin.`)) return
-    const idBaru = new Map(list.map((r) => [r.id, uid()]))
-    let n = 0
-    for (const r of list) {
-      const tingkat = TINGKAT_PER_JENJANG[r.jenjang]
-      const i = tingkat.indexOf(r.tingkat)
-      if (i < 0 || i === tingkat.length - 1) continue
-      const t = tingkat[i + 1]
-      await put('rombel', { ...r, id: idBaru.get(r.id)!, tahunAjaran: next, tingkat: t, nama: r.nama.replace(r.tingkat, t), indukId: r.indukId ? idBaru.get(r.indukId) : undefined })
-      n++
-    }
-    toast(`${n} rombel dibuat untuk TA ${next}`)
-    setTa(next)
-  }
   const baru = (): Rombel => {
     const j = sekolah.jenjang[0] ?? 'SD'
     return { id: uid(), nama: '', jenjang: j, tingkat: TINGKAT_PER_JENJANG[j][0], tahunAjaran: ta, kurikulumId: kurikulumDefault(j), siswaIds: [], jenis: j === 'PKBM' ? 'Keaksaraan' : 'Reguler', pembelajaran: [] }
@@ -64,7 +48,7 @@ export default function RombelPage() {
   return (
     <div>
       <PageHead title="Kelas / Rombongan Belajar" sub="Rombel reguler, kelas rangkap, PJJ, keaksaraan, kebekerjaan luar negeri; wali kelas, anggota, dan pembelajaran">
-        <Btn onClick={naikKelas}>Kenaikan kelas → TA berikutnya</Btn>
+        <Btn icon="rapor" onClick={() => setNaik(true)}>Kenaikan kelas &amp; kelulusan</Btn>
         <Btn icon="plus" kind="primary" onClick={() => setEdit(baru())}>Tambah Rombel</Btn>
       </PageHead>
       <Ringkas butir={[
@@ -118,6 +102,7 @@ export default function RombelPage() {
           </table>
         </Card>
       )}
+      {naik && <KenaikanKelas ta={ta} onClose={() => setNaik(false)} onSelesai={(t) => { setNaik(false); setTa(t) }} />}
       {edit && <RombelForm initial={edit} onClose={() => setEdit(null)} />}
     </div>
   )

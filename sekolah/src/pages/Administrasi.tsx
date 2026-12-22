@@ -6,10 +6,14 @@ import {
 import { LabelInventaris, OpnameInventaris, butirInventaris } from '../inventaris'
 import { CetakDaftar, CetakItem, labelNilai } from '../cetakAdministrasi'
 import { Icon } from '../icons'
+import { JadwalMingguan } from '../JadwalMingguan'
+import { siapDiterima, siswaDariPendaftar } from '../spmb'
+import { TerimaSiswa } from '../TerimaSiswa'
 import { put, remove, useCol } from '../store'
-import { bolehBidang, getSesi } from '../security/sesi'
+import { useCakupan } from '../security/cakupan'
+import { boleh, bolehBidang, getSesi } from '../security/sesi'
 import type { Arsip, Lampiran, NilaiArsip } from '../types'
-import { Btn, Card, Empty, Field, Modal, PageHead, Ringkas, printDoc, tanya, toast, useNav } from '../ui'
+import { Btn, Card, Empty, Field, Modal, PageHead, Ringkas, Tabs, printDoc, tanya, toast, useNav } from '../ui'
 import { BULAN, fmtTanggal, readFileAsDataUrl, today, uid } from '../util'
 
 export const rupiah = (v: NilaiArsip) => (v === undefined || v === '' ? '' : `Rp ${Number(v).toLocaleString('id-ID')}`)
@@ -283,11 +287,20 @@ function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDe
   const [kel, setKel] = useState('')
   const [edit, setEdit] = useState<Arsip | null>(null)
   const [hapus, setHapus] = useState('')
-  const [alat, setAlat] = useState<'' | 'label' | 'opname'>('')
+  const [alat, setAlat] = useState<'' | 'label' | 'opname' | 'terima'>('')
+  const [lihat, setLihat] = useState<'minggu' | 'daftar'>('minggu')
   const butirInv = useMemo(() => (reg.id === 'inventaris' ? butirInventaris(arsip) : []), [reg.id, arsip])
   useEffect(() => { if (!hapus) return; const t = setTimeout(() => setHapus(''), 4000); return () => clearTimeout(t) }, [hapus])
 
-  const semua = useMemo(() => barisRegister(reg, arsip), [reg, arsip])
+  const cak = useCakupan()
+  const siswa = useCol('siswa')
+  // Guru dan wali kelas hanya melihat catatan siswa di kelasnya sendiri
+  const semua = useMemo(() => {
+    const kSiswa = cak.terbatas ? reg.fields.filter((f) => f.t === 'siswa').map((f) => f.k) : []
+    return barisRegister(reg, arsip).filter((r) => kSiswa.every((k) => !r.d[k] || cak.siswa(String(r.d[k]))))
+  }, [reg, arsip, cak])
+  const minggu = reg.id === 'jadwal' && lihat === 'minggu'
+  const siap = reg.id === 'spmb' ? siapDiterima(arsip, siswa).length : 0
   const tg = reg.tanggal
   const tahunList = tg ? [...new Set(semua.map((r) => String(r.d[tg] ?? '').slice(0, 4)).filter(Boolean))].sort().reverse() : []
   const tglAkhir = tg ? semua.map((r) => String(r.d[tg] ?? '')).sort().pop() : ''
@@ -331,7 +344,8 @@ function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDe
       <BackBar onBack={onBack} ke={bidang.nama}><button className="link" onClick={onBack}>{bidang.nama}</button> / <b>{reg.nama}</b></BackBar>
       <PageHead title={reg.nama} sub={reg.ket}>
         {reg.id === 'inventaris' && <><Btn icon="asesmen" onClick={() => setAlat('opname')}>Stok opname</Btn><Btn icon="print" onClick={() => setAlat('label')}>Label QR / barcode</Btn></>}
-        <Btn icon="print" onClick={cetakDaftar} disabled={!baris.rows.length}>Cetak{reg.kelompokCetak ? ' KIR' : ''}</Btn>
+        {siap > 0 && boleh('siswa') && !cak.terbatas && <Btn icon="siswa" onClick={() => setAlat('terima')}>Jadikan peserta didik ({siap})</Btn>}
+        <Btn icon="print" onClick={cetakDaftar} disabled={!baris.rows.length}>Cetak{reg.id === 'jadwal' ? ' daftar' : ''}{reg.kelompokCetak ? ' KIR' : ''}</Btn>
         <Btn icon="plus" kind="primary" onClick={() => setEdit(baru())}>Tambah</Btn>
       </PageHead>
       <Ringkas butir={[
@@ -343,6 +357,8 @@ function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDe
         ...(reg.kas ? [{ l: 'Saldo akhir', v: rupiah(semua.length ? semua[semua.length - 1].saldo : 0), ket: 'semua sumber dana', icon: 'uang' }]
           : reg.lampiran ? [{ l: 'Dengan berkas', v: `${semua.filter((r) => r.a.lampiran?.length).length}/${semua.length}`, ket: 'catatan berlampiran', icon: 'upload' }] : []),
       ]} />
+      {reg.id === 'jadwal' && <Tabs tabs={[['minggu', 'Mingguan'], ['daftar', 'Daftar']]} value={lihat} onChange={setLihat} />}
+      {minggu ? <JadwalMingguan jadwal={semua.map((r) => r.a)} onUbah={setEdit} onTambah={(d) => setEdit({ ...baru(), data: d })} /> : <>
       <div className="filters bar">
         <input placeholder="Cari…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cari" />
         {tg && (
@@ -356,7 +372,7 @@ function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDe
       <Card title={`${baris.rows.length} catatan${periode ? ` · ${periode}` : ''}`}>
         {!baris.rows.length ? <Empty>Belum ada catatan. Klik <b>Tambah</b> untuk mengisi {reg.nama}.</Empty> : (
           <div className="table-wrap">
-            <table className="tbl">
+            <table className="tbl reg">
               <thead>
                 <tr>
                   <th className="num">No</th>
@@ -377,11 +393,12 @@ function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDe
                     {reg.kas && <td className="r nowrap strong">{rupiah(r.saldo)}</td>}
                     {reg.lampiran && <td>{r.a.lampiran?.length ? <LampiranLink l={r.a.lampiran[0]} n={r.a.lampiran.length} /> : ''}</td>}
                     <td className="row-actions nowrap">
+                      {reg.id === 'spmb' && siswaDariPendaftar(r.a, siswa) && <span className="pill ok">Sudah terdaftar</span>}
                       {reg.cetak && <Btn icon="print" kind="ghost" title="Cetak" onClick={() => printDoc(<CetakItem reg={reg} a={r.a} d={r.d} />)} />}
                       <Btn icon="edit" kind="ghost" title="Ubah" onClick={() => setEdit(r.a)} />
                       <Btn icon="trash" kind={hapus === r.a.id ? 'danger' : 'ghost'} title="Hapus" onClick={async () => {
                         if (hapus !== r.a.id) { setHapus(r.a.id); toast('Klik ikon hapus sekali lagi untuk menghapus'); return }
-                        await remove('arsip', r.a.id); setHapus(''); toast('Catatan dihapus')
+                        await remove('arsip', r.a.id); await reg.onHapus?.(r.a.id); setHapus(''); toast('Catatan dihapus')
                       }} />
                     </td>
                   </tr>
@@ -402,6 +419,8 @@ function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDe
           </div>
         )}
       </Card>
+      </>}
+      {alat === 'terima' && <TerimaSiswa onClose={() => setAlat('')} />}
       {alat === 'label' && <LabelInventaris butir={butirInv} onClose={() => setAlat('')} />}
       {alat === 'opname' && <OpnameInventaris butir={butirInv} onClose={() => setAlat('')} />}
       {edit && (
@@ -410,7 +429,7 @@ function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDe
           onSimpan={async (a) => {
             const data = nomorOtomatis(reg, arsip.filter((x) => x.id !== a.id), a.data)
             await put('arsip', { ...a, data })
-            await reg.onSimpan?.(data)
+            await reg.onSimpan?.(data, { ...a, data })
             toast('Catatan disimpan')
           }}
         />
@@ -443,6 +462,8 @@ function FormArsip({ judul, fields, awal, lampiran, reg, onClose, onSimpan, onHa
   const simpan = async () => {
     const kurang = fields.filter((f) => f.wajib && (a.data[f.k] === undefined || a.data[f.k] === '')).map((f) => f.l)
     if (kurang.length) return setErr(`Wajib diisi: ${kurang.join(', ')}`)
+    const masalah = reg?.periksa?.(a) ?? []
+    if (masalah.length && !(await tanya(`${masalah.join('. ')}. Tetap simpan?`, 'Simpan'))) return
     const sesi = getSesi()
     await onSimpan({ ...a, diubah: new Date().toISOString(), oleh: sesi?.akun.username })
     onClose()
@@ -487,7 +508,8 @@ function FormArsip({ judul, fields, awal, lampiran, reg, onClose, onSimpan, onHa
 }
 
 function Masukan({ f, v, on, otomatis }: { f: FieldDef; v: NilaiArsip; on: (v: NilaiArsip) => void; otomatis?: boolean }): ReactNode {
-  const siswa = useCol('siswa')
+  const cak = useCakupan()
+  const siswa = useCol('siswa').filter((x) => cak.siswa(x.id) || x.id === v)
   const pegawai = useCol('pegawai')
   const rombel = useCol('rombel')
   const mapel = useCol('mapel')

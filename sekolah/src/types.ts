@@ -433,7 +433,7 @@ export interface CloudSetting {
   simpanTerbaru?: number
 }
 
-export interface JenisBayar { id: string; nama: string; nominal: number; periode: 'bulanan' | 'sekali'; jenjang?: Jenjang; tanggalTempo: number; aktif: boolean }
+export interface JenisBayar { id: string; nama: string; nominal: number; periode: 'bulanan' | 'sekali'; jenjang?: Jenjang; tanggalTempo: number; aktif: boolean; /** sumber dana di Buku Kas Umum */ sumber?: string }
 export interface Tagihan { id: string; siswaId: string; jenisId: string; nama: string; periode: string; tahunAjaran: string; jumlah: number; potongan?: number; jatuhTempo: string; catatan?: string }
 export const METODE_BAYAR = ['Tunai', 'Transfer', 'QRIS', 'Lainnya'] as const
 export interface Pembayaran { id: string; tagihanId: string; siswaId: string; tanggal: string; jumlah: number; metode: (typeof METODE_BAYAR)[number]; noKuitansi: string; catatan?: string }

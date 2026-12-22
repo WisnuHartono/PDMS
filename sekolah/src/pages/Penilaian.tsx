@@ -5,6 +5,7 @@ import { tpScores } from '../curricula'
 import { buatNarasi, bintang, kelompokUsia, type Capaian } from '../narasiPaud'
 import { put, useCol, useSekolah } from '../store'
 import type { LembarNilai } from '../types'
+import { useCakupan } from '../security/cakupan'
 import { Btn, Card, Empty, PageHead, toast } from '../ui'
 import { fotoKecil, parseIso } from '../util'
 
@@ -15,14 +16,15 @@ export default function Penilaian() {
   const siswa = useCol('siswa')
   const nilai = useCol('nilai')
   const arsip = useCol('arsip')
-  const rombelAktif = rombel.filter((r) => r.tahunAjaran === sekolah.tahunAjaranAktif).sort((a, b) => a.nama.localeCompare(b.nama, 'id', { numeric: true }))
+  const cak = useCakupan()
+  const rombelAktif = rombel.filter((r) => r.tahunAjaran === sekolah.tahunAjaranAktif && cak.rombel(r)).sort((a, b) => a.nama.localeCompare(b.nama, 'id', { numeric: true }))
   const [rid, setRid] = useState('')
   const [mid, setMid] = useState('')
   const [sem, setSem] = useState<1 | 2>(sekolah.semesterAktif)
   useEffect(() => setSem(sekolah.semesterAktif), [sekolah.semesterAktif])
 
   const r = rombelAktif.find((x) => x.id === rid) ?? rombelAktif[0]
-  const mapelR = useMemo(() => (r ? mapel.filter((m) => m.jenjang.includes(r.jenjang)).sort((a, b) => a.urutan - b.urutan) : []), [mapel, r])
+  const mapelR = useMemo(() => (r ? mapel.filter((m) => m.jenjang.includes(r.jenjang) && cak.mapel(r, m.id)).sort((a, b) => a.urutan - b.urutan) : []), [mapel, r, cak])
   const m = mapelR.find((x) => x.id === mid) ?? mapelR[0]
   const kur = getKurikulum(r?.kurikulumId)
   const kkm = m?.kkm ?? 70
@@ -41,7 +43,7 @@ export default function Penilaian() {
     setDirty(false)
   }, [id, ada])
 
-  if (!rombelAktif.length) return <div><PageHead title="Penilaian" /><Empty>Belum ada rombel pada tahun ajaran aktif.</Empty></div>
+  if (!rombelAktif.length) return <div><PageHead title="Penilaian" /><Empty>{cak.alasan || 'Belum ada rombel pada tahun ajaran aktif.'}</Empty></div>
   if (!r || !m) return <div><PageHead title="Penilaian" /><Empty>Belum ada mata pelajaran untuk jenjang {r?.jenjang}. Tambahkan di menu Mata Pelajaran.</Empty></div>
 
   const anggota = r.siswaIds.map((i) => siswa.find((s) => s.id === i)).filter((s): s is NonNullable<typeof s> => !!s).sort((a, b) => a.nama.localeCompare(b.nama))

@@ -1,6 +1,7 @@
 import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import { getKurikulum } from '../curricula'
 import { KopSurat, TandaTangan, pejabat } from '../print'
+import { useCakupan } from '../security/cakupan'
 import { getState, useCol } from '../store'
 import { JENJANG, type Siswa } from '../types'
 import { Btn, Card, Empty, PageHead, Tabs, printDoc } from '../ui'
@@ -9,18 +10,20 @@ import { SiswaForm } from './Siswa'
 import BukuIndukPegawai from './BukuIndukPegawai'
 
 export default function BukuInduk() {
+  const { terbatas } = useCakupan()
   const [kat, setKat] = useState<'siswa' | 'pegawai'>('siswa')
   return (
     <div>
       <PageHead title="Buku Induk" sub="Register dan lembar induk peserta didik serta guru & pegawai (termasuk alumni, mutasi, dan nonaktif)" />
-      <Tabs tabs={[['siswa', 'Peserta Didik'], ['pegawai', 'Guru & Pegawai']]} value={kat} onChange={setKat} />
+      {!terbatas && <Tabs tabs={[['siswa', 'Peserta Didik'], ['pegawai', 'Guru & Pegawai']]} value={kat} onChange={setKat} />}
       {kat === 'siswa' ? <BukuIndukSiswa /> : <BukuIndukPegawai />}
     </div>
   )
 }
 
 function BukuIndukSiswa() {
-  const siswa = useCol('siswa')
+  const cak = useCakupan()
+  const siswa = useCol('siswa').filter((s) => cak.siswa(s.id))
   useCol('nilai'); useCol('rombel')
   const [tab, setTab] = useState<'register' | 'lembar'>('register')
   const [sel, setSel] = useState<string>('')
@@ -50,7 +53,7 @@ function BukuIndukSiswa() {
             : s && <><Btn icon="edit" onClick={() => setEdit(s)}>Ubah data</Btn><Btn icon="print" kind="primary" onClick={() => printDoc(<LembarInduk s={s} />)}>Cetak lembar induk</Btn></>}
         </div>
       </div>
-      {!list.length ? <Empty>Belum ada peserta didik.</Empty> : tab === 'register' ? (
+      {!list.length ? <Empty>{cak.alasan || 'Belum ada peserta didik.'}</Empty> : tab === 'register' ? (
         <Card title={`${list.length} entri buku induk`}>
           <Register list={list} onPick={(id) => { setSel(id); setTab('lembar') }} />
         </Card>

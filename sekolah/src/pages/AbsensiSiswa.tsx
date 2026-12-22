@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { KopSurat, RekapBulanan, TandaTangan } from '../print'
+import { useCakupan } from '../security/cakupan'
 import { getSekolah, put, useCol, useSekolah } from '../store'
 import { STATUS_HADIR_LABEL, STATUS_HADIR_SISWA, type Absensi, type CatatanHadir, type StatusHadir } from '../types'
 import { Btn, Card, Empty, PageHead, Tabs, printDoc, toast, tanya } from '../ui'
@@ -19,11 +20,13 @@ export default function AbsensiSiswa() {
 function useRombelAktif() {
   const sekolah = useSekolah()
   const rombel = useCol('rombel')
-  return rombel.filter((r) => r.tahunAjaran === sekolah.tahunAjaranAktif).sort((a, b) => a.nama.localeCompare(b.nama, 'id', { numeric: true }))
+  const cak = useCakupan()
+  return rombel.filter((r) => r.tahunAjaran === sekolah.tahunAjaranAktif && cak.rombel(r)).sort((a, b) => a.nama.localeCompare(b.nama, 'id', { numeric: true }))
 }
 
 function Harian() {
   const rombel = useRombelAktif()
+  const cak = useCakupan()
   const siswa = useCol('siswa')
   const absensi = useCol('absensi')
   const [rid, setRid] = useState('')
@@ -41,7 +44,7 @@ function Harian() {
 
   const anggota = useMemo(() => (r ? r.siswaIds.map((i) => siswa.find((s) => s.id === i)).filter(Boolean).sort((a, b) => a!.nama.localeCompare(b!.nama)) : []), [r, siswa])
 
-  if (!rombel.length) return <Empty>Belum ada rombel di tahun ajaran aktif. Buat rombel terlebih dahulu di menu Kelas / Rombel.</Empty>
+  if (!rombel.length) return <Empty>{cak.alasan || 'Belum ada rombel di tahun ajaran aktif. Buat rombel terlebih dahulu di menu Kelas / Rombel.'}</Empty>
 
   const setSt = (sid: string, status: StatusHadir) => { setData((d) => ({ ...d, [sid]: { ...d[sid], status } })); setDirty(true) }
   const semuaHadir = () => { setData(Object.fromEntries(anggota.map((s) => [s!.id, { status: 'H' as StatusHadir, ket: data[s!.id]?.ket }]))); setDirty(true) }
@@ -95,6 +98,7 @@ function Harian() {
 
 function Rekap() {
   const rombel = useRombelAktif()
+  const cak = useCakupan()
   const siswa = useCol('siswa')
   const absensi = useCol('absensi')
   const pegawai = useCol('pegawai')
@@ -102,7 +106,7 @@ function Rekap() {
   const [rid, setRid] = useState('')
   const [bln, setBln] = useState(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`)
   const r = rombel.find((x) => x.id === rid) ?? rombel[0]
-  if (!r) return <Empty>Belum ada rombel.</Empty>
+  if (!r) return <Empty>{cak.alasan || 'Belum ada rombel.'}</Empty>
   const [y, m] = bln.split('-').map(Number)
   const lembar = absensi.filter((a) => a.jenis === 'siswa' && a.rombelId === r.id && a.tanggal.startsWith(bln))
   const orang = r.siswaIds.map((i) => siswa.find((s) => s.id === i)).filter(Boolean).sort((a, b) => a!.nama.localeCompare(b!.nama)).map((s) => ({ id: s!.id, nama: s!.nama }))

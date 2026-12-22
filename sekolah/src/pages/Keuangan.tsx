@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { SUMBER_DANA } from '../administrasi'
+import { SUMBER_BAYAR, belumDiBku, catatBku, hapusPembayaran } from '../bku'
 import { KopSurat, TandaTangan, pejabat } from '../print'
 import { BULAN, buatTagihan, daftarTunggakan, linkWa, namaPeriode, nomorKuitansi, pesanPengingat, rp, sisa, status, tagihanBersih, teleponOrtu, terbayar, terbilang, type StatusTagihan } from '../keuangan'
 import { put, remove, useCol, useSekolah } from '../store'
@@ -37,6 +39,7 @@ export default function Keuangan() {
   const siswa = useCol('siswa'), rombel = useCol('rombel')
   const jenis = useCol('jenisBayar'), tagihan = useCol('tagihan'), bayar = useCol('pembayaran')
   semuaBayar = bayar
+  const belum = belumDiBku(bayar, useCol('arsip'))
   const [tab, setTab] = useState<Tab>('ringkas')
   const [fRombel, setFRombel] = useState(''), [fStatus, setFStatus] = useState(''), [cari, setCari] = useState('')
   const [buat, setBuat] = useState(false), [bayarT, setBayarT] = useState<Tagihan | null>(null)
@@ -97,10 +100,15 @@ export default function Keuangan() {
       <TandaTangan kiri={pejabat('kepsek')} kanan={pejabat('bendahara')} />
     </div>,
   )
+  const catatSemua = async () => {
+    if (!(await tanya(`${belum.length} pembayaran (${rp(belum.reduce((a, b) => a + b.jumlah, 0))}) belum ada di Buku Kas Umum. Catat sebagai penerimaan? Bila sebagian sudah Anda tulis di BKU dengan nomor bukti lain, periksa dahulu agar tidak tercatat dua kali.`, 'Catat'))) return
+    for (const b of belum) await catatBku(b)
+    toast(`${belum.length} pembayaran dicatat di Buku Kas Umum`)
+  }
   const hapusTagihan = async (t: Tagihan) => {
     const n = bayar.filter((b) => b.tagihanId === t.id).length
     if (!(await tanya(n ? `Hapus tagihan ini beserta ${n} pembayarannya?` : 'Hapus tagihan ini?', 'Hapus'))) return
-    for (const b of bayar.filter((x) => x.tagihanId === t.id)) await remove('pembayaran', b.id)
+    for (const b of bayar.filter((x) => x.tagihanId === t.id)) await hapusPembayaran(b.id)
     await remove('tagihan', t.id)
   }
 
@@ -183,7 +191,7 @@ export default function Keuangan() {
       )}
 
       {tab === 'bayar' && (
-        <Card title={`${bayar.length} pembayaran`}>
+        <Card title={`${bayar.length} pembayaran`} actions={belum.length ? <Btn icon="induk" onClick={() => void catatSemua()}>Catat {belum.length} ke Buku Kas Umum</Btn> : undefined}>
           {!bayar.length ? <Empty icon="uang">Belum ada pembayaran. Buka tab Tagihan, lalu tekan "Bayar" pada tagihan siswa.</Empty> : (
             <div className="table-wrap"><table className="tbl">
               <thead><tr><th>No. kuitansi</th><th>Tanggal</th><th>Siswa</th><th>Untuk</th><th>Metode</th><th className="r">Jumlah</th><th /></tr></thead>
@@ -192,7 +200,7 @@ export default function Keuangan() {
                 return (
                   <tr key={b.id}>
                     <td>{b.noKuitansi}</td><td>{fmtTanggal(b.tanggal)}</td><td>{nama(b.siswaId)}</td><td>{t ? [t.nama, namaPeriode(t.periode)].filter(Boolean).join(' ') : '-'}</td><td>{b.metode}</td><td className="r">{rp(b.jumlah)}</td>
-                    <td className="row-actions"><Btn kind="ghost" icon="print" onClick={() => cetakKuitansi(b)}>Kuitansi</Btn><Btn icon="trash" kind="ghost" title="Hapus" onClick={async () => { if (await tanya(`Hapus pembayaran ${b.noKuitansi}? Tagihan akan kembali berkurang pembayarannya.`, 'Hapus')) await remove('pembayaran', b.id) }} /></td>
+                    <td className="row-actions"><Btn kind="ghost" icon="print" onClick={() => cetakKuitansi(b)}>Kuitansi</Btn><Btn icon="trash" kind="ghost" title="Hapus" onClick={async () => { if (await tanya(`Hapus pembayaran ${b.noKuitansi}? Tagihan kembali belum terbayar dan catatannya di Buku Kas Umum ikut dihapus.`, 'Hapus')) await hapusPembayaran(b.id) }} /></td>
                   </tr>
                 )
               })}</tbody>
@@ -209,7 +217,7 @@ export default function Keuangan() {
 }
 
 function PanelJenis({ jenis }: { jenis: JenisBayar[] }) {
-  const baru = (): JenisBayar => ({ id: uid(), nama: '', nominal: 0, periode: 'bulanan', tanggalTempo: 10, aktif: true })
+  const baru = (): JenisBayar => ({ id: uid(), nama: '', nominal: 0, periode: 'bulanan', tanggalTempo: 10, aktif: true, sumber: SUMBER_BAYAR })
   const [f, setF] = useState<JenisBayar>(baru())
   const set = (p: Partial<JenisBayar>) => setF((o) => ({ ...o, ...p }))
   const simpan = async () => {
@@ -219,27 +227,29 @@ function PanelJenis({ jenis }: { jenis: JenisBayar[] }) {
   return (
     <Card title="Jenis pembayaran">
       <div className="form-grid g6">
-        <Field label="Nama" span={2}><Inp obj={f} k="nama" set={set} placeholder="mis. SPP, Uang gedung, Seragam" /></Field>
+        <Field label="Nama" span={3}><Inp obj={f} k="nama" set={set} placeholder="mis. SPP, Uang gedung, Seragam" /></Field>
         <Field label="Nominal (Rp)"><Inp obj={f} k="nominal" set={set} type="number" min={0} /></Field>
         <Field label="Periode"><Sel obj={f} k="periode" set={set} options={[['bulanan', 'Bulanan'], ['sekali', 'Sekali bayar']]} /></Field>
         <Field label={f.periode === 'bulanan' ? 'Tanggal jatuh tempo' : 'Tgl tempo (bulan Juli)'}><Inp obj={f} k="tanggalTempo" set={set} type="number" min={1} max={31} /></Field>
-        <Field label="Jenjang (opsional)"><Sel obj={f} k="jenjang" set={set} empty="Semua jenjang" options={[...JENJANG]} /></Field>
+        <Field label="Jenjang (opsional)" span={3}><Sel obj={f} k="jenjang" set={set} empty="Semua jenjang" options={[...JENJANG]} /></Field>
+        <Field label="Sumber dana di Buku Kas Umum" span={3}><Sel obj={f} k="sumber" set={set} options={SUMBER_DANA} /></Field>
       </div>
       <div className="filters bar"><Btn icon="plus" kind="primary" onClick={() => void simpan()}>Tambah</Btn></div>
       {!jenis.length ? <Empty icon="uang">Belum ada jenis pembayaran. Isi kolom di atas, lalu tekan "Tambah".</Empty> : (
-        <table className="tbl"><thead><tr><th>Nama</th><th>Nominal</th><th>Periode</th><th>Tempo</th><th>Aktif</th><th /></tr></thead>
+        <table className="tbl"><thead><tr><th>Nama</th><th>Nominal</th><th>Periode</th><th>Tempo</th><th>Sumber dana BKU</th><th>Aktif</th><th /></tr></thead>
           <tbody>{jenis.map((j) => (
             <tr key={j.id}>
               <td><input aria-label="Nama jenis pembayaran" value={j.nama} onChange={(e) => void put('jenisBayar', { ...j, nama: e.target.value })} /></td>
               <td><input aria-label="Nominal" type="number" min={0} value={j.nominal} onChange={(e) => void put('jenisBayar', { ...j, nominal: Number(e.target.value) || 0 })} style={{ width: 120 }} /></td>
               <td>{j.periode === 'bulanan' ? 'Bulanan' : 'Sekali'}{j.jenjang ? ` · ${j.jenjang}` : ''}</td>
               <td>tgl {j.tanggalTempo}</td>
+              <td><select aria-label={`Sumber dana ${j.nama}`} value={j.sumber ?? SUMBER_BAYAR} onChange={(e) => void put('jenisBayar', { ...j, sumber: e.target.value })}>{SUMBER_DANA.map((o) => <option key={o}>{o}</option>)}</select></td>
               <td><input type="checkbox" checked={j.aktif} onChange={(e) => void put('jenisBayar', { ...j, aktif: e.target.checked })} aria-label="Aktif" /></td>
               <td className="row-actions"><Btn icon="trash" kind="ghost" title="Hapus" onClick={async () => { if (await tanya(`Hapus jenis "${j.nama}"? Tagihan yang sudah dibuat tidak ikut terhapus.`, 'Hapus')) await remove('jenisBayar', j.id) }} /></td>
             </tr>
           ))}</tbody></table>
       )}
-      <p className="muted small">Perubahan nominal hanya berlaku untuk tagihan yang dibuat sesudahnya.</p>
+      <p className="muted small">Perubahan nominal hanya berlaku untuk tagihan yang dibuat sesudahnya. Setiap pembayaran otomatis tercatat di Buku Kas Umum menurut sumber dananya.</p>
     </Card>
   )
 }
@@ -288,7 +298,8 @@ function ModalBayar({ t, nama, onClose }: { t: Tagihan; nama: string; onClose: (
     if (jumlah > sisaBaru && !(await tanya(`Jumlah melebihi sisa tagihan (${rp(sisaBaru)}). Tetap simpan?`, 'Simpan'))) return
     const b: Pembayaran = { id: uid(), tagihanId: t.id, siswaId: t.siswaId, tanggal, jumlah, metode, noKuitansi: nomorKuitansi(bayar, tanggal), catatan: cat.trim() || undefined }
     await put('pembayaran', b)
-    toast(`Pembayaran ${rp(jumlah)} tercatat (${b.noKuitansi})`)
+    await catatBku(b)
+    toast(`Pembayaran ${rp(jumlah)} tercatat (${b.noKuitansi}) dan masuk Buku Kas Umum`)
     onClose(b)
   }
   return (

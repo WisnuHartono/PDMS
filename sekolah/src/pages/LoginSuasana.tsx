@@ -4,16 +4,16 @@ import { Icon } from '../icons'
 import { fmtTanggalHari, isoDate } from '../util'
 
 const KUNCI = 'simas.sampul'
-export interface Sampul { nama: string; logo?: string }
-/** Nama dan logo sekolah saja yang disimpan di luar data terenkripsi, supaya bisa tampil sebelum masuk. */
+export interface Sampul { nama: string; logo?: string; alamat?: string }
+/** Nama, alamat, dan logo sekolah saja yang disimpan di luar data terenkripsi, supaya bisa tampil sebelum masuk. */
 export function simpanSampul(s: Sampul) {
-  try { localStorage.setItem(KUNCI, JSON.stringify({ nama: s.nama, logo: (s.logo?.length ?? 0) < 400_000 ? s.logo : undefined })) } catch { /* diblokir atau penuh */ }
+  try { localStorage.setItem(KUNCI, JSON.stringify({ nama: s.nama, alamat: s.alamat, logo: (s.logo?.length ?? 0) < 400_000 ? s.logo : undefined })) } catch { /* diblokir atau penuh */ }
 }
 const bacaSampul = (): Sampul | undefined => { try { return JSON.parse(localStorage.getItem(KUNCI) ?? 'null') ?? undefined } catch { return undefined } }
 
 export function IdentitasSekolah() {
   const [s] = useState(bacaSampul)
-  return <div className="lg-sekolah">{s?.logo ? <img src={s.logo} alt="" /> : <span className="brand-mark"><Icon name="school" size={30} /></span>}<b>{s?.nama || 'SIMAS Administrasi Sekolah'}</b></div>
+  return <div className="lg-sekolah">{s?.logo ? <img src={s.logo} alt="" /> : <span className="brand-mark"><Icon name="school" size={30} /></span>}<b>{s?.nama || 'SIMAS Administrasi Sekolah'}</b>{s?.alamat && <small>{s.alamat}</small>}</div>
 }
 
 export type Waktu = 'pagi' | 'siang' | 'sore' | 'malam'
