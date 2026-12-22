@@ -10,7 +10,7 @@ import { Icon } from '../icons'
 import { KopSurat, alamatLengkap, kontakLengkap } from '../print'
 import { put, useCol, useSekolah } from '../store'
 import { JENJANG, type KopSetting, type Sekolah } from '../types'
-import { BrandApp, FONT_APP, FONT_DOK, LogoSekolah, tampilanDari, tinggiBrand } from '../logo'
+import { BrandApp, FONT_APP, FONT_DOK, gambarTandaAir, LogoSekolah, tampilanDari, tinggiBrand } from '../logo'
 import { LampuKoneksi } from '../koneksi'
 import { getSesi } from '../security/sesi'
 import { AI_DEFAULT, PANDUAN, PENYEDIA, aiSiap, panggilAi } from '../ai'
@@ -464,7 +464,7 @@ function PanelTampilan({ s, set }: { s: Sekolah; set: (p: Partial<Sekolah>) => v
         <div className="form-grid g4">
           <Field label="Gambar logo" span={2}>
             <div className="row-actions">
-              <label className="btn">Pilih gambar<input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) set({ logo: await fotoKecil(f, 512) }) }} /></label>
+              <label className="btn">Pilih gambar<input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) set({ logo: await fotoKecil(f, 1200) }) }} /></label>
               {s.logo && <Btn kind="ghost" icon="trash" onClick={() => set({ logo: undefined })}>Hapus</Btn>}
             </div>
           </Field>
@@ -513,9 +513,10 @@ function PanelTampilan({ s, set }: { s: Sekolah; set: (p: Partial<Sekolah>) => v
         <div className="form-grid g4">
           <Field label="Tanda air logo sekolah"><div className="radio-row"><input type="checkbox" checked={t.tandaAir} onChange={(e) => ubah({ tandaAir: e.target.checked })} /> Tampilkan di belakang dokumen</div></Field>
           {geser('tandaAirUkuran', 'Ukuran (% sisi pendek kertas)', 20, 90, '%', 5)}
-          {geser('tandaAirOpasitas', 'Ketebalan (opasitas)', 3, 30, '%', 1)}
+          {geser('tandaAirOpasitas', 'Kejelasan (kecil = transparan)', 5, 60, '%', 1)}
         </div>
-        <p className="muted small">Logo sekolah dipasang di tengah setiap halaman kuitansi, bukti bayar, surat, register, rapor, dan semua dokumen administrasi, dengan ukuran mengikuti kertas (potret maupun lanskap). Unggah logo di Profil Sekolah; label inventaris tidak diberi tanda air.</p>
+        {t.tandaAir && <ContohTandaAir logo={s.logo} ukuran={t.tandaAirUkuran} opasitas={t.tandaAirOpasitas} />}
+        <p className="muted small">Logo sekolah dipasang di tengah setiap halaman kuitansi, bukti bayar, surat, register, rapor, dan semua dokumen administrasi, dengan ukuran mengikuti kertas (potret maupun lanskap). Teks dokumen tetap hitam pekat di atas tanda air. Agar benar-benar tajam, unggah ulang logo berukuran minimal 1200 piksel (PNG) atau SVG; label inventaris tidak diberi tanda air.</p>
       </Card>
       <Card title="Huruf aplikasi" className="mb">
         <div className="form-grid g4">
@@ -538,5 +539,20 @@ function PanelTampilan({ s, set }: { s: Sekolah; set: (p: Partial<Sekolah>) => v
         <p className="muted small">Tinggi header menyesuaikan ukuran logo. Perubahan berlaku setelah menekan “Simpan pengaturan”. Logo untuk kop surat diatur terpisah di bagian Kop Surat.</p>
       </Card>
     </>
+  )
+}
+
+/** Contoh langsung tanda air di belakang teks, memakai pengaturan yang sedang digeser. */
+function ContohTandaAir({ logo, ukuran, opasitas }: { logo?: string; ukuran: number; opasitas: number }) {
+  const [url, setUrl] = useState('')
+  useEffect(() => { let hidup = true; setUrl(''); if (logo) void gambarTandaAir(logo).then((g) => { if (hidup) setUrl(g?.url ?? '') }); return () => { hidup = false } }, [logo])
+  if (!logo) return <p className="small">Logo sekolah belum diunggah, jadi tanda air belum tampil.</p>
+  return (
+    <div className="ta-contoh" aria-label="Contoh tanda air">
+      <b>LAPORAN HASIL BELAJAR</b>
+      {['Pendidikan Agama dan Budi Pekerti', 'Pendidikan Pancasila', 'Bahasa Indonesia', 'Matematika', 'Ilmu Pengetahuan Alam dan Sosial', 'Seni Budaya', 'Bahasa Inggris'].map((m, i) => <div key={m}><span>{i + 1}. {m}</span><span>{78 + i * 2}</span></div>)}
+      <p>Ananda menunjukkan penguasaan yang baik dan perlu mempertahankan semangat belajarnya.</p>
+      {url && <img src={url} alt="" style={{ width: `${ukuran}%`, height: `${ukuran}%`, opacity: opasitas / 100 }} />}
+    </div>
   )
 }

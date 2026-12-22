@@ -106,11 +106,14 @@ export async function fotoKecil(f: File, max = 320): Promise<string> {
   if (typeof document === 'undefined') return url
   const img = new Image()
   await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url })
-  const s = Math.min(1, max / Math.max(img.width, img.height))
+  const skala = max / Math.max(img.width, img.height)
+  const s = f.type === 'image/svg+xml' ? skala : Math.min(1, skala) // SVG bebas diperbesar tanpa pecah
   const c = document.createElement('canvas')
   c.width = Math.round(img.width * s)
   c.height = Math.round(img.height * s)
-  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
+  const g = c.getContext('2d')!
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(img, 0, 0, c.width, c.height)
   // Gambar yang bisa transparan (logo PNG/WebP/GIF) tetap PNG agar latar tidak menjadi hitam.
   return /^image\/(png|webp|gif|svg)/.test(f.type) ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.85)
 }

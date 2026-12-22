@@ -96,7 +96,7 @@ export interface TampilanSetting {
   /** Tanda air logo sekolah di belakang dokumen cetak. */
   tandaAir?: boolean
   tandaAirUkuran?: number // persen lebar kertas, 20-90
-  tandaAirOpasitas?: number // persen, 3-30
+  tandaAirOpasitas?: number // persen, 5-60
   appFont?: string // kunci FONT_APP
   appUkuran?: number // px, 12-17
   /** Identitas aplikasi di pojok kiri atas (diatur Administrator) */

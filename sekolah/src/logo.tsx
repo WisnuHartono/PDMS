@@ -6,7 +6,7 @@ import type { Sekolah, TampilanSetting } from './types'
 export const TAMPILAN_DEFAULT: Required<TampilanSetting> = {
   logoUkuran: 42, logoBentuk: 'sudut', logoLatar: 'putih', logoBingkai: false, logoBayangan: false, logoIsi: 'contain',
   logoZoom: 100, logoGeserX: 0, logoGeserY: 0, namaUkuran: 17, tampilLegalitas: true, tampilNama: true,
-  dokFont: 'times', dokUkuran: 11.5, dokJarak: 135, tandaAir: true, tandaAirUkuran: 55, tandaAirOpasitas: 8, appFont: 'segoe', appUkuran: 14,
+  dokFont: 'times', dokUkuran: 11.5, dokJarak: 135, tandaAir: true, tandaAirUkuran: 55, tandaAirOpasitas: 18, appFont: 'segoe', appUkuran: 14,
   appNama: 'SIMAS', appSub: 'Administrasi Sekolah', appLogo: '', appLogoUkuran: 48, appLogoBentuk: 'sudut', appLogoLatar: 'kuning',
   appNamaUkuran: 19, appSubUkuran: 11, appNamaFont: 'segoe', appNamaTebal: true, appNamaWarna: '', appNamaSpasi: 2,
   appTampilSub: true, appTampilVersi: true, appTampilLampu: true,
@@ -86,23 +86,87 @@ export function terapkanHuruf(t: Required<TampilanSetting>, el: HTMLElement = do
   el.style.setProperty('--app-size', `${t.appUkuran}px`)
 }
 
+/** Pertajam tepi (unsharp mask) data RGBA di tempat. Warna dihitung berbobot alfa agar tepi transparan tidak menggelap. */
+export function tajamkan(d: Uint8ClampedArray, w: number, h: number, jari: number, kuat: number) {
+  const n = w * h, asli = new Float32Array(n), kabur = new Float32Array(n), sem = new Float32Array(n)
+  const rata = (src: Float32Array, out: Float32Array, langkah: number, panjang: number, baris: number, antar: number) => {
+    for (let b = 0; b < baris; b++) {
+      const o = b * antar, di = (i: number) => src[o + Math.max(0, Math.min(panjang - 1, i)) * langkah]
+      let jml = 0
+      for (let i = -jari; i <= jari; i++) jml += di(i)
+      for (let i = 0; i < panjang; i++) { out[o + i * langkah] = jml / (2 * jari + 1); jml += di(i + jari + 1) - di(i - jari) }
+    }
+  }
+  const buram = () => { rata(asli, sem, 1, w, h, w); rata(sem, kabur, w, h, w, 1) }
+  const alfa = new Float32Array(n), alfaBaru = new Float32Array(n)
+  for (let i = 0; i < n; i++) asli[i] = alfa[i] = d[i * 4 + 3] / 255
+  buram()
+  for (let i = 0; i < n; i++) alfaBaru[i] = Math.max(0, Math.min(1, alfa[i] + kuat * (alfa[i] - kabur[i])))
+  for (let k = 0; k < 3; k++) {
+    for (let i = 0; i < n; i++) asli[i] = d[i * 4 + k] * alfa[i] + 255 * (1 - alfa[i]) // di atas kertas putih
+    buram()
+    for (let i = 0; i < n; i++) {
+      const v = asli[i] + kuat * (asli[i] - kabur[i])
+      d[i * 4 + k] = alfaBaru[i] > 0.004 ? (v - 255 * (1 - alfaBaru[i])) / alfaBaru[i] : 255
+    }
+  }
+  for (let i = 0; i < n; i++) d[i * 4 + 3] = alfaBaru[i] * 255
+}
+
+/** Putih menjadi bening, warna lain menjadi tinta murni: tampilan di kertas putih sama, tetapi teks di baliknya tidak memudar.
+ *  Perlu selain mix-blend-mode karena mode campuran tidak selalu ikut ke PDF/printer. */
+export function putihJadiBening(d: Uint8ClampedArray) {
+  for (let i = 0; i < d.length; i += 4) {
+    const a = d[i + 3] / 255
+    const r = d[i] * a + 255 * (1 - a), g = d[i + 1] * a + 255 * (1 - a), b = d[i + 2] * a + 255 * (1 - a)
+    const t = 1 - Math.min(r, g, b) / 255
+    if (t < 0.012) { d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = 0; continue }
+    d[i] = (r - 255 * (1 - t)) / t; d[i + 1] = (g - 255 * (1 - t)) / t; d[i + 2] = (b - 255 * (1 - t)) / t; d[i + 3] = t * 255
+  }
+}
+
+const SISI_TANDA_AIR = 1400 // piksel; ± 300 dpi pada ukuran bawaan di kertas A4
+let siap: { logo: string; hasil: Promise<{ url: string; rasio: number } | null> } | undefined
+/** Logo resolusi tinggi dengan tepi dipertajam untuk tanda air. Hasil disimpan selama logonya sama. */
+export function gambarTandaAir(logo: string) {
+  if (siap?.logo === logo) return siap.hasil
+  const hasil = (async () => {
+    const im = new Image()
+    im.src = logo
+    try { await im.decode() } catch { return null }
+    if (!im.naturalWidth || !im.naturalHeight) return null
+    const s = SISI_TANDA_AIR / Math.max(im.naturalWidth, im.naturalHeight)
+    const c = document.createElement('canvas')
+    c.width = Math.max(1, Math.round(im.naturalWidth * s)); c.height = Math.max(1, Math.round(im.naturalHeight * s))
+    const g = c.getContext('2d')!
+    g.imageSmoothingQuality = 'high'
+    g.drawImage(im, 0, 0, c.width, c.height)
+    const px = g.getImageData(0, 0, c.width, c.height)
+    tajamkan(px.data, c.width, c.height, Math.max(1, Math.min(6, Math.round(s))), s > 1.2 ? 1.4 : 0.6) // logo kecil yang diperbesar perlu lebih kuat
+    putihJadiBening(px.data)
+    g.putImageData(px, 0, 0)
+    return { url: c.toDataURL('image/webp', 0.92), rasio: c.width / c.height }
+  })()
+  siap = { logo, hasil }
+  return hasil
+}
+
+let urutan = 0
 /** Pasang tanda air logo sekolah di belakang semua dokumen cetak (.doc): ukuran proporsional lebar kertas, diulang tiap halaman. */
 export async function terapkanTandaAir(logo: string | undefined, on: boolean, ukuran: number, opasitas: number, kertas: { w: number; h: number } = { w: 210, h: 297 }) {
   let st = document.getElementById('simas-tanda-air') as HTMLStyleElement | null
   if (!st) { st = document.createElement('style'); st.id = 'simas-tanda-air'; document.head.appendChild(st) }
-  if (!on || !logo || !logo.startsWith('data:image/')) { st.textContent = ''; return }
-  const rasio = await new Promise<number>((ok) => {
-    const im = new Image()
-    im.onload = () => ok(im.naturalWidth && im.naturalHeight ? im.naturalWidth / im.naturalHeight : 1)
-    im.onerror = () => ok(0)
-    im.src = logo
-  })
-  if (!rasio) { st.textContent = ''; return }
+  if (!on || !logo || !logo.startsWith('data:image/')) { urutan++; st.textContent = ''; return }
+  const giliran = ++urutan
+  const g = await gambarTandaAir(logo)
+  if (giliran !== urutan) return // pengaturan sudah berubah lagi selama gambar disiapkan
+  if (!g) { st.textContent = ''; return }
+  const { url, rasio } = g
   const ubin = (w: number, h: number) => {
     // kotak logo = persen dari sisi pendek kertas, rasio gambar dipertahankan, di tengah halaman
     const maks = Math.min(w, h) * (ukuran / 100)
     const lw = rasio >= 1 ? maks : maks * rasio, lh = rasio >= 1 ? maks / rasio : maks
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"><image href="${logo}" x="${(w - lw) / 2}" y="${(h - lh) / 2}" width="${lw}" height="${lh}" opacity="${opasitas / 100}" preserveAspectRatio="xMidYMid meet"/></svg>`
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"><image href="${url}" x="${(w - lw) / 2}" y="${(h - lh) / 2}" width="${lw}" height="${lh}" preserveAspectRatio="xMidYMid meet"/></svg>`
     return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
   }
   const { w, h } = kertas
@@ -110,8 +174,10 @@ export async function terapkanTandaAir(logo: string | undefined, on: boolean, uk
   const cetakL = { w: h - 2 * MARGIN.lanskap.x, h: w - MARGIN.lanskap.y - MARGIN.lanskap.b }
   const bg = (d: { w: number; h: number }, o: string) => `background:${ubin(d.w, d.h)} ${o}/${d.w}mm ${d.h}mm repeat-y`
   // Layar/pratinjau: satu halaman penuh per ubin. Cetak: isi halaman (tanpa margin), sehingga logo tepat di tengah tiap halaman fisik.
-  st.textContent = `.doc,.pp-sheet{position:relative;isolation:isolate}
-.doc::before,.pp-sheet::before{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;${bg({ w, h }, '50% 0')};-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  // multiply: tinta tanda air menyatu dengan kertas, sehingga teks hitam di depannya tetap hitam pekat pada opasitas berapa pun.
+  st.textContent = `:root{--ta-opasitas:${opasitas / 100}}
+.doc,.pp-sheet{position:relative;isolation:isolate}
+.doc::before,.pp-sheet::before{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;opacity:var(--ta-opasitas);mix-blend-mode:multiply;${bg({ w, h }, '50% 0')};-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .doc.landscape::before,.pp-sheet.landscape::before{${bg({ w: h, h: w }, '50% 0')}}
 .doc.label-sheet::before{display:none}
 @media print{.doc::before{${bg(cetakP, '0 0')}}.doc.landscape::before{${bg(cetakL, '0 0')}}}`

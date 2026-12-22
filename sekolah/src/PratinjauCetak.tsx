@@ -3,7 +3,7 @@
 // - Simpan PDF: di aplikasi Windows langsung membuat berkas PDF (printToPDF); di browser memakai "Simpan sebagai PDF".
 // - Simpan Word: berkas .doc (HTML yang dapat dibuka dan disunting di Microsoft Word / LibreOffice).
 // - Simpan ke Arsip: salinan dokumen disimpan terenkripsi di Administrasi TU → Daftar Arsip.
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from './icons'
 import { getSesi } from './security/sesi'
@@ -30,7 +30,7 @@ export function htmlDokumen(isi: string, judul: string, word = false) {
   const head = word
     ? '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->'
     : '<!doctype html><html lang="id"><head><meta charset="utf-8">'
-  return `${head}<title>${judul.replace(/</g, '&lt;')}</title><style>:root{--kw:${getComputedStyle(document.documentElement).getPropertyValue('--kw') || '210mm'};--kh:${getComputedStyle(document.documentElement).getPropertyValue('--kh') || '297mm'};--kw-l:${getComputedStyle(document.documentElement).getPropertyValue('--kw-l') || '297mm'};--kh-l:${getComputedStyle(document.documentElement).getPropertyValue('--kh-l') || '210mm'}}${cssDokumen()}\n#print-root{display:block;position:static;background:#fff}.pp-body{padding:0}.doc{margin:0 auto 12px}</style></head><body><div id="print-root"><div class="pp-body">${isi}</div></div></body></html>`
+  return `${head}<title>${judul.replace(/</g, '&lt;')}</title><style>${cssDokumen()}\n:root{--ta-opasitas:${getComputedStyle(document.getElementById('print-root') ?? document.documentElement).getPropertyValue('--ta-opasitas') || 0};--kw:${getComputedStyle(document.documentElement).getPropertyValue('--kw') || '210mm'};--kh:${getComputedStyle(document.documentElement).getPropertyValue('--kh') || '297mm'};--kw-l:${getComputedStyle(document.documentElement).getPropertyValue('--kw-l') || '297mm'};--kh-l:${getComputedStyle(document.documentElement).getPropertyValue('--kh-l') || '210mm'}}\n#print-root{display:block;position:static;background:#fff}.pp-body{padding:0}.doc{margin:0 auto 12px}</style></head><body><div id="print-root"><div class="pp-body">${isi}</div></div></body></html>`
 }
 
 export function PrintHost() {
@@ -57,6 +57,9 @@ export function PrintHost() {
     z = Math.max(0.25, Math.min(z, 3))
     out.style.zoom = String(z); setPersen(Math.round(z * 100))
   }
+  // Kejelasan tanda air untuk dokumen yang sedang dibuka saja; nilai bawaan diatur di Pengaturan.
+  const [ta, setTa] = useState<number>()
+  useEffect(() => { setTa(node ? Math.round(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ta-opasitas')) * 100) || undefined : undefined) }, [node])
   const terapkanRef = useRef(terapkan); terapkanRef.current = terapkan
   const ubahZoom = (d: number) => setZm(Math.max(0.25, Math.min(3, Math.round((persen / 100 + d) * 10) / 10)))
   useEffect(() => { terapkanRef.current() }, [zm, node])
@@ -240,11 +243,12 @@ export function PrintHost() {
   }
 
   return createPortal(
-    <div id="print-root" className={node ? 'open' : ''} role={node ? 'dialog' : undefined} aria-label="Pratinjau dokumen">
+    <div id="print-root" className={node ? 'open' : ''} role={node ? 'dialog' : undefined} aria-label="Pratinjau dokumen" style={ta ? { '--ta-opasitas': ta / 100 } as CSSProperties : undefined}>
       {node && (
         <div className="pp-bar no-print">
           <b className="pp-judul"><Icon name="print" size={18} /> Pratinjau dokumen</b>
           <div className="pp-aksi">
+            {ta !== undefined && <label className="pp-ta" title="Kejelasan tanda air dokumen ini">Tanda air {ta}%<input type="range" min={5} max={60} value={ta} onChange={(e) => setTa(Number(e.target.value))} /></label>}
             <Btn kind="ghost" onClick={() => ubahZoom(-0.1)} title="Perkecil (Ctrl −)">−</Btn>
             <Btn kind="ghost" onClick={() => setZm(1)} title="Ukuran asli (Ctrl 0)">{persen}%</Btn>
             <Btn kind="ghost" onClick={() => ubahZoom(0.1)} title="Perbesar (Ctrl +)">+</Btn>
