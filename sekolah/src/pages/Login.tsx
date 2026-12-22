@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Icon } from '../icons'
-import { Suasana } from './LoginSuasana'
+import { IdentitasSekolah, Suasana } from './LoginSuasana'
 import { TombolGoogle } from './ProfilForm'
 import { cekSandi, gantiSandi, kebijakan, kekuatan, masuk, masukGoogle, pasangAwal, pulihkan, sandiKedaluwarsa, type HasilLogin, type Sesi } from '../security/akun'
 
@@ -37,6 +37,7 @@ function Layar({ judul, sub, nyala = 0, buka, children }: { judul: string; sub?:
       <main className="lg-kartu">
         <Suasana nyala={nyala} buka={buka} />
         <section className="lg-form">
+          <IdentitasSekolah />
           <h1>{judul}</h1>
           {sub && <p className="muted lg-sub">{sub}</p>}
           {children}
