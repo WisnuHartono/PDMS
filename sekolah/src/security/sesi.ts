@@ -31,7 +31,7 @@ export function pasangIdle(menit: number) {
 
 /** Persetujuan terbuka untuk semua akun; isinya disaring menurut hak masing-masing. */
 // Bank Soal mengikuti hak Penilaian, sehingga jenis akun yang sudah tersimpan langsung mendapatkannya.
-export const boleh = (halaman: string) => !!sesi && (halaman === 'persetujuan' || sesi.akun.peranId === 'admin' || sesi.peran.halaman.includes((halaman === 'soal' ? 'nilai' : halaman) as never))
+export const boleh = (halaman: string) => !!sesi && (halaman === 'persetujuan' || sesi.akun.peranId === 'admin' || sesi.peran.halaman.includes((halaman === 'soal' || halaman === 'lembar' ? 'nilai' : halaman) as never))
 
 /** Hak membuka satu bidang administrasi (Administrator dan peran tanpa batasan bidang: semua). */
 export const bolehBidang = (id: string) => boleh('administrasi') && (sesi!.akun.peranId === 'admin' || !sesi!.peran.bidang?.length || sesi!.peran.bidang.includes(id))

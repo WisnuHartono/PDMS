@@ -93,10 +93,10 @@ function susunLembar(el: HTMLElement, out: HTMLElement) {
     const dTop = d.getBoundingClientRect().top
     // Blok yang tidak boleh terbelah (tabel berdampingan, kotak catatan, tanda tangan) dipindah utuh ke halaman berikutnya,
     // kecuali lebih tinggi dari satu halaman.
-    const atom = Array.from(d.querySelectorAll<HTMLElement>('.two, .box, .ttd-row, .rapor-akhir, .so-awal, .so-soal')).filter((e) => e.getBoundingClientRect().height <= C)
+    const atom = Array.from(d.querySelectorAll<HTMLElement>('.two, .box, .ttd-row, .rapor-akhir, .so-awal, .so-soal, .lk-lembar')).filter((e) => e.getBoundingClientRect().height <= C)
     // Isi sel (tabel kecil, paragraf, butir) bukan tempat memotong selama barisnya muat dalam satu halaman.
     const dalamBaris = (e: HTMLElement) => { for (let b = e.parentElement?.closest('tr'); b && d.contains(b); b = b.parentElement?.closest('tr')) if (b.getBoundingClientRect().height <= C) return true; return false }
-    const batas = Array.from(d.querySelectorAll<HTMLElement>('tr, p, li, .box, .ttd-row, .rapor-akhir, .so-awal, .so-soal, .two, .kvn, .kvg, .induk-top, .asm-rapor, img, table')).filter((e) => !e.classList.contains('kel') && !atom.some((a) => a !== e && a.contains(e)) && !dalamBaris(e)).map((e) => e.getBoundingClientRect().bottom - dTop).filter((v) => v > 0).sort((x, y) => x - y)
+    const batas = Array.from(d.querySelectorAll<HTMLElement>('tr, p, li, .box, .ttd-row, .rapor-akhir, .so-awal, .so-soal, .lk-lembar, .two, .kvn, .kvg, .induk-top, .asm-rapor, img, table')).filter((e) => !e.classList.contains('kel') && !atom.some((a) => a !== e && a.contains(e)) && !dalamBaris(e)).map((e) => e.getBoundingClientRect().bottom - dTop).filter((v) => v > 0).sort((x, y) => x - y)
     const tabel = Array.from(d.querySelectorAll<HTMLTableElement>('table')).filter((t) => t.tHead).map((t) => { const r = t.getBoundingClientRect(); return { t, top: r.top - dTop, bottom: r.bottom - dTop, h: t.tHead!.getBoundingClientRect().height } })
     // Baris/paragraf yang lebih tinggi dari satu halaman terpaksa dibelah: potong di sela baris teks, bukan di tengah huruf.
     const sebelumTeks = (limit: number) => {

@@ -35,6 +35,7 @@ export const MENU: MenuItem[] = [
   { id: 'absensiPegawai', label: 'Absensi Guru & Pegawai', icon: 'absenPegawai', group: 'Kehadiran' },
   { id: 'nilai', label: 'Penilaian', icon: 'nilai', group: 'Penilaian' },
   { id: 'soal', label: 'Bank Soal', icon: 'soal', group: 'Penilaian' },
+  { id: 'lembar', label: 'Lembar Kerja TK/PAUD', icon: 'lembar', group: 'Penilaian' },
   { id: 'asesmen', label: 'Asesmen Siswa', icon: 'asesmen', group: 'Penilaian' },
   { id: 'rapor', label: 'Cetak Rapor', icon: 'rapor', group: 'Penilaian' },
   { id: 'persetujuan', label: 'Persetujuan', icon: 'setuju', group: 'Administrasi' },
@@ -63,6 +64,7 @@ const Rapor = lazy(() => import('./pages/Rapor'))
 const RppPage = lazy(() => import('./pages/Rpp'))
 const Asesmen = lazy(() => import('./pages/Asesmen'))
 const BankSoal = lazy(() => import('./pages/BankSoal'))
+const LembarKerja = lazy(() => import('./pages/LembarKerja'))
 const Pengaturan = lazy(() => import('./pages/Pengaturan'))
 const Prasarana = lazy(() => import('./pages/Prasarana'))
 const Keuangan = lazy(() => import('./pages/Keuangan'))
@@ -84,6 +86,7 @@ const PAGES: Record<PageId, () => ReactNode> = {
   nilai: () => <Penilaian />,
   rpp: () => <RppPage />,
   soal: () => <BankSoal />,
+  lembar: () => <LembarKerja />,
   asesmen: () => <Asesmen />,
   rapor: () => <Rapor />,
   prasarana: () => <Prasarana />,
