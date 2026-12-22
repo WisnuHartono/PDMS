@@ -29,7 +29,7 @@ export function FormProfil({ v, onChange, nama }: { v: PatchProfil; onChange: (p
         {t('email', 'Email', 2, 'email')}
         {t('telepon', 'Telepon / WhatsApp', 2, 'tel')}
         {t('alamat', 'Alamat', 4)}
-        <Field label="Keterangan / catatan" span={4}><textarea rows={2} value={v.keterangan ?? ''} onChange={(e) => set({ keterangan: e.target.value })} /></Field>
+        <Field label="Keterangan / catatan" span={6}><textarea rows={2} value={v.keterangan ?? ''} onChange={(e) => set({ keterangan: e.target.value })} /></Field>
       </div>
     </div>
   )

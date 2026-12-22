@@ -122,7 +122,7 @@ function CatatanForm({ siswa, rombel, semester, onClose }: { siswa: Siswa; rombe
       })()}
       <div className="form-grid">
         {kur.isianRapor.map((x) => (
-          <Field key={x.key} label={x.label} span={x.options || x.angka ? 1 : 3}>
+          <Field key={x.key} label={x.label} span={x.options || x.angka ? 1 : 4}>
             {x.angka
               ? <input type="number" min={0} step="0.1" value={c.isian[x.key] ?? ''} onChange={(e) => set({ isian: { ...c.isian, [x.key]: e.target.value } })} />
               : x.options
@@ -147,15 +147,15 @@ function CatatanForm({ siswa, rombel, semester, onClose }: { siswa: Siswa; rombe
       <Btn icon="plus" onClick={() => set({ ekskul: [...c.ekskul, { nama: ekskul[0]?.nama ?? '', predikat: 'Baik' }] })}>Tambah ekskul</Btn>
       <h4 className="sec">Ketidakhadiran</h4>
       <p className="muted small">Otomatis dari absensi semester ini: sakit {auto.sakit}, izin {auto.izin}, alpa {auto.alpa}. Isi kolom di bawah hanya jika ingin mengganti angka otomatis.</p>
-      <div className="form-grid">
+      <div className="form-grid tiga">
         <Field label="Sakit (manual)"><input type="number" min={0} value={c.sakitManual ?? ''} onChange={(e) => set({ sakitManual: numOrU(e.target.value) })} /></Field>
         <Field label="Izin (manual)"><input type="number" min={0} value={c.izinManual ?? ''} onChange={(e) => set({ izinManual: numOrU(e.target.value) })} /></Field>
         <Field label="Alpa (manual)"><input type="number" min={0} value={c.alpaManual ?? ''} onChange={(e) => set({ alpaManual: numOrU(e.target.value) })} /></Field>
       </div>
       <div className="form-grid">
-        <Field label="Catatan wali kelas" span={3}><textarea rows={3} value={c.catatanWali ?? ''} onChange={(e) => set({ catatanWali: e.target.value })} /></Field>
+        <Field label="Catatan wali kelas" span={4}><textarea rows={3} value={c.catatanWali ?? ''} onChange={(e) => set({ catatanWali: e.target.value })} /></Field>
         {aiSiap(sekolah.ai) && <div className="span-3"><Btn icon="ai" onClick={catatanAi} disabled={sibuk} title="Susun catatan dari seluruh nilai/capaian, kehadiran, dan ekstrakurikuler">{sibuk ? 'Menyusun…' : 'Susun catatan dengan AI'}</Btn> <span className="muted small">Nama tidak dikirim ke AI. Hasil dapat disunting.</span></div>}
-        <Field label="Keputusan (akhir tahun)" span={3}><input value={c.keputusan ?? ''} placeholder="mis. Naik ke kelas 5 / Lulus" onChange={(e) => set({ keputusan: e.target.value })} /></Field>
+        <Field label="Keputusan (akhir tahun)" span={4}><input value={c.keputusan ?? ''} placeholder="mis. Naik ke kelas 5 / Lulus" onChange={(e) => set({ keputusan: e.target.value })} /></Field>
       </div>
     </Modal>
   )

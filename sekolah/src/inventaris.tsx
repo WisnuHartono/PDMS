@@ -178,10 +178,10 @@ export function LabelInventaris({ butir, onClose }: { butir: Butir[]; onClose: (
       <div className="lbl-set">
         <div>
           <h4 className="sec">Pilih barang ({terpilih.length}/{butir.length})</h4>
-          <div className="filters">
-            <Btn kind="ghost" onClick={() => setPilih(new Set(butir.map((b) => b.a.id)))}>Semua</Btn>
-            <Btn kind="ghost" onClick={() => setPilih(new Set())}>Kosongkan</Btn>
-            <Btn kind="ghost" onClick={() => setPilih(new Set(butir.filter((b) => !b.noinv).map((b) => b.a.id)))}>Yang belum bernomor</Btn>
+          <div className="filters lbl-alat">
+            <Btn onClick={() => setPilih(new Set(butir.map((b) => b.a.id)))}>Semua</Btn>
+            <Btn onClick={() => setPilih(new Set())}>Kosongkan</Btn>
+            <Btn onClick={() => setPilih(new Set(butir.filter((b) => !b.noinv).map((b) => b.a.id)))}>Yang belum bernomor</Btn>
             <select aria-label="Pilih per ruang" value="" onChange={(e) => { if (e.target.value) setPilih(new Set(butir.filter((b) => (b.ruang || '(tanpa ruang)') === e.target.value).map((b) => b.a.id))) }}>
               <option value="">Per ruang…</option>{ruangList.map((r) => <option key={r}>{r}</option>)}
             </select>
@@ -190,12 +190,12 @@ export function LabelInventaris({ butir, onClose }: { butir: Butir[]; onClose: (
             {butir.map((b) => (
               <label key={b.a.id} className="lbl-row">
                 <input type="checkbox" checked={pilih.has(b.a.id)} onChange={(e) => setPilih((p) => { const n = new Set(p); if (e.target.checked) n.add(b.a.id); else n.delete(b.a.id); return n })} />
-                <span className="mono">{b.noinv || '— otomatis —'}</span><b>{b.nama}</b><span className="muted small">{b.ruang} · {b.jumlah} {b.satuan}</span>
+                <span className="lbl-brg"><b>{b.nama}</b><small>{b.ruang || 'Tanpa ruang'}</small></span><span className="lbl-jml">{b.jumlah} {b.satuan}</span>{b.noinv ? <span className="mono lbl-no">{b.noinv}</span> : <span className="pill" title="Nomor dibuat otomatis saat mencetak">Nomor otomatis</span>}
               </label>
             ))}
             {!butir.length && <div className="muted">Belum ada barang pada Buku Inventaris.</div>}
           </div>
-          {tanpaNomor > 0 && <p className="small">{tanpaNomor} barang terpilih belum bernomor; nomor dibuat otomatis saat mencetak (urut berikutnya).</p>}
+          {tanpaNomor > 0 && <p className="small">{tanpaNomor} barang terpilih belum bernomor. Nomor urut berikutnya dibuat otomatis saat mencetak.</p>}
         </div>
         <div>
           <h4 className="sec">Pengaturan label</h4>
@@ -203,13 +203,13 @@ export function LabelInventaris({ butir, onClose }: { butir: Butir[]; onClose: (
             <label className="field"><span className="field-l">Ukuran</span><select value={o.ukuran} onChange={(e) => set({ ukuran: e.target.value })}>{Object.entries(UKURAN).map(([k, v]) => <option key={k} value={k}>{v.nama}</option>)}</select></label>
             <label className="field"><span className="field-l">Isi kode</span><select value={o.isi} onChange={(e) => set({ isi: e.target.value as OpsiLabel['isi'] })}><option value="qr">QR Code</option><option value="barcode">Barcode (Code 128)</option><option value="keduanya">QR + Barcode</option></select></label>
             <label className="field"><span className="field-l">Warna</span><select value={o.warna} onChange={(e) => set({ warna: e.target.value })}><option value="teal">Hijau tosca</option><option value="biru">Biru</option><option value="jingga">Jingga</option><option value="hitam">Hitam</option></select></label>
-            <label className="field"><span className="field-l">Jumlah</span><div className="radio-row"><input type="checkbox" checked={o.perUnit} onChange={(e) => set({ perUnit: e.target.checked })} /> Satu label per unit (-01, -02, …)</div></label>
+            <label className="field"><span className="field-l">Jumlah</span><select value={o.perUnit ? '1' : ''} onChange={(e) => set({ perUnit: e.target.value === '1' })}><option value="">Satu label per barang</option><option value="1">Satu label per unit (-01, -02, …)</option></select></label>
           </div>
           <div className="form-grid g2">
             <label className="field"><span className="field-l">Judul label</span><input value={o.judul} onChange={(e) => set({ judul: e.target.value })} /></label>
             <label className="field"><span className="field-l">Teks bawah (opsional)</span><input value={o.footer} onChange={(e) => set({ footer: e.target.value })} /></label>
           </div>
-          <div className="radio-row" style={{ flexWrap: 'wrap', rowGap: 4 }}>
+          <div className="lbl-tampil" role="group" aria-label="Keterangan yang ditampilkan">
             {([['logo', 'Logo'], ['sekolah', 'Nama sekolah'], ['lokasi', 'Lokasi'], ['tahun', 'Tahun'], ['kondisi', 'Kondisi']] as const).map(([k, l]) => (
               <label key={k} className="chk"><input type="checkbox" checked={o[k]} onChange={(e) => set({ [k]: e.target.checked })} /> {l}</label>
             ))}

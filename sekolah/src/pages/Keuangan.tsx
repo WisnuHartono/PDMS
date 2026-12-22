@@ -16,12 +16,12 @@ function Kuitansi({ b, siswa, kelas, t }: { b: Pembayaran; siswa?: Siswa; kelas?
       <KopSurat judul="KUITANSI PEMBAYARAN" sub={`No. ${b.noKuitansi}`} />
       <table className="ident" style={{ width: '100%', margin: '14px 0' }}>
         <tbody>
-          <tr><td style={{ width: 170 }}>Telah terima dari</td><td>: {siswa?.nama ?? '-'}{kelas ? ` (Kelas ${kelas})` : ''}</td></tr>
-          <tr><td>Uang sejumlah</td><td>: <b>{rp(b.jumlah)}</b></td></tr>
-          <tr><td>Terbilang</td><td>: <i>{terbilang(b.jumlah).replace(/^./, (c) => c.toUpperCase())} rupiah</i></td></tr>
-          <tr><td>Untuk pembayaran</td><td>: {t ? [t.nama, namaPeriode(t.periode)].filter(Boolean).join(' ') : '-'}</td></tr>
-          <tr><td>Metode</td><td>: {b.metode}{b.catatan ? ` — ${b.catatan}` : ''}</td></tr>
-          {t && <tr><td>Sisa tagihan</td><td>: {rp(Math.max(0, tagihanBersih(t) - terbayarDari(t, b)))}</td></tr>}
+          <tr><td style={{ width: 170 }}>Telah terima dari</td><td><span className="kl">:&nbsp;</span>{siswa?.nama ?? '-'}{kelas ? ` (Kelas ${kelas})` : ''}</td></tr>
+          <tr><td>Uang sejumlah</td><td><span className="kl">:&nbsp;</span><b>{rp(b.jumlah)}</b></td></tr>
+          <tr><td>Terbilang</td><td><span className="kl">:&nbsp;</span><i>{terbilang(b.jumlah).replace(/^./, (c) => c.toUpperCase())} rupiah</i></td></tr>
+          <tr><td>Untuk pembayaran</td><td><span className="kl">:&nbsp;</span>{t ? [t.nama, namaPeriode(t.periode)].filter(Boolean).join(' ') : '-'}</td></tr>
+          <tr><td>Metode</td><td><span className="kl">:&nbsp;</span>{b.metode}{b.catatan ? ` — ${b.catatan}` : ''}</td></tr>
+          {t && <tr><td>Sisa tagihan</td><td><span className="kl">:&nbsp;</span>{rp(Math.max(0, tagihanBersih(t) - terbayarDari(t, b)))}</td></tr>}
         </tbody>
       </table>
       <TandaTangan kanan={pejabat('bendahara')} tanggal={b.tanggal} />

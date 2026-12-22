@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FormBagian, IsianAlamat, Nomor, Pilihan, Saran, TombolWa, Usul, salahNomor, useJaga } from '../FormBagian'
+import { FormBagian, Hitungan, IsianAlamat, Nomor, Pilihan, Saran, StatusForm, TombolWa, Usul, salahNomor, useJaga } from '../FormBagian'
 import { GOLONGAN, HUBUNGAN, JABATAN, PENDIDIKAN, TUGAS_TAMBAHAN, bacaNik, bacaNip, emailSah, lama, tahunPensiun } from '../isian'
 import { put, remove, useCol, useSekolah } from '../store'
 import { AGAMA, type JenisPegawai, type Pegawai, type StatusKepegawaian } from '../types'
@@ -130,10 +130,10 @@ function PegawaiForm({ initial, onClose, onLagi }: { initial: Pegawai; onClose: 
 
   return (
     <Modal title={baru ? 'Guru / Pegawai Baru' : `Ubah: ${initial.nama}`} onClose={tutup} besar footer={<>
-      <span className="fb-status">{berubah ? 'Ada perubahan belum disimpan' : 'Belum ada perubahan'}<kbd>Ctrl+S</kbd> simpan</span>
+      <StatusForm berubah={berubah} />
       <Btn onClick={tutup}>Batal</Btn>{baru && <Btn onClick={() => simpan(true)}>Simpan &amp; tambah lagi</Btn>}<Btn kind="primary" onClick={() => simpan()}>Simpan</Btn>
     </>}>
-      <FormBagian foto={p.foto} onFoto={(foto) => set({ foto })} nama={p.nama && namaPegawai(p)} sub={p.jabatan || p.jenis}
+      <FormBagian kartu={p.jenis === 'Guru' ? 'Pendidik' : p.jenis} foto={p.foto} onFoto={(foto) => set({ foto })} nama={p.nama && namaPegawai(p)} sub={p.jabatan || p.jenis}
         fakta={[['Usia', lama(p.tanggalLahir)?.replace(/ \d+ bulan$/, '') ?? '-'], ['Masa kerja', kerja ?? '-'], ...(p.jenis === 'Guru' ? [['Mengajar', `${jp} JP/minggu`] as [string, string]] : []), ...(wali ? [['Wali kelas', wali] as [string, string]] : []), ['Status', p.aktif ? 'Aktif' : 'Nonaktif']]}
         bagian={[
         { id: 'diri', judul: 'Data diri', ket: 'Sesuai KTP dan kartu keluarga', ikon: 'siswa',
@@ -153,7 +153,7 @@ function PegawaiForm({ initial, onClose, onLagi }: { initial: Pegawai; onClose: 
             <Field label="Agama"><Sel obj={p} k="agama" set={set} options={AGAMA} empty="-" /></Field>
             <Pilihan label="Golongan darah" obj={p} k="golDarah" set={set} opsi={['A', 'B', 'AB', 'O']} span={2} />
             <Field label="Status perkawinan" span={2}><Sel obj={p} k="statusKawin" set={set} options={['Belum kawin', 'Kawin', 'Cerai hidup', 'Cerai mati']} empty="-" /></Field>
-            <Field label="Jumlah anak"><Inp obj={p} k="jumlahAnak" set={set} type="number" min={0} /></Field>
+            <Hitungan label="Jumlah anak" obj={p} k="jumlahAnak" set={set} />
           </div>
         ) },
         { id: 'kerja', judul: 'Kepegawaian', ket: 'Jabatan, status, dan nomor induk', ikon: 'administrasi',

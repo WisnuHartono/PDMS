@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Meter } from '../charts'
 import { KopSurat, TandaTangan } from '../print'
 import {
@@ -515,6 +515,11 @@ function PengajuanForm({ initial, onClose }: { initial: PengajuanPrasarana; onCl
   )
 }
 
+/** Rincian label : isi tanpa garis tabel, titik dua lurus dan baris lanjutan tetap sejajar. */
+const Rincian = ({ isi }: { isi: [string, ReactNode][] }) => (
+  <table className="rincian"><tbody>{isi.map(([l, v]) => <tr key={l}><td>{l}</td><td>:</td><td>{v || v === 0 ? v : '-'}</td></tr>)}</tbody></table>
+)
+
 function LembarPengajuan({ p }: { p: PengajuanPrasarana }) {
   const st = getState()
   const s = getSekolah()
@@ -533,15 +538,13 @@ function LembarPengajuan({ p }: { p: PengajuanPrasarana }) {
   return (
     <div className="doc">
       <KopSurat judul="LEMBAR PEMERIKSAAN PENGAJUAN DATA PRASARANA" sub="Diperiksa oleh kepala sekolah sebelum diajukan" />
-      <table className="ident wide"><tbody>
-        <tr><td className="lbl">Nama ajuan</td><td>: <b>{p.nama}</b></td></tr>
-        <tr><td className="lbl">Objek / jenis pengajuan</td><td>: {p.objek} / {p.jenis}</td></tr>
-        <tr><td className="lbl">Alasan pengajuan</td><td>: {p.alasan}</td></tr>
-        {p.jenis === 'Penghapusan' && <tr><td className="lbl">Tanggal / alasan penghapusan</td><td>: {fmtTanggal(p.tanggalPenghapusan)} / {p.alasanPenghapusan}</td></tr>}
-        <tr><td className="lbl">Status</td><td>: {p.status}{p.catatanVerifikasi ? ` (${p.catatanVerifikasi})` : ''}</td></tr>
-      </tbody></table>
+      <Rincian isi={[
+        ['Nama ajuan', <b>{p.nama}</b>], ['Objek / jenis pengajuan', `${p.objek} / ${p.jenis}`], ['Alasan pengajuan', p.alasan],
+        ...(p.jenis === 'Penghapusan' ? [['Tanggal / alasan penghapusan', `${fmtTanggal(p.tanggalPenghapusan)} / ${p.alasanPenghapusan ?? '-'}`] as [string, ReactNode]] : []),
+        ['Status', `${p.status}${p.catatanVerifikasi ? ` (${p.catatanVerifikasi})` : ''}`],
+      ]} />
       <h4 className="sec">Data {p.objek}</h4>
-      <table className="nilai"><tbody>{rows.map(([l, v]) => <tr key={l}><td style={{ width: '38%' }}>{l}</td><td>{v ?? '-'}</td></tr>)}</tbody></table>
+      <Rincian isi={rows} />
       <h4 className="sec">Dokumen pendukung</h4>
       <table className="nilai">
         <thead><tr><th>Dokumen</th><th style={{ width: 80 }}>Syarat</th><th>Berkas</th></tr></thead>

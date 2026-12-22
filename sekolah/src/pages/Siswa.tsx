@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
-import { FormBagian, IsianAlamat, Nomor, Pilihan, Saran, TombolWa, Usul, salahNomor, useJaga } from '../FormBagian'
+import { FormBagian, Hitungan, IsianAlamat, Kombo, Nomor, Pilihan, Saran, StatusForm, TombolWa, Usul, salahNomor, useJaga } from '../FormBagian'
 import { HUBUNGAN, JARAK, KEBUTUHAN, PEKERJAAN, PENDIDIKAN, PENGHASILAN, TRANSPORTASI, bacaNik, emailSah, imt, lama, nisBerikut, usiaTidakLazim } from '../isian'
 import { alamatLengkap } from '../print'
+import { Icon } from '../icons'
 import { put, remove, useCol, useSekolah } from '../store'
 import { AGAMA, JENJANG, type Jenjang, type OrangTua, type Siswa, type StatusSiswa } from '../types'
 import { Avatar, Btn, Card, Empty, Field, Inp, Modal, PageHead, Ringkas, Sel, toast, tanya } from '../ui'
@@ -167,6 +168,7 @@ export function SiswaForm({ initial, onClose, onLagi }: { initial: Siswa; onClos
   const sama = (a?: string, b?: string) => !!a && a === b
   const saudara = lain.filter((x) => sama(x.noKk, s.noKk) || sama(x.ayah.nik, s.ayah.nik) || sama(x.ibu.nik, s.ibu.nik))
   const labelSdr = (x: Siswa) => `${x.nama} (${x.noInduk || x.jenjang})`
+  const daftarSdr = [...new Set(lain.map(labelSdr))].sort()
   const salin = (teks: string) => {
     setCariSdr(teks)
     const x = lain.find((y) => labelSdr(y) === teks)
@@ -181,10 +183,10 @@ export function SiswaForm({ initial, onClose, onLagi }: { initial: Siswa; onClos
 
   return (
     <Modal title={baru ? 'Peserta Didik Baru' : `Ubah: ${initial.nama}`} onClose={tutup} besar footer={<>
-      <span className="fb-status">{berubah ? 'Ada perubahan belum disimpan' : 'Belum ada perubahan'}<kbd>Ctrl+S</kbd> simpan</span>
+      <StatusForm berubah={berubah} />
       <Btn onClick={tutup}>Batal</Btn>{baru && onLagi && <Btn onClick={() => simpan(true)}>Simpan &amp; tambah lagi</Btn>}<Btn kind="primary" onClick={() => simpan()}>Simpan</Btn>
     </>}>
-      <FormBagian foto={s.foto} onFoto={(foto) => set({ foto })} nama={s.nama} sub={[s.jenjang, s.noInduk && `NIS ${s.noInduk}`].filter(Boolean).join(' · ')}
+      <FormBagian kartu="Peserta didik" foto={s.foto} onFoto={(foto) => set({ foto })} nama={s.nama} sub={[s.jenjang, s.noInduk && `NIS ${s.noInduk}`].filter(Boolean).join(' · ')}
         fakta={[['Kelas', kelas?.nama ?? 'Belum ada'], ...(waliKelas ? [['Wali kelas', waliKelas.nama] as [string, string]] : []), ['Usia', lama(s.tanggalLahir) ?? '-'], ['Status', s.status]]}
         bagian={[
         { id: 'diri', judul: 'Data diri', ket: 'Sesuai akta kelahiran dan kartu keluarga', ikon: 'siswa',
@@ -216,8 +218,8 @@ export function SiswaForm({ initial, onClose, onLagi }: { initial: Siswa; onClos
           <div className="form-grid">
             <Nomor label="No. Kartu Keluarga" obj={s} k="noKk" set={set} n={16} span={2} />
             <Field label="Status dalam keluarga"><Sel obj={s} k="statusKeluarga" set={set} options={['Anak kandung', 'Anak tiri', 'Anak angkat', 'Lainnya']} empty="-" /></Field>
-            <Field label="Anak ke-"><Inp obj={s} k="anakKe" set={set} type="number" min={1} /></Field>
-            <Field label="Jumlah saudara"><Inp obj={s} k="jumlahSaudara" set={set} type="number" min={0} /></Field>
+            <Hitungan label="Anak ke-" obj={s} k="anakKe" set={set} min={1} />
+            <Hitungan label="Jumlah saudara" obj={s} k="jumlahSaudara" set={set} />
             <Usul label="Bahasa di rumah" obj={s} k="bahasaRumah" set={set} saran={['Indonesia', 'Jawa', 'Sunda', 'Madura', 'Minang', 'Bugis', 'Batak', 'Bali', 'Banjar', 'Betawi', 'Aceh', 'Melayu', 'Inggris']} />
             <Pilihan label="Tinggal dengan" obj={s} k="tinggalDengan" set={set} opsi={['Orang tua', 'Wali', 'Asrama', 'Lainnya']} span={3} />
             <Pilihan label="Penerima KIP / PIP" obj={s} k="penerimaKip" set={set} opsi={['Ya', 'Tidak']} span={s.penerimaKip === 'Ya' ? 1 : 3} />
@@ -232,8 +234,7 @@ export function SiswaForm({ initial, onClose, onLagi }: { initial: Siswa; onClos
             {lain.length > 0 && (
               <div className="fb-salin">
                 <label htmlFor="fb-sdr">Punya saudara di sekolah ini?</label>
-                <input id="fb-sdr" list="fb-sdr-l" autoComplete="off" placeholder="Ketik nama saudara untuk menyalin data orang tua dan alamat" value={cariSdr} onChange={(e) => salin(e.target.value)} />
-                <datalist id="fb-sdr-l">{lain.map((x) => <option key={x.id} value={labelSdr(x)} />)}</datalist>
+                <Kombo id="fb-sdr" placeholder="Ketik nama saudara untuk menyalin data orang tua dan alamat" value={cariSdr} onChange={salin} saran={daftarSdr} />
               </div>
             )}
             {salinan && <Saran teks={<>Data orang tua, KK, dan alamat disalin dari <b>{salinan.nama}</b>.</>} aksi="Urungkan" onClick={() => { set(salinan.lama); setSalinan(undefined) }} />}
@@ -242,7 +243,7 @@ export function SiswaForm({ initial, onClose, onLagi }: { initial: Siswa; onClos
               <OrtuForm judul="Ibu kandung" sbg="ibu" kandung v={s.ibu} set={(p) => set({ ibu: { ...s.ibu, ...p } })} alamatSiswa={alamatSiswa} />
               {wali || (s.ayah.statusHidup === 'Wafat' && s.ibu.statusHidup === 'Wafat') || s.tinggalDengan === 'Wali'
                 ? <OrtuForm judul="Wali" sbg="wali" v={s.wali} set={(p) => set({ wali: { ...s.wali, ...p } })} alamatSiswa={alamatSiswa} />
-                : <button type="button" className="fb-tambah" onClick={() => setWali(true)}>+ Tambah data wali</button>}
+                : <button type="button" className="fb-tambah" onClick={() => setWali(true)}><Icon name="plus" size={16} /> Tambah data wali</button>}
               <div className="fb-sub">
                 <h5>Kontak darurat<TombolWa telepon={s.daruratTelepon} /></h5>
                 <div className="form-grid">

@@ -135,10 +135,10 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
           <KopSurat judul="KUITANSI PEMBAYARAN" sub={`No. ${f('noKw')}`} />
           <table className="ident">
             <tbody>
-              <tr><td style={{ width: 170 }}>Telah terima dari</td><td>: Orang tua/wali {sw?.nama ?? ''}{sw ? ` (NIS ${sw.noInduk})` : ''}</td></tr>
-              <tr><td>Uang sejumlah</td><td>: <i>{terbilang(jml).replace(/^./, (c) => c.toUpperCase())} rupiah</i></td></tr>
-              <tr><td>Untuk pembayaran</td><td>: {f('jenis')}{d.periode ? ` ${d.periode}` : ''}</td></tr>
-              <tr><td>Metode</td><td>: {f('metode') || 'Tunai'}</td></tr>
+              <tr><td style={{ width: 170 }}>Telah terima dari</td><td><span className="kl">:&nbsp;</span>Orang tua/wali {sw?.nama ?? ''}{sw ? ` (NIS ${sw.noInduk})` : ''}</td></tr>
+              <tr><td>Uang sejumlah</td><td><span className="kl">:&nbsp;</span><i>{terbilang(jml).replace(/^./, (c) => c.toUpperCase())} rupiah</i></td></tr>
+              <tr><td>Untuk pembayaran</td><td><span className="kl">:&nbsp;</span>{f('jenis')}{d.periode ? ` ${d.periode}` : ''}</td></tr>
+              <tr><td>Metode</td><td><span className="kl">:&nbsp;</span>{f('metode') || 'Tunai'}</td></tr>
             </tbody>
           </table>
           <div className="kw-jml">{rp(jml)}</div>
@@ -162,11 +162,11 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
           <p>Yang bertanda tangan di bawah ini Kepala {s.nama} menerangkan bahwa:</p>
           <table className="ident">
             <tbody>
-              <tr><td style={{ width: 200 }}>Nama</td><td>: <b>{sw?.nama ?? ''}</b></td></tr>
-              <tr><td>NIS / NISN</td><td>: {sw?.noInduk ?? ''}{sw?.nisn ? ` / ${sw.nisn}` : ''}</td></tr>
-              <tr><td>Tempat, tanggal lahir</td><td>: {sw?.tempatLahir ?? ''}{sw?.tanggalLahir ? `, ${fmtTanggal(sw.tanggalLahir)}` : ''}</td></tr>
-              <tr><td>Nama orang tua/wali</td><td>: {sw?.ayah.nama || sw?.ibu.nama || sw?.wali.nama || ''}</td></tr>
-              <tr><td>Alamat</td><td>: {sw ? alamatLengkap(sw) : ''}</td></tr>
+              <tr><td style={{ width: 200 }}>Nama</td><td><span className="kl">:&nbsp;</span><b>{sw?.nama ?? ''}</b></td></tr>
+              <tr><td>NIS / NISN</td><td><span className="kl">:&nbsp;</span>{sw?.noInduk ?? ''}{sw?.nisn ? ` / ${sw.nisn}` : ''}</td></tr>
+              <tr><td>Tempat, tanggal lahir</td><td><span className="kl">:&nbsp;</span>{sw?.tempatLahir ?? ''}{sw?.tanggalLahir ? `, ${fmtTanggal(sw.tanggalLahir)}` : ''}</td></tr>
+              <tr><td>Nama orang tua/wali</td><td><span className="kl">:&nbsp;</span>{sw?.ayah.nama || sw?.ibu.nama || sw?.wali.nama || ''}</td></tr>
+              <tr><td>Alamat</td><td><span className="kl">:&nbsp;</span>{sw ? alamatLengkap(sw) : ''}</td></tr>
             </tbody>
           </table>
           <p>{isi}</p>
@@ -183,9 +183,9 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
           <KopSurat judul="HASIL SUPERVISI AKADEMIK" />
           <table className="ident">
             <tbody>
-              <tr><td style={{ width: 170 }}>Nama guru</td><td>: {f('guru')}</td></tr>
-              <tr><td>Kelas / mapel</td><td>: {f('rombel')} {d.mapel ? `/ ${f('mapel')}` : ''}</td></tr>
-              <tr><td>Tanggal supervisi</td><td>: {f('tanggal')}</td></tr>
+              <tr><td style={{ width: 170 }}>Nama guru</td><td><span className="kl">:&nbsp;</span>{f('guru')}</td></tr>
+              <tr><td>Kelas / mapel</td><td><span className="kl">:&nbsp;</span>{f('rombel')} {d.mapel ? `/ ${f('mapel')}` : ''}</td></tr>
+              <tr><td>Tanggal supervisi</td><td><span className="kl">:&nbsp;</span>{f('tanggal')}</td></tr>
             </tbody>
           </table>
           <table className="nilai">
@@ -210,10 +210,10 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
           <KopSurat judul="NOTULEN RAPAT" sub={f('jenis')} />
           <table className="ident">
             <tbody>
-              <tr><td style={{ width: 170 }}>Hari, tanggal</td><td>: {f('tanggal')}{d.jam ? `, pukul ${d.jam}` : ''}</td></tr>
-              <tr><td>Tempat</td><td>: {f('tempat')}</td></tr>
-              <tr><td>Pimpinan rapat</td><td>: {f('pimpinan')}</td></tr>
-              <tr><td>Peserta</td><td>: {f('peserta')}</td></tr>
+              <tr><td style={{ width: 170 }}>Hari, tanggal</td><td><span className="kl">:&nbsp;</span>{f('tanggal')}{d.jam ? `, pukul ${d.jam}` : ''}</td></tr>
+              <tr><td>Tempat</td><td><span className="kl">:&nbsp;</span>{f('tempat')}</td></tr>
+              <tr><td>Pimpinan rapat</td><td><span className="kl">:&nbsp;</span>{f('pimpinan')}</td></tr>
+              <tr><td>Peserta</td><td><span className="kl">:&nbsp;</span>{f('peserta')}</td></tr>
             </tbody>
           </table>
           <div className="box"><div className="box-h">Agenda</div><div className="box-b pre">{f('agenda')}</div></div>
@@ -229,10 +229,10 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
           <KopSurat jenis="surat" />
           <table className="ident surat-meta">
             <tbody>
-              <tr><td style={{ width: 90 }}>Nomor</td><td>: {f('nomor')}</td></tr>
-              <tr><td>Sifat</td><td>: {String(d.sifat || 'Biasa')}</td></tr>
-              <tr><td>Lampiran</td><td>: {String(d.jmlLampiran || '-')}</td></tr>
-              <tr><td>Perihal</td><td>: <b>{f('perihal')}</b></td></tr>
+              <tr><td style={{ width: 90 }}>Nomor</td><td><span className="kl">:&nbsp;</span>{f('nomor')}</td></tr>
+              <tr><td>Sifat</td><td><span className="kl">:&nbsp;</span>{String(d.sifat || 'Biasa')}</td></tr>
+              <tr><td>Lampiran</td><td><span className="kl">:&nbsp;</span>{String(d.jmlLampiran || '-')}</td></tr>
+              <tr><td>Perihal</td><td><span className="kl">:&nbsp;</span><b>{f('perihal')}</b></td></tr>
             </tbody>
           </table>
           <p style={{ marginTop: 14 }}>Yth. <b>{tujuan}</b><br />di tempat</p>
@@ -251,19 +251,19 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
           <KopSurat jenis="surat" />
           <table className="ident surat-meta">
             <tbody>
-              <tr><td style={{ width: 90 }}>Nomor</td><td>: {f('nomor')}</td></tr>
-              <tr><td>Lampiran</td><td>: -</td></tr>
-              <tr><td>Perihal</td><td>: <b>Undangan {f('acara')}</b></td></tr>
+              <tr><td style={{ width: 90 }}>Nomor</td><td><span className="kl">:&nbsp;</span>{f('nomor')}</td></tr>
+              <tr><td>Lampiran</td><td><span className="kl">:&nbsp;</span>-</td></tr>
+              <tr><td>Perihal</td><td><span className="kl">:&nbsp;</span><b>Undangan {f('acara')}</b></td></tr>
             </tbody>
           </table>
           <p style={{ marginTop: 14 }}>Yth. <b>{String(d.kepada ?? '')}</b><br />di tempat</p>
           <p style={{ textIndent: 36 }}>Dengan hormat, sehubungan dengan akan dilaksanakannya <b>{f('acara')}</b> di {s.nama}, kami mengundang Bapak/Ibu untuk hadir pada:</p>
           <table className="ident" style={{ marginLeft: 36 }}>
             <tbody>
-              <tr><td style={{ width: 130 }}>Hari, tanggal</td><td>: {hari}</td></tr>
-              <tr><td>Waktu</td><td>: {d.jam ? `Pukul ${d.jam} WIB s.d. selesai` : '-'}</td></tr>
-              <tr><td>Tempat</td><td>: {f('tempat') || s.nama}</td></tr>
-              <tr><td style={{ verticalAlign: 'top' }}>Acara</td><td style={{ whiteSpace: 'pre-wrap' }}>: {f('agenda') || f('acara')}</td></tr>
+              <tr><td style={{ width: 130 }}>Hari, tanggal</td><td><span className="kl">:&nbsp;</span>{hari}</td></tr>
+              <tr><td>Waktu</td><td><span className="kl">:&nbsp;</span>{d.jam ? `Pukul ${d.jam} WIB s.d. selesai` : '-'}</td></tr>
+              <tr><td>Tempat</td><td><span className="kl">:&nbsp;</span>{f('tempat') || s.nama}</td></tr>
+              <tr><td style={{ verticalAlign: 'top' }}>Acara</td><td style={{ whiteSpace: 'pre-wrap' }}><span className="kl">:&nbsp;</span>{f('agenda') || f('acara')}</td></tr>
             </tbody>
           </table>
           {d.catatan && <p style={{ textIndent: 36 }}>Catatan: {String(d.catatan)}.</p>}
@@ -284,23 +284,23 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
           <p>Yang bertanda tangan di bawah ini:</p>
           <table className="ident">
             <tbody>
-              <tr><td style={{ width: 190 }}>Nama</td><td>: <b>{p ? namaPegawai(p) : ''}</b></td></tr>
-              <tr><td>NIP / NUPTK</td><td>: {[p?.nip, p?.nuptk].filter(Boolean).join(' / ') || '-'}</td></tr>
-              <tr><td>Jabatan</td><td>: {p?.jabatan ?? p?.jenis ?? ''}</td></tr>
-              <tr><td>Status kepegawaian</td><td>: {p?.statusKepegawaian ?? '-'}</td></tr>
-              <tr><td>Unit kerja</td><td>: {s.nama}</td></tr>
+              <tr><td style={{ width: 190 }}>Nama</td><td><span className="kl">:&nbsp;</span><b>{p ? namaPegawai(p) : ''}</b></td></tr>
+              <tr><td>NIP / NUPTK</td><td><span className="kl">:&nbsp;</span>{[p?.nip, p?.nuptk].filter(Boolean).join(' / ') || '-'}</td></tr>
+              <tr><td>Jabatan</td><td><span className="kl">:&nbsp;</span>{p?.jabatan ?? p?.jenis ?? ''}</td></tr>
+              <tr><td>Status kepegawaian</td><td><span className="kl">:&nbsp;</span>{p?.statusKepegawaian ?? '-'}</td></tr>
+              <tr><td>Unit kerja</td><td><span className="kl">:&nbsp;</span>{s.nama}</td></tr>
             </tbody>
           </table>
           <p>Dengan ini mengajukan permohonan:</p>
           <p style={{ lineHeight: 2 }}>{['Cuti tahunan', 'Cuti sakit', 'Cuti melahirkan', 'Cuti alasan penting', 'Izin', 'Dinas luar'].map(centang)}</p>
           <table className="ident">
             <tbody>
-              <tr><td style={{ width: 190 }}>Alasan</td><td>: {f('alasan')}</td></tr>
-              <tr><td>Lamanya</td><td>: {lama ? `${lama} (${terbilang(lama)}) hari kerja` : '-'}</td></tr>
-              <tr><td>Mulai tanggal</td><td>: {f('mulai')}</td></tr>
-              <tr><td>Sampai dengan</td><td>: {f('selesai') || f('mulai')}</td></tr>
-              <tr><td>Alamat selama cuti</td><td>: {f('alamatCuti') || (p && alamatLengkap(p)) || '-'}</td></tr>
-              <tr><td>Telepon</td><td>: {f('telpCuti') || p?.telepon || '-'}</td></tr>
+              <tr><td style={{ width: 190 }}>Alasan</td><td><span className="kl">:&nbsp;</span>{f('alasan')}</td></tr>
+              <tr><td>Lamanya</td><td><span className="kl">:&nbsp;</span>{lama ? `${lama} (${terbilang(lama)}) hari kerja` : '-'}</td></tr>
+              <tr><td>Mulai tanggal</td><td><span className="kl">:&nbsp;</span>{f('mulai')}</td></tr>
+              <tr><td>Sampai dengan</td><td><span className="kl">:&nbsp;</span>{f('selesai') || f('mulai')}</td></tr>
+              <tr><td>Alamat selama cuti</td><td><span className="kl">:&nbsp;</span>{f('alamatCuti') || (p && alamatLengkap(p)) || '-'}</td></tr>
+              <tr><td>Telepon</td><td><span className="kl">:&nbsp;</span>{f('telpCuti') || p?.telepon || '-'}</td></tr>
             </tbody>
           </table>
           <p>Demikian permohonan ini saya ajukan, atas perhatian dan persetujuan Bapak/Ibu saya ucapkan terima kasih.</p>
@@ -326,16 +326,16 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
           <p>Kepala {s.nama} menugaskan kepada:</p>
           <table className="ident">
             <tbody>
-              <tr><td style={{ width: 170 }}>Nama</td><td>: <b>{p ? namaPegawai(p) : ''}</b></td></tr>
-              <tr><td>NIP / NUPTK</td><td>: {[p?.nip, p?.nuptk].filter(Boolean).join(' / ') || '-'}</td></tr>
-              <tr><td>Jabatan</td><td>: {p?.jabatan ?? p?.jenis ?? ''}</td></tr>
+              <tr><td style={{ width: 170 }}>Nama</td><td><span className="kl">:&nbsp;</span><b>{p ? namaPegawai(p) : ''}</b></td></tr>
+              <tr><td>NIP / NUPTK</td><td><span className="kl">:&nbsp;</span>{[p?.nip, p?.nuptk].filter(Boolean).join(' / ') || '-'}</td></tr>
+              <tr><td>Jabatan</td><td><span className="kl">:&nbsp;</span>{p?.jabatan ?? p?.jenis ?? ''}</td></tr>
             </tbody>
           </table>
           <p>Untuk melaksanakan tugas: <b>{f('kegiatan')}</b></p>
           <table className="ident">
             <tbody>
-              <tr><td style={{ width: 170 }}>Tempat</td><td>: {f('tempat') || '-'}</td></tr>
-              <tr><td>Waktu</td><td>: {waktu}</td></tr>
+              <tr><td style={{ width: 170 }}>Tempat</td><td><span className="kl">:&nbsp;</span>{f('tempat') || '-'}</td></tr>
+              <tr><td>Waktu</td><td><span className="kl">:&nbsp;</span>{waktu}</td></tr>
             </tbody>
           </table>
           <p>Demikian surat tugas ini dibuat untuk dilaksanakan dengan penuh tanggung jawab dan melaporkan hasilnya kepada Kepala Sekolah.</p>
@@ -357,11 +357,11 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
           <p>Yang bertanda tangan di bawah ini Kepala {s.nama} menerangkan bahwa:</p>
           <table className="ident">
             <tbody>
-              <tr><td style={{ width: 200 }}>Nama</td><td>: <b>{p ? namaPegawai(p) : ''}</b></td></tr>
-              <tr><td>NIP / NUPTK</td><td>: {[p?.nip, p?.nuptk].filter(Boolean).join(' / ') || '-'}</td></tr>
-              <tr><td>Tempat, tanggal lahir</td><td>: {p?.tempatLahir ?? ''}{p?.tanggalLahir ? `, ${fmtTanggal(p.tanggalLahir)}` : ''}</td></tr>
-              <tr><td>Jabatan</td><td>: {p?.jabatan ?? p?.jenis ?? ''}</td></tr>
-              <tr><td>Alamat</td><td>: {p ? alamatLengkap(p) : ''}</td></tr>
+              <tr><td style={{ width: 200 }}>Nama</td><td><span className="kl">:&nbsp;</span><b>{p ? namaPegawai(p) : ''}</b></td></tr>
+              <tr><td>NIP / NUPTK</td><td><span className="kl">:&nbsp;</span>{[p?.nip, p?.nuptk].filter(Boolean).join(' / ') || '-'}</td></tr>
+              <tr><td>Tempat, tanggal lahir</td><td><span className="kl">:&nbsp;</span>{p?.tempatLahir ?? ''}{p?.tanggalLahir ? `, ${fmtTanggal(p.tanggalLahir)}` : ''}</td></tr>
+              <tr><td>Jabatan</td><td><span className="kl">:&nbsp;</span>{p?.jabatan ?? p?.jenis ?? ''}</td></tr>
+              <tr><td>Alamat</td><td><span className="kl">:&nbsp;</span>{p ? alamatLengkap(p) : ''}</td></tr>
             </tbody>
           </table>
           <p>{isi}</p>
@@ -406,11 +406,11 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
           <KopSurat judul="BUKTI PENGELUARAN KAS" sub={`No. ${f('noKw')}`} />
           <table className="ident">
             <tbody>
-              <tr><td style={{ width: 170 }}>Dibayarkan kepada</td><td>: <b>{f('penerima')}</b></td></tr>
-              <tr><td>Uang sejumlah</td><td>: <i>{terbilang(jml).replace(/^./, (c) => c.toUpperCase())} rupiah</i></td></tr>
-              <tr><td>Untuk pembayaran</td><td>: {f('uraian')}</td></tr>
-              <tr><td>Sumber dana</td><td>: {f('sumber') || '-'}</td></tr>
-              <tr><td>Kode kegiatan</td><td>: {f('kode') || '-'}</td></tr>
+              <tr><td style={{ width: 170 }}>Dibayarkan kepada</td><td><span className="kl">:&nbsp;</span><b>{f('penerima')}</b></td></tr>
+              <tr><td>Uang sejumlah</td><td><span className="kl">:&nbsp;</span><i>{terbilang(jml).replace(/^./, (c) => c.toUpperCase())} rupiah</i></td></tr>
+              <tr><td>Untuk pembayaran</td><td><span className="kl">:&nbsp;</span>{f('uraian')}</td></tr>
+              <tr><td>Sumber dana</td><td><span className="kl">:&nbsp;</span>{f('sumber') || '-'}</td></tr>
+              <tr><td>Kode kegiatan</td><td><span className="kl">:&nbsp;</span>{f('kode') || '-'}</td></tr>
             </tbody>
           </table>
           <div className="kw-jml">{rp(jml)}</div>
@@ -430,9 +430,9 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
           <KopSurat judul="SLIP GAJI / HONOR" sub={`Periode ${f('bulan')} ${d.tahun ?? ''}`} />
           <table className="ident">
             <tbody>
-              <tr><td style={{ width: 170 }}>Nama</td><td>: <b>{p ? namaPegawai(p) : ''}</b></td></tr>
-              <tr><td>NIP / NUPTK</td><td>: {[p?.nip, p?.nuptk].filter(Boolean).join(' / ') || '-'}</td></tr>
-              <tr><td>Jabatan</td><td>: {p?.jabatan ?? p?.jenis ?? ''}</td></tr>
+              <tr><td style={{ width: 170 }}>Nama</td><td><span className="kl">:&nbsp;</span><b>{p ? namaPegawai(p) : ''}</b></td></tr>
+              <tr><td>NIP / NUPTK</td><td><span className="kl">:&nbsp;</span>{[p?.nip, p?.nuptk].filter(Boolean).join(' / ') || '-'}</td></tr>
+              <tr><td>Jabatan</td><td><span className="kl">:&nbsp;</span>{p?.jabatan ?? p?.jenis ?? ''}</td></tr>
             </tbody>
           </table>
           <table className="nilai">
@@ -474,17 +474,17 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
           <KopSurat jenis="surat" judul="SURAT PANGGILAN ORANG TUA / WALI" />
           <table className="ident surat-meta">
             <tbody>
-              <tr><td style={{ width: 90 }}>Perihal</td><td>: <b>Panggilan orang tua/wali murid</b></td></tr>
+              <tr><td style={{ width: 90 }}>Perihal</td><td><span className="kl">:&nbsp;</span><b>Panggilan orang tua/wali murid</b></td></tr>
             </tbody>
           </table>
           <p style={{ marginTop: 12 }}>Yth. Bapak/Ibu <b>{ortu || 'Orang Tua/Wali'}</b><br />Orang tua/wali dari <b>{sw?.nama ?? ''}</b>{rb ? ` (kelas ${rb.nama})` : ''}<br />di tempat</p>
           <p style={{ textIndent: 36 }}>Dengan hormat, sehubungan dengan perkembangan dan pembinaan putra/putri Bapak/Ibu, kami mengharapkan kehadiran Bapak/Ibu di sekolah pada:</p>
           <table className="ident" style={{ marginLeft: 36 }}>
             <tbody>
-              <tr><td style={{ width: 130 }}>Hari, tanggal</td><td>: {d.tglPanggil ? fmtTanggalHari(String(d.tglPanggil)) : '...............................'}</td></tr>
-              <tr><td>Waktu</td><td>: {d.jamPanggil ? `Pukul ${d.jamPanggil} WIB` : '...............................'}</td></tr>
-              <tr><td>Tempat</td><td>: {s.nama}</td></tr>
-              <tr><td style={{ verticalAlign: 'top' }}>Keperluan</td><td style={{ whiteSpace: 'pre-wrap' }}>: {f('masalah') || 'Pembinaan dan konsultasi'}</td></tr>
+              <tr><td style={{ width: 130 }}>Hari, tanggal</td><td><span className="kl">:&nbsp;</span>{d.tglPanggil ? fmtTanggalHari(String(d.tglPanggil)) : '...............................'}</td></tr>
+              <tr><td>Waktu</td><td><span className="kl">:&nbsp;</span>{d.jamPanggil ? `Pukul ${d.jamPanggil} WIB` : '...............................'}</td></tr>
+              <tr><td>Tempat</td><td><span className="kl">:&nbsp;</span>{s.nama}</td></tr>
+              <tr><td style={{ verticalAlign: 'top' }}>Keperluan</td><td style={{ whiteSpace: 'pre-wrap' }}><span className="kl">:&nbsp;</span>{f('masalah') || 'Pembinaan dan konsultasi'}</td></tr>
             </tbody>
           </table>
           <p style={{ textIndent: 36 }}>Mengingat pentingnya hal tersebut, kami mohon Bapak/Ibu dapat hadir tepat waktu. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.</p>

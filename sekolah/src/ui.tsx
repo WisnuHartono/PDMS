@@ -16,6 +16,12 @@ export const Nav = createContext<NavCtx>({ open: () => {} })
 export const useNav = () => useContext(Nav)
 
 /** Ikon menu halaman yang sedang dibuka, untuk kepala halaman. */
+/** Status isian penting menurut label kolomnya, diisi oleh FormBagian. */
+export const StatusIsian = createContext<Record<string, 'beres' | 'perlu' | 'salah'>>({})
+export function LabelIsian({ label, hitung }: { label: string; hitung?: string }) {
+  const status = useContext(StatusIsian)[label] ?? ''
+  return <span className={`field-l ${status}`} title={label}>{/\*$/.test(label) ? <>{label.slice(0, -1)}<b className="wajib">*</b></> : label}{hitung && <i>{hitung}</i>}</span>
+}
 export const IkonHalaman = createContext('')
 
 // ---------- Widget card (gaya kartu dashboard) ----------
@@ -85,7 +91,7 @@ export function Modal({ title, onClose, children, footer, wide, besar }: { title
 export function Field({ label, children, span = 1, hint, hitung, galat }: { label: string; children: ReactNode; span?: 1 | 2 | 3 | 4 | 5 | 6; hint?: string; hitung?: string; galat?: string }) {
   return (
     <label className={`field span-${span} ${galat ? 'galat' : ''}`}>
-      <span className="field-l" title={label}>{/\*$/.test(label) ? <>{label.slice(0, -1)}<b className="wajib">*</b></> : label}{hitung && <i>{hitung}</i>}</span>
+      <LabelIsian label={label} hitung={hitung} />
       {children}
       {galat && <small className="field-galat">{galat}</small>}
       {hint && <small className="muted">{hint}</small>}

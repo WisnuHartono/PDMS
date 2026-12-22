@@ -52,8 +52,8 @@ function MapelForm({ initial, onClose }: { initial: Mapel; onClose: () => void }
     <Modal title={initial.nama ? `Ubah ${initial.nama}` : 'Mata Pelajaran Baru'} onClose={onClose} footer={<><Btn onClick={onClose}>Batal</Btn><Btn kind="primary" onClick={async () => { if (!m.nama.trim()) return toast('Nama wajib diisi'); await put('mapel', m); onClose() }}>Simpan</Btn></>}>
       <div className="form-grid">
         <Field label="Kode"><Inp obj={m} k="kode" set={set} /></Field>
-        <Field label="Nama *" span={2}><Inp obj={m} k="nama" set={set} autoFocus /></Field>
-        <Field label="Kelompok"><Inp obj={m} k="kelompok" set={set} placeholder="Umum / Muatan Lokal / Peminatan" /></Field>
+        <Field label="Nama *" span={3}><Inp obj={m} k="nama" set={set} autoFocus /></Field>
+        <Field label="Kelompok" span={2}><Inp obj={m} k="kelompok" set={set} placeholder="Umum / Muatan Lokal / Peminatan" /></Field>
         <Field label="Urutan di rapor"><Inp obj={m} k="urutan" set={set} type="number" /></Field>
         <Field label="KKM / KKTP"><Inp obj={m} k="kkm" set={set} type="number" min={0} max={100} /></Field>
       </div>

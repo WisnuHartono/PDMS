@@ -359,8 +359,6 @@ body.pratinjau { overflow: hidden; }
 .doc-sub { text-align: center; margin-bottom: 8px; }
 .doc table.ident { margin: 8px 0; border-collapse: collapse; }
 .doc table.ident td { padding: 1px 8px 1px 0; vertical-align: top; }
-.doc table.ident.wide { width: 100%; }
-.doc table.ident.wide td.lbl { width: 38%; }
 .doc table.nilai { width: 100%; border-collapse: collapse; margin: 8px 0; }
 .doc table.nilai th, .doc table.nilai td { border: 1px solid #000; padding: 3px 6px; vertical-align: top; }
 .doc table.nilai th { background: #e8e8e8; }
@@ -1099,7 +1097,6 @@ button.link { background: none; border: 0; color: var(--accent); cursor: pointer
 
 /* Rapor: judul diberi jarak, identitas selebar tabel nilai dan kolom kanan sejajar */
 .doc.rapor .doc-title { margin: 16px 0 22px; }
-.doc.rapor table.ident .kl { display: inline-block; margin-right: .55em; }
 .doc.rapor table.ident { width: 100%; margin: 10px 0 12px; }
 .doc.rapor table.ident td { padding: 2px 6px 2px 0; overflow-wrap: anywhere; }
 
@@ -1255,44 +1252,8 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
 #print-root:focus { outline: none; }
 
 /* Form satu halaman: menu bagian di kiri, kartu bagian digulir di kanan */
-.modal.besar { width: min(1120px, 100%); height: calc(100vh - 32px); }
-.modal.besar .modal-b { padding: 0; overflow: hidden; flex: 1; min-height: 0; }
-.fb { display: grid; grid-template-columns: 220px minmax(0, 1fr); height: 100%; }
-.fb-sisi { border-right: 1px solid var(--line-2); padding: 16px 12px; overflow: auto; display: flex; flex-direction: column; gap: 14px; }
-.fb-kepala { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; }
-.fb-kepala b { font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
-.fb-kepala small { color: var(--muted); }
-.fb-menu { display: flex; flex-direction: column; gap: 2px; }
-.fb-menu button { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 10px; border: 0; border-radius: 8px; background: none; color: #4b5d6e; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
-.fb-menu button:hover { background: var(--bg); }
-.fb-menu button.on { background: var(--accent-soft); color: var(--accent-2); font-weight: 700; }
-.fb-menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.fb-isi { overflow: auto; padding: 16px; background: var(--bg); overscroll-behavior: contain; }
-.fb-kartu { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 16px; margin-bottom: 14px; scroll-margin-top: 16px; }
-.fb-kartu > header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-.fb-kartu > header h4 { margin: 0; font-size: 15px; color: var(--text); }
-.fb-kartu > header p { margin: 1px 0 0; font-size: 12px; color: var(--muted); }
-.fb-ikon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-2); flex: none; }
-.fb-isi .form-grid { gap: 12px 14px; margin: 0; }
-.fb-isi .form-grid + .form-grid { margin-top: 12px; }
-.fb-isi .field { gap: 4px; min-width: 0; }
-.fb-isi input:not([type=checkbox]):not([type=radio]), .fb-isi select { height: 36px; width: 100%; }
-.fb-isi textarea { width: 100%; }
-.fb-sub + .fb-sub { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line-2); }
-.fb-sub h5 { display: flex; align-items: center; justify-content: space-between; min-height: 30px; margin: 0 0 8px; font-size: 13.5px; color: var(--text); }
-.fb-cari ul { list-style: none; margin: 4px 0 0; padding: 4px; border: 1px solid var(--line); border-radius: 8px; max-height: 264px; overflow: auto; }
-.fb-cari li { padding: 7px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; }
-.fb-cari li span { color: var(--muted); } .fb-cari li i { font-style: normal; font-variant-numeric: tabular-nums; }
-.fb-cari li:hover, .fb-cari li[aria-selected=true] { background: var(--accent-soft); }
-.fb-info { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 6px 4px 12px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-2); font-size: 13px; }
-@media (max-width: 760px) {
-  .fb { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .fb-sisi { border-right: 0; border-bottom: 1px solid var(--line-2); padding: 8px 12px; overflow: visible; min-width: 0; }
-  .fb-kepala { flex-direction: row; flex-wrap: wrap; text-align: left; } .fb-kepala .avatar { width: 36px !important; height: 36px !important; }
-  .fb-menu { flex-direction: row; overflow-x: auto; } .fb-menu button { flex: none; }
-  .fb-isi { padding: 10px; }
-  .fb-isi .span-3, .fb-isi .span-4 { grid-column: span 2; }
-}
+
+
 
 .ta-contoh { position: relative; isolation: isolate; width: min(420px, 100%); margin: 10px 0; padding: 18px 22px; background: #fff; color: #000; border: 1px solid var(--line); font: 13px/1.6 'Times New Roman', serif; }
 .ta-contoh b { display: block; text-align: center; margin-bottom: 6px; }
@@ -1389,88 +1350,10 @@ div.row-actions .btn + .btn { margin-left: 6px; }
 }
 
 /* Formulir siswa/pegawai: rapat 6 kolom, kelengkapan data, pilihan satu klik */
-.modal.besar { width: min(1280px, 100%); }
-.fb { grid-template-columns: 224px minmax(0, 1fr); }
-.fb-sisi { padding: 12px 10px; gap: 10px; }
-.fb-kepala { gap: 6px; padding: 12px 10px; border-radius: 10px; background: linear-gradient(165deg, var(--accent-soft), transparent); border: 1px solid var(--line-2); }
-.fb-kepala.seret { outline: 2px dashed var(--accent); }
-.fb-foto { position: relative; display: block; padding: 5px; border-radius: 50%; cursor: pointer; background: conic-gradient(var(--accent) var(--persen), var(--line) 0); }
-.fb-foto .avatar { display: grid; border: 3px solid var(--panel); box-sizing: content-box; }
-.fb-foto input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
-.fb-foto:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-.fb-foto-t { position: absolute; right: 2px; bottom: 2px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; border: 2px solid var(--panel); }
-.fb-nama { display: flex; flex-direction: column; align-items: center; min-width: 0; }
-.fb-kepala dl { width: 100%; margin: 2px 0 0; display: grid; gap: 2px; font-size: 12px; text-align: left; }
-.fb-kepala dl > div { display: flex; justify-content: space-between; gap: 8px; }
-.fb-kepala dt { color: var(--muted); flex: none; } .fb-kepala dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
-.fb-tautan { border: 0; background: none; padding: 2px 0; font: inherit; font-size: 12px; color: var(--accent-2); text-decoration: underline; cursor: pointer; }
-.fb-lengkap { display: grid; gap: 5px; font-size: 12px; padding: 0 2px; }
-.fb-lengkap > div:first-child { display: flex; justify-content: space-between; }
-.fb-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
-.fb-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width .25s ease; }
-.fb-lengkap button { min-height: 30px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-.fb-lengkap button:hover { border-color: var(--accent); }
-.fb-lengkap button.salah { border-color: #d97706; color: #92400e; background: #fffbeb; }
-.fb-lengkap small { color: var(--muted); }
-.fb-menu button { min-height: 32px; padding: 4px 8px; gap: 8px; }
-.fb-menu button > span { flex: 1; min-width: 0; }
-.fb-menu i { font-style: normal; font-size: 10.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
-.fb-menu i.ok { color: #15803d; } .fb-menu i.salah { color: #b45309; }
-.fb-isi { padding: 12px; }
-.fb-kartu { padding: 10px 14px 12px; margin-bottom: 10px; scroll-margin-top: 12px; }
-.fb-kartu > header { gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
-.fb-kartu > header h4 { font-size: 14px; }
-.fb-kartu > header p { margin: 0; }
-.fb-ikon { width: 26px; height: 26px; border-radius: 7px; }
-.fb-ringkas { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.fb-isi .form-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px 10px; }
-.fb-isi .form-grid + .form-grid { margin-top: 8px; }
-.fb-isi .span-5 { grid-column: span 5; } .fb-isi .span-6 { grid-column: 1 / -1; }
-.fb-isi .field { gap: 2px; }
-.fb-isi .field input:not([type=checkbox]):not([type=radio]), .fb-isi .field select { height: 32px; padding-top: 0; padding-bottom: 0; }
+
 .field-l i { float: right; font-style: normal; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
 .field.galat input { border-color: #d97706; background: #fffbeb; color: #1f2937; }
 .field-galat { color: #b45309; font-size: 11.5px; line-height: 1.25; }
-.fb-pilih { display: flex; height: 32px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); overflow: hidden; }
-.fb-pilih label { flex: 1 1 auto; display: grid; place-items: center; padding: 0 6px; font-size: 12.5px; white-space: nowrap; cursor: pointer; color: var(--text); position: relative; }
-.fb-pilih label + label { border-left: 1px solid var(--line); }
-.fb-pilih label:hover { background: var(--accent-soft); }
-.fb-pilih label.on { background: var(--accent); color: #fff; font-weight: 600; }
-.fb-pilih input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.fb-pilih label:focus-within { outline: 2px solid var(--accent-2); outline-offset: -3px; }
-.fb-pilih label.on:focus-within { outline-color: #fff; }
-.fb-info { padding: 2px 4px 2px 10px; font-size: 12.5px; min-height: 32px; }
-.fb-dua { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.fb-dua .fb-sub, .fb-sub + .fb-sub { margin: 0; padding: 8px 10px 10px; border: 1px solid var(--line); border-radius: 8px; }
-.fb-dua .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.fb-sub h5 { min-height: 22px; margin: 0 0 4px; font-size: 13px; gap: 8px; justify-content: flex-start; }
-.fb-sub h5 small { color: var(--muted); font-weight: 400; } .fb-sub h5 .fb-tautan { margin-left: auto; font-weight: 400; }
-.fb-tambah { border: 1px dashed var(--line); border-radius: 8px; background: none; min-height: 60px; color: var(--accent-2); font: inherit; font-weight: 600; cursor: pointer; }
-.fb-tambah:hover { background: var(--accent-soft); border-color: var(--accent); }
-.fb-salin { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12.5px; } .fb-salin label { flex: none; font-weight: 600; }
-.fb-salin input, .fb-saring { height: 32px !important; } .fb-salin input { flex: 1; min-width: 0; }
-.fb-salin + .fb-info { margin-bottom: 10px; }
-.fb-saring { max-width: 260px; margin-bottom: 8px; }
-.fb-isi .chips { max-height: 132px; overflow: auto; } .fb-tugas { margin: 6px 0 0; }
-.fb-status { margin-right: auto; align-self: center; font-size: 12px; color: var(--muted); } .fb-status kbd { margin: 0 4px 0 10px; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; font: inherit; font-size: 11px; }
-.fb-cari { position: relative; }
-.fb-cari ul { position: absolute; z-index: 5; top: 100%; right: 0; width: max(100%, 420px); background: var(--panel); box-shadow: 0 8px 24px rgba(15, 23, 42, .18); }
-@media (prefers-reduced-motion: reduce) { .fb-bar i { transition: none; } }
-@media screen and (max-width: 760px) {
-  .fb { grid-template-columns: minmax(0, 1fr); }
-  .fb-sisi { padding: 8px 10px; gap: 6px; }
-  .fb-kepala { flex-wrap: nowrap; padding: 6px 8px; } .fb-kepala dl { display: none; } .fb-nama { align-items: flex-start; }
-  .fb-foto { flex: none; padding: 3px; } .fb-foto-t { display: none; }
-  .fb-isi .form-grid, .fb-dua .form-grid { display: flex; flex-wrap: wrap; }
-  .fb-isi .form-grid > * { flex: 1 1 100%; } .fb-isi .form-grid > .span-1 { flex: 1 1 calc(50% - 10px); }
-  .fb-kepala .avatar { font-size: 14px !important; }
-  .fb-dua { grid-template-columns: minmax(0, 1fr); }
-  .fb-pilih { height: auto; min-height: 36px; flex-wrap: wrap; } .fb-pilih label { min-height: 34px; }
-  .fb-isi .field input:not([type=checkbox]):not([type=radio]), .fb-isi .field select { height: 36px; }
-  .fb-salin { flex-direction: column; align-items: stretch; gap: 4px; } .fb-salin input { flex: none; width: 100%; }
-  .fb-status { display: none; }
-  .fb-cari ul { width: 100%; }
-}
 
 /* Halaman login: gambar sekolah di kiri, formulir di kanan */
 .pw { position: relative; }
@@ -1617,7 +1500,7 @@ input:disabled, input:read-only:not([type=checkbox]):not([type=radio]):not([type
 .doc table.rekap th.libur, .doc table.rekap td.libur { background: #f7dcd9; }
 .doc table.rekap th, .doc table.rekap td { border-color: #7b8780; }
 .doc .box, .doc .box-h { border-color: #55615b; } .doc .box-h { background: #e2ebe5; padding: 4px 8px; } .doc .box-b { padding: 6px 8px; }
-.doc table.ident td { padding: 2px 8px 2px 0; } .doc table.ident:not(.wide) td:nth-child(2):last-child { padding-left: .55em; text-indent: -.55em; }
+.doc table.ident td { padding: 2px 8px 2px 0; } .doc table.ident td:nth-child(2):last-child { padding-left: 1em; text-indent: -1em; } .doc table.ident .kl { display: inline-block; width: 1em; text-indent: 0; }
 .doc.surat p { text-align: justify; line-height: 1.5; }
 .doc tr { break-inside: avoid; }
 .ttd-row { margin-top: 26px; } .ttd-space { height: 66px; }
@@ -1634,3 +1517,161 @@ input:disabled, input:read-only:not([type=checkbox]):not([type=radio]):not([type
   .dash .toolbar { flex-wrap: wrap; gap: 8px; height: auto; }
 }
 @media screen and (max-width: 760px) { .topbar .lampu .lampu-ms, .topbar .brand-teks .lampu .lampu-ms { display: none; } }
+
+/* ---------- Isian seragam di semua jendela dan halaman ---------- */
+:is(.modal, .content) { --garis-isi: color-mix(in srgb, var(--line) 78%, #6c7f75); --t-isi: 36px; }
+:is(.modal, .content) :is(.field, .filters) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select) { height: var(--t-isi); padding: 0 11px; border-radius: 9px; }
+:is(.modal, .content) .field textarea { padding: 8px 11px; border-radius: 9px; line-height: 1.45; }
+:is(.modal, .content) :is(.field, .filters) select { appearance: none; padding-right: 30px; text-overflow: ellipsis; background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23627268' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6.5 9.5 5.5 5.5 5.5-5.5'/%3E%3C/svg%3E") right 9px center / 15px no-repeat; }
+:is(.modal, .content) :is(.field, .filters) select:disabled { background-color: #f4f6f3; color: inherit; opacity: 1; }
+:is(.modal, .content) .filters { gap: 8px; } :is(.modal, .content) .filters .btn { height: var(--t-isi); border-radius: 9px; }
+:is(.modal, .content) .field { gap: 4px; min-width: 0; align-content: start; } :is(.modal, .content) .field-l { font-size: 12.5px; line-height: 18px; min-height: 18px; } .modal .field:focus-within > .field-l { color: var(--accent-2); }
+:is(.modal, .content) .field small { font-size: 12px; line-height: 1.35; } :is(.modal, .content) .field .radio-row { min-height: var(--t-isi); }
+.modal .form-grid { align-items: start; gap: 12px 14px; margin-bottom: 0; } .modal .form-grid + .form-grid { margin-top: 12px; }
+.modal-b > :first-child:is(h4.sec), .modal-b > * > h4.sec:first-child, .lbl-set > div > h4.sec:first-child { margin-top: 0; }
+.modal-b > :last-child { margin-bottom: 0; } .modal h4.sec { margin: 20px 0 12px; padding-bottom: 7px; } .modal .filters + .filters { margin-top: 8px; }
+.modal-h { min-height: 50px; padding: 0 12px 0 18px; } .modal-f { align-items: center; padding: 11px 18px; } .modal-f .btn { height: 34px; padding: 0 14px; }
+.modal .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; } .modal .chips .chip { min-height: 34px; padding: 5px 11px; border-radius: 9px; min-width: 0; } .modal .chips .chip input { flex: none; margin: 0; } .modal .chips .pill { justify-self: start; }
+.modal .chips:has(> .pill) { display: flex; } .modal .chips:has(> .chip:only-child) { grid-template-columns: max-content; }
+.modal .fb-isi .chips { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.modal .checklist { gap: 2px; } .modal .checklist label { gap: 10px; align-items: center; min-height: 32px; padding: 4px 8px; border-radius: 7px; } .modal .checklist input { flex: none; margin: 0; }
+.modal .notice { border-radius: 9px; padding: 10px 13px; }
+/* pilih berkas: tombol tepat di tengah tinggi kotak */
+input[type=file]:not([hidden]) { display: block; width: 100%; max-width: 460px; height: 42px !important; padding: 0 10px 0 6px !important; line-height: 40px; border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 9px; background: color-mix(in srgb, var(--accent) 3%, #fff); color: var(--muted); font-size: 13px; cursor: pointer; }
+input[type=file]::file-selector-button { height: 30px; margin: 0 11px 0 0; padding: 0 13px; vertical-align: middle; border: 0; border-radius: 7px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; line-height: 30px; cursor: pointer; } input[type=file]:hover::file-selector-button { background: var(--accent-2); }
+.fb-foto input[type=file] { height: 100% !important; max-width: none; }
+ul.lampiran { display: grid; gap: 6px; } ul.lampiran:empty { display: none; } ul.lampiran li { min-height: 36px; padding: 2px 4px 2px 11px; border: 1px solid var(--line); border-radius: 9px; } ul.lampiran li .btn { margin-left: auto; }
+/* cetak label inventaris */
+.lbl-set { gap: 24px; } .lbl-alat { margin-bottom: 10px; } .lbl-alat .btn { padding: 0 12px; } .lbl-alat select { flex: 1 1 120px; min-width: 0; }
+.lbl-list { max-height: 420px; border-radius: 10px; border-color: var(--garis-isi); } .lbl-list > .muted { padding: 14px; }
+.lbl-row { grid-template-columns: 18px minmax(0, 1fr) 62px 112px; gap: 12px; min-height: 48px; padding: 6px 12px; font-size: 13px; } .lbl-row:last-of-type { border-bottom: 0; } .lbl-row input { margin: 0; }
+.lbl-brg { display: grid; line-height: 1.35; min-width: 0; } .lbl-brg small { color: var(--muted); font-size: 12px; } .lbl-jml { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } .lbl-row > :last-child { justify-self: end; } .lbl-no { font-size: 12px; overflow-wrap: anywhere; text-align: right; }
+.lbl-tampil { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; } .lbl-tampil .chk input { margin: 0; }
+.lbl-prev { border-radius: 10px; padding: 16px; } .lbl-set p { margin: 10px 0 0; line-height: 1.45; }
+@media screen and (max-width: 760px) { :is(.modal, .content) { --t-isi: 40px; } .modal .field input:not([type=checkbox]):not([type=radio]), .modal .field select, .modal .field textarea { font-size: 16px; } .modal-b { padding: 14px; } .modal .chips { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } .lbl-row { grid-template-columns: 18px minmax(0, 1fr) auto; } .lbl-row > :last-child { grid-column: 2 / -1; justify-self: start; text-align: left; margin-top: -8px; } }
+@media print { .doc tr.kel { break-after: avoid; page-break-after: avoid; } }
+
+.profil-form .form-grid > .span-4 { grid-column: span 4; } .profil-form .form-grid > .span-6 { grid-column: 1 / -1; } @media screen and (max-width: 760px) { .profil-form .form-grid > .span-4 { grid-column: 1 / -1; } }
+.lbl-set > div { min-width: 0; } @media (max-width: 900px) { .lbl-set { grid-template-columns: minmax(0, 1fr); } }
+@media screen and (max-width: 760px) { .modal-f { flex-wrap: wrap; } .back-bar .btn { flex: none; } .back-bar .crumb { min-width: 0; } }
+.form-grid.tiga { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Judul grup menu: pita beraksen, warnanya ikut tema (sidebar gelap maupun terang) */
+.sidebar .side-group, .sidebar > div:first-child .side-group {
+  margin: 10px 10px 4px; padding: 5px 10px; border: 0; border-left: 3px solid var(--side-on-line, #fbbf24); border-radius: 4px 7px 7px 4px;
+  background: color-mix(in srgb, var(--side-on-line, #fbbf24) 17%, transparent); color: var(--side-grp-t, #fff);
+  font-size: 11px; line-height: 1.35; font-weight: 800; opacity: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+@media (max-height: 860px) { .sidebar .side-group, .sidebar > div:first-child .side-group { margin: 6px 10px 2px; padding: 3px 10px; } }
+/* ---------- Formulir siswa / guru / karyawan ---------- */
+.modal.besar { width: min(1280px, 100%); height: calc(100dvh - 32px); border-radius: 14px; }
+.modal.besar .modal-b { padding: 0; overflow: hidden; flex: 1; min-height: 0; }
+.fb { display: grid; grid-template-columns: 256px minmax(0, 1fr); height: 100%; --garis-isi: color-mix(in srgb, var(--line) 78%, #6c7f75); }
+.fb-sisi { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 14px 12px; overflow: auto; background: color-mix(in srgb, var(--accent) 5%, var(--panel)); border-right: 1px solid var(--line); }
+.fb-sisi > * { flex: none; }
+/* kartu identitas yang ikut terisi */
+.fb-kepala { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px 12px; padding: 11px 12px 12px; border-radius: 12px; background: var(--judul-bg); color: var(--judul-fg); border: 1px solid color-mix(in srgb, var(--judul-fg) 16%, transparent); box-shadow: 0 6px 16px rgba(20, 45, 32, .2); }
+.fb-kepala.seret { outline: 2px dashed var(--accent); outline-offset: 2px; }
+.fb-instansi { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-width: 0; padding-bottom: 9px; border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
+.fb-instansi img { width: 26px; height: 26px; object-fit: contain; flex: none; } .fb-instansi .ico { flex: none; }
+.fb-instansi span { display: grid; min-width: 0; line-height: 1.25; } .fb-instansi b { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fb-instansi small { font-size: 11px; opacity: .8; }
+.fb-foto { position: relative; display: block; width: 74px; height: 94px; border-radius: 8px; overflow: hidden; cursor: pointer; background: #fff; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .12); }
+.fb-foto .avatar { display: grid; width: 100% !important; height: 100% !important; border-radius: 6px; padding-bottom: 16px; background: linear-gradient(180deg, var(--accent-soft), #fff); color: var(--accent-2); } .fb-foto img.avatar { padding: 0; }
+.fb-foto input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.fb-foto-t { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 4px; height: 21px; font-size: 11px; font-weight: 600; background: var(--accent); color: #fff; }
+.fb-foto:has(img) .fb-foto-t { opacity: 0; transition: opacity .15s; } .fb-foto:has(img):is(:hover, :focus-within) .fb-foto-t { opacity: 1; }
+.fb-foto:focus-within { outline: 2px solid #f2c14e; outline-offset: 2px; }
+.fb-nama { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; min-width: 0; } .fb-nama b { font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } .fb-nama small { font-size: 12px; opacity: .85; }
+.fb-nama .fb-tautan { color: inherit; }
+.fb-kepala dl { grid-column: 1 / -1; display: grid; gap: 3px; margin: 0; font-size: 12px; } .fb-kepala dl > div { display: flex; justify-content: space-between; gap: 10px; }
+.fb-kepala dt { flex: none; opacity: .8; } .fb-kepala dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.fb-tautan { border: 0; background: none; padding: 2px 0; font: inherit; font-size: 12px; color: var(--accent-2); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+/* kelengkapan */
+.fb-lengkap { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; gap: 8px 10px; }
+@property --persen { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
+.fb-cincin { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(closest-side, var(--panel) 78%, transparent 80%), conic-gradient(var(--accent) var(--persen), var(--line) 0); transition: --persen .5s ease; } .fb-cincin b { font-size: 12px; font-variant-numeric: tabular-nums; }
+.fb-lengkap-t { display: grid; line-height: 1.3; font-size: 13px; font-weight: 600; } .fb-lengkap-t small { font-weight: 400; font-size: 12px; color: var(--muted); }
+.fb-lengkap button { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 34px; padding: 5px 8px 5px 11px; border: 1px solid var(--garis-isi); border-radius: 9px; background: var(--panel); color: var(--text); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.fb-lengkap button .ico { flex: none; transition: transform .15s; } .fb-lengkap button:hover { border-color: var(--accent); } .fb-lengkap button:hover .ico { transform: translateX(2px); }
+.fb-lengkap button.salah { border-color: #d97706; background: #fffbeb; color: #92400e; }
+/* langkah */
+.fb-menu { display: flex; flex-direction: column; }
+.fb-menu button { position: relative; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 9px 4px 6px; border: 0; border-radius: 10px; background: none; color: #46564d; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.fb-menu button > span:not(.fb-titik) { flex: 1; min-width: 0; }
+.fb-menu button + button::before { content: ''; position: absolute; left: 19px; top: -7px; width: 2px; height: 14px; background: var(--line); }
+.fb-titik { position: relative; display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--panel); border: 1.5px solid var(--garis-isi); color: var(--muted); transition: background .2s, color .2s, border-color .2s; }
+.fb-menu button:hover { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.fb-menu button.on { background: var(--panel); color: var(--accent-2); font-weight: 700; box-shadow: 0 1px 3px rgba(20, 45, 32, .16); } .fb-menu .on .fb-titik { border-color: var(--accent); color: var(--accent-2); }
+.fb-menu .beres .fb-titik { background: var(--accent); border-color: var(--accent); color: #fff; } .fb-menu .beres .ico, .fb-kartu.beres .fb-ikon .ico { animation: fb-cek .28s ease-out; }
+.fb-menu .salah .fb-titik { border-color: #d97706; color: #b45309; background: #fffbeb; }
+.fb-menu i { font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; } .fb-menu .beres i { color: var(--accent-2); } .fb-menu .salah i { color: #b45309; }
+.fb-menu button:focus-visible, .fb-lengkap button:focus-visible, .fb-tambah:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* bagian */
+.fb-isi { overflow: auto; padding: 14px; background: var(--bg); overscroll-behavior: contain; }
+.fb-kartu { margin-bottom: 14px; padding: 0 18px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); scroll-margin-top: 14px; transition: border-color .2s, box-shadow .2s; }
+.fb-kartu:last-child { margin-bottom: 0; }
+.fb-kartu:focus-within { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); box-shadow: 0 4px 16px rgba(20, 45, 32, .09); }
+.fb-kartu > header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 11px; margin: 0 -18px 14px; padding: 11px 18px; border-bottom: 1px solid var(--line-2); }
+.fb-kartu > header h4 { margin: 0; font-size: 15px; line-height: 1.3; color: var(--text); } .fb-kartu > header p { margin: 0; font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+.fb-ikon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-2); transition: background .2s, color .2s; } .fb-kartu.beres .fb-ikon { background: var(--accent); color: #fff; }
+.fb-ringkas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
+.fb-isi .form-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 14px; margin: 0; } .fb-isi .form-grid + .form-grid { margin-top: 12px; }
+.fb-isi .span-5 { grid-column: span 5; } .fb-isi .span-6 { grid-column: 1 / -1; }
+/* isian */
+.fb-isi .field { gap: 4px; min-width: 0; }
+.fb-isi .field-l { display: flex; align-items: center; gap: 5px; font-size: 12.5px; line-height: 1.4; transition: color .15s; white-space: nowrap; } .fb-isi .field-l i { float: none; margin-left: auto; font-size: 11.5px; } .fb-isi .field-l .wajib { margin-left: -5px; }
+.fb-isi .field:focus-within .field-l { color: var(--accent-2); }
+.fb-isi .field-l:is(.perlu, .beres, .salah)::after { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: #e0a02c; } .fb-isi .field-l.salah::after { background: #c2410c; }
+.fb-isi .field-l.beres::after { width: 11px; height: 6px; margin: -4px 0 0 1px; border-radius: 0; background: none; border: solid var(--accent); border-width: 0 0 2px 2px; rotate: -45deg; scale: .75; }
+.fb-isi .field-l i { order: 2; }
+.fb-isi input:not([type=checkbox]):not([type=radio]), .fb-isi select { width: 100%; height: var(--t-isi); padding: 0 11px; border-radius: 9px; font-size: 14px; transition: border-color .15s, box-shadow .15s; }
+.fb-isi textarea { width: 100%; padding: 8px 11px; border-radius: 9px; }
+.fb-isi select { appearance: none; padding-right: 30px; background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23627268' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6.5 9.5 5.5 5.5 5.5-5.5'/%3E%3C/svg%3E") right 9px center / 15px no-repeat; }
+.fb-isi :is(input:not([type=checkbox]):not([type=radio]), select, textarea):focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+.fb-isi .field.galat input { border-color: #d97706; background: #fffbeb; }
+.fb-pilih { display: flex; gap: 3px; height: var(--t-isi); padding: 3px; border-radius: 9px; background: color-mix(in srgb, var(--accent) 9%, var(--bg)); box-shadow: inset 0 0 0 1px var(--garis-isi); }
+.fb-pilih label { position: relative; flex: 1 1 auto; display: grid; place-items: center; padding: 0 8px; border-radius: 7px; font-size: 13px; white-space: nowrap; color: var(--text); cursor: pointer; transition: background .15s, color .15s; }
+.fb-pilih label:hover { background: color-mix(in srgb, var(--panel) 75%, transparent); } .fb-pilih label.on { background: var(--accent); color: #fff; font-weight: 600; box-shadow: 0 1px 3px rgba(20, 45, 32, .3); }
+.fb-pilih input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; } .fb-pilih label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fb-nomor { position: relative; display: block; } .fb-nomor::after { content: ''; position: absolute; left: 9px; bottom: 4px; width: calc((100% - 18px) * var(--isi-n, 1)); height: 2px; border-radius: 1px; background: linear-gradient(90deg, #e0a02c var(--isi), transparent 0); pointer-events: none; } .fb-nomor.pas::after { background: var(--accent); }
+.fb-nomor input { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.fb-hitung { display: grid; grid-template-columns: 32px minmax(0, 1fr) 32px; height: var(--t-isi); border: 1px solid var(--garis-isi); border-radius: 9px; overflow: hidden; background: var(--panel); } .fb-hitung:hover, .fb-hitung:focus-within { border-color: var(--accent); } .fb-hitung:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+.fb-isi .fb-hitung input { height: 100%; padding: 0; border: 0; border-radius: 0; text-align: center; appearance: textfield; box-shadow: none !important; } .fb-hitung input::-webkit-inner-spin-button { display: none; }
+.fb-hitung button { display: grid; place-items: center; border: 0; padding: 0; background: var(--accent-soft); color: var(--accent-2); cursor: pointer; } .fb-hitung button:hover:not(:disabled) { background: var(--accent); color: #fff; } .fb-hitung button:disabled { opacity: .4; cursor: default; }
+/* daftar saran */
+.fb-kombo, .fb-cari { position: relative; } .fb-kombo { min-width: 0; } .fb-isi .fb-kombo input { padding-right: 28px; text-overflow: ellipsis; }
+.fb-kombo > .ico { position: absolute; right: 9px; top: calc(var(--t-isi) / 2 - 7.5px); color: #627268; pointer-events: none; transition: rotate .15s; } .fb-kombo:has([aria-expanded=true]) > .ico { rotate: 180deg; }
+.fb-kombo ul, .fb-cari ul { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; min-width: 100%; max-height: 236px; overflow: auto; margin: 0; padding: 5px; list-style: none; border: 1px solid var(--garis-isi); border-radius: 10px; background: var(--panel); box-shadow: 0 12px 30px rgba(20, 45, 32, .2); scroll-margin: 12px; animation: fb-turun .14s ease-out; }
+.fb-cari ul { left: auto; right: 0; width: max(100%, 420px); max-height: 270px; }
+.fb-kombo li { display: flex; align-items: center; justify-content: space-between; gap: 14px; white-space: nowrap; } .fb-kombo li.on { color: var(--accent-2); font-weight: 600; }
+.fb-kombo li, .fb-cari li { padding: 8px 10px; border-radius: 7px; font-size: 13px; cursor: pointer; } .fb-cari li span { color: var(--muted); } .fb-cari li i { font-style: normal; font-variant-numeric: tabular-nums; }
+:is(.fb-kombo, .fb-cari) li:is(:hover, [aria-selected=true]) { background: var(--accent-soft); }
+/* saran, orang tua, mapel */
+.fb-info { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; padding: 3px 5px 3px 13px; border-radius: 9px; background: #fff7e0; border: 1px solid #ecd08a; color: #5f4708; font-size: 13px; animation: fb-turun .2s ease-out; } .fb-info .btn { flex: none; background: #fff; border: 1px solid #ddb95a; color: #5f4708; font-weight: 600; }
+.fb-dua { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } .fb-dua .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px 12px; }
+.fb-sub { min-width: 0; padding: 11px 14px 14px; border: 1px solid var(--line); border-radius: 11px; background: color-mix(in srgb, var(--accent) 3%, var(--panel)); }
+.fb-sub h5 { display: flex; align-items: center; gap: 8px; min-height: 24px; margin: 0 0 8px; font-size: 14px; color: var(--text); } .fb-sub h5 small { font-weight: 400; color: var(--muted); } .fb-sub h5 .fb-tautan { margin-left: auto; font-weight: 400; } .fb-sub > .fb-tautan { margin-top: 6px; }
+.fb-tambah { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 60px; border: 1.5px dashed var(--garis-isi); border-radius: 11px; background: none; color: var(--accent-2); font: inherit; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s; } .fb-tambah:hover { background: var(--accent-soft); border-color: var(--accent); }
+.fb-salin { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; font-size: 13px; } .fb-salin label { flex: none; font-weight: 600; } .fb-salin .fb-kombo { flex: 1; } .fb-salin + .fb-info { margin-bottom: 14px; }
+.fb-isi .fb-saring { max-width: 280px; margin-bottom: 10px; } .fb-isi .chips { max-height: 150px; overflow: auto; } .fb-isi .chip { min-height: 32px; border-radius: 16px; } .fb-tugas { margin: 10px 0 0; }
+.fb-status { display: flex; align-items: center; gap: 5px; margin-right: auto; align-self: center; font-size: 12px; color: var(--muted); } .fb-status em { display: flex; align-items: center; gap: 7px; font-style: normal; } .fb-status em::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--line); } .fb-status.ubah em { color: #7a5200; font-weight: 600; } .fb-status.ubah em::before { background: #e0a02c; }
+.fb-status kbd { margin-left: 12px; padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--panel); font: inherit; font-size: 11px; }
+@keyframes fb-turun { from { opacity: 0; transform: translateY(-5px); } }
+@keyframes fb-cek { from { scale: .3; opacity: 0; } 70% { scale: 1.2; } }
+@media (prefers-reduced-motion: reduce) { .fb *, .fb *::before, .fb *::after { animation: none !important; transition: none !important; } }
+@media screen and (min-width: 761px) and (max-height: 800px) { .fb-sisi { gap: 9px; padding: 10px; } .fb-menu button { min-height: 34px; } .fb-titik { width: 25px; height: 25px; } .fb-menu button + button::before { left: 17.5px; top: -5px; height: 10px; } .fb-foto { width: 66px; height: 80px; } .fb-kepala { grid-template-columns: 66px minmax(0, 1fr); gap: 8px 10px; padding: 9px 10px; } }
+@media screen and (max-width: 1000px) { .fb-status kbd, .fb-status { font-size: 0; } .fb-status em { font-size: 12px; } .fb-status kbd { display: none; } }
+@media screen and (max-width: 760px) {
+  .modal-bg:has(.besar) { padding: 0; } .modal.besar { height: 100dvh; max-height: none; border-radius: 0; }
+  .fb { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .fb-sisi { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 8px 10px 0; overflow: visible; border-right: 0; border-bottom: 1px solid var(--line); }
+  .fb-kepala { grid-template-columns: 40px minmax(0, 1fr); gap: 0 10px; padding: 6px 8px; } .fb-instansi, .fb-kepala dl, .fb-foto-t { display: none; } .fb-foto { width: 40px; height: 46px; } .fb-foto .avatar { padding: 0; font-size: 14px !important; } .fb-nama b { font-size: 14px; -webkit-line-clamp: 1; } .fb-nama .fb-tautan { display: none; }
+  .fb-lengkap { display: contents; } .fb-lengkap-t { display: none; } .fb-cincin { align-self: center; } .fb-lengkap button { order: 1; } .fb-menu { order: 2; }
+  .fb-menu { grid-column: 1 / -1; flex-direction: row; gap: 4px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; } .fb-menu button { flex: none; min-height: 40px; } .fb-menu button + button::before { display: none; } .fb-menu button > span:not(.fb-titik) { white-space: nowrap; }
+  .fb-isi { padding: 10px; } .fb-kartu { padding: 0 12px 14px; scroll-margin-top: 10px; } .fb-kartu > header { margin: 0 -12px 12px; padding: 10px 12px; } .fb-kartu > header > div:not(.fb-ringkas) { flex: 1; min-width: 0; } .fb-ringkas { margin-left: 0; } .fb-ringkas:empty { display: none; }
+  .fb-isi .form-grid, .fb-dua .form-grid { display: flex; flex-wrap: wrap; gap: 11px 10px; } .fb-isi .form-grid > * { flex: 1 1 100%; } .fb-isi .form-grid > .span-1 { flex: 1 1 calc(50% - 10px); }
+  .fb-dua { grid-template-columns: minmax(0, 1fr); } .fb-sub { padding: 10px 11px 12px; }
+  .fb-isi input:not([type=checkbox]):not([type=radio]), .fb-isi select { font-size: 16px; }
+  .fb-pilih { height: auto; min-height: var(--t-isi); flex-wrap: wrap; } .fb-pilih label { min-height: 34px; }
+  .fb-salin { flex-direction: column; align-items: stretch; gap: 5px; } .fb-cari ul { width: 100%; } .fb-status { display: none; }
+}
+.doc table.rincian { width: 100%; margin: 8px 0 12px; border-collapse: collapse; } .doc table.rincian td { border: 0; padding: 2.5px 0; line-height: 1.35; vertical-align: top; color: #000; } .doc table.rincian td:nth-child(1) { width: 34%; } .doc table.rincian td:nth-child(2) { width: 1.1em; }

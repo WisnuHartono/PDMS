@@ -1,9 +1,10 @@
 // Form satu halaman: semua bagian ditumpuk dan digulir, menu di kiri melompat ke bagian dan mengikuti posisi gulir.
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent as KeyEvt, type ReactNode } from 'react'
 import { Icon, type IconName } from './icons'
 import { angka } from './isian'
 import { linkWa } from './keuangan'
-import { Avatar, Btn, Field, Inp, tanya, toast } from './ui'
+import { useSekolah } from './store'
+import { Avatar, Btn, Field, Inp, LabelIsian, StatusIsian, tanya, toast } from './ui'
 import { fotoKecil } from './util'
 import { cariWilayah, isiDari, muatWilayah, tebakAlamat, type Wilayah, type WilayahIsi } from './wilayah'
 
@@ -13,7 +14,14 @@ export interface Bagian { id: string; judul: string; ket?: string; ikon: IconNam
 
 const terisi = (c: Cek) => c.v !== undefined && c.v !== null && String(c.v).trim() !== ''
 
-export function FormBagian({ foto, nama, sub, fakta, onFoto, bagian }: { foto?: string; nama: string; sub: string; fakta: [string, ReactNode][]; onFoto: (f?: string) => void; bagian: Bagian[] }) {
+const hitung = (b: Bagian) => {
+  const c = b.cek ?? []
+  const n = c.filter((x) => terisi(x) && !x.salah).length
+  return { total: c.length, n, salah: c.some((x) => x.salah), beres: c.length > 0 && n === c.length }
+}
+
+export function FormBagian({ kartu, foto, nama, sub, fakta, onFoto, bagian }: { kartu: string; foto?: string; nama: string; sub: string; fakta: [string, ReactNode][]; onFoto: (f?: string) => void; bagian: Bagian[] }) {
+  const sekolah = useSekolah()
   const gulir = useRef<HTMLDivElement>(null)
   const kunci = useRef(false) // setelah menu diklik, sorotan tidak berubah sampai pengguna menggulir sendiri
   const [aktif, setAktif] = useState(bagian[0].id)
@@ -43,49 +51,68 @@ export function FormBagian({ foto, nama, sub, fakta, onFoto, bagian }: { foto?: 
     if (!f.type.startsWith('image/')) return toast('Berkas foto harus berupa gambar')
     try { onFoto(await fotoKecil(f)) } catch { toast('Foto tidak bisa dibaca') }
   }
+  // Enter pindah ke isian berikutnya; kelompok pilihan dihitung satu isian
+  const tekan = (e: KeyEvt<HTMLDivElement>) => {
+    lepas()
+    const t = e.target as HTMLElement
+    if (e.key !== 'Enter' || e.defaultPrevented || e.ctrlKey || e.metaKey || !t.matches('input, select')) return
+    e.preventDefault()
+    const grup = t.closest('.fb-pilih')
+    const tujuan = [...e.currentTarget.querySelectorAll<HTMLElement>('input:not(:disabled):not([type=radio]):not([type=checkbox]), select, textarea, .fb-pilih')]
+      .find((x) => x !== grup && t.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING)
+    const k = tujuan?.matches('.fb-pilih') ? tujuan.querySelector<HTMLElement>('input:checked') ?? tujuan.querySelector<HTMLElement>('input') : tujuan
+    k?.focus()
+  }
   return (
     <div className="fb">
       <aside className="fb-sisi">
         <div className={`fb-kepala ${seret ? 'seret' : ''}`} onDragOver={(e) => { e.preventDefault(); setSeret(true) }} onDragLeave={() => setSeret(false)}
           onDrop={(e) => { e.preventDefault(); setSeret(false); pasangFoto(e.dataTransfer.files[0]) }}>
-          <label className="fb-foto" title="Klik atau seret gambar ke sini" style={{ '--persen': `${persen}%` } as CSSProperties}>
+          <div className="fb-instansi">{sekolah.logo ? <img src={sekolah.logo} alt="" /> : <Icon name="school" size={18} />}<span><b>{sekolah.nama}</b><small>{kartu}</small></span></div>
+          <label className="fb-foto" title="Klik atau seret gambar ke sini">
             <Avatar nama={nama || '?'} foto={foto} size={72} />
-            <span className="fb-foto-t"><Icon name="upload" size={13} /></span>
+            <span className="fb-foto-t"><Icon name="kamera" size={13} /> {foto ? 'Ganti' : 'Foto'}</span>
             <input type="file" accept="image/*" aria-label="Pilih foto" onChange={(e) => { pasangFoto(e.target.files?.[0]); e.target.value = '' }} />
           </label>
-          <div className="fb-nama"><b>{nama || 'Belum bernama'}</b><small>{sub}</small>
+          <div className="fb-nama"><b>{nama || 'Nama lengkap'}</b><small>{sub}</small>
             {foto && <button type="button" className="fb-tautan" onClick={() => onFoto(undefined)}>Hapus foto</button>}</div>
           {fakta.length > 0 && <dl>{fakta.map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{v}</dd></div>)}</dl>}
         </div>
-        <div className="fb-lengkap" aria-live="polite">
-          <div><span>Kelengkapan</span><b>{persen}%</b></div>
-          <div className="fb-bar"><i style={{ width: `${persen}%` }} /></div>
-          {lanjut
-            ? <button type="button" className={lanjut.salah ? 'salah' : ''} title={lanjut.salah} onClick={() => isi(lanjut)}>{lanjut.salah ? 'Periksa' : 'Isi berikutnya'}: <b>{lanjut.l.replace(' *', '')}</b></button>
-            : <small>Data penting sudah lengkap</small>}
+        <div className={`fb-lengkap ${persen === 100 ? 'penuh' : ''}`} aria-live="polite">
+          <div className="fb-cincin" style={{ '--persen': `${persen}%` } as CSSProperties}><b>{persen}%</b></div>
+          <div className="fb-lengkap-t"><span>Data penting</span><small>{persen === 100 ? 'Sudah lengkap' : `${jml} dari ${semua.length} terisi`}</small></div>
+          {lanjut && <button type="button" className={lanjut.salah ? 'salah' : ''} title={lanjut.salah} onClick={() => isi(lanjut)}><span>{lanjut.salah ? 'Periksa' : 'Isi berikutnya'}: <b>{lanjut.l.replace(' *', '')}</b></span><Icon name="chevR" size={14} /></button>}
         </div>
         <nav className="fb-menu" aria-label="Bagian formulir">
           {bagian.map((b) => {
-            const c = b.cek ?? []; const n = c.filter((x) => terisi(x) && !x.salah).length; const salah = c.some((x) => x.salah)
+            const { total, n, salah, beres } = hitung(b)
             return (
-              <button key={b.id} type="button" className={aktif === b.id ? 'on' : ''} aria-current={aktif === b.id ? 'true' : undefined} onClick={() => ke(b.id)}>
-                <Icon name={b.ikon} size={16} /><span>{b.judul}</span>
-                {c.length > 0 && <i className={salah ? 'salah' : n === c.length ? 'ok' : ''}>{salah ? 'Periksa' : n === c.length ? 'Lengkap' : `${n}/${c.length}`}</i>}
+              <button key={b.id} type="button" className={`${aktif === b.id ? 'on' : ''} ${salah ? 'salah' : beres ? 'beres' : ''}`} aria-current={aktif === b.id ? 'true' : undefined} onClick={() => ke(b.id)}>
+                <span className="fb-titik"><Icon name={beres ? 'cek' : b.ikon} size={15} /></span><span>{b.judul}</span>
+                {total > 0 && <i>{salah ? 'Periksa' : beres ? 'Lengkap' : `${n}/${total}`}</i>}
               </button>
             )
           })}
         </nav>
       </aside>
-      <div className="fb-isi" ref={gulir} onScroll={ikuti} onWheel={lepas} onPointerDown={lepas} onKeyDown={lepas} onTouchMove={lepas}>
-        {bagian.map((b) => (
-          <section key={b.id} className="fb-kartu" data-bagian={b.id} aria-label={b.judul}>
-            <header><span className="fb-ikon"><Icon name={b.ikon} size={15} /></span><h4>{b.judul}</h4>{b.ket && <p>{b.ket}</p>}{b.info && <div className="fb-ringkas">{b.info}</div>}</header>
-            {b.isi}
-          </section>
-        ))}
+      <div className="fb-isi" ref={gulir} onScroll={ikuti} onWheel={lepas} onPointerDown={lepas} onKeyDown={tekan} onTouchMove={lepas}>
+        {bagian.map((b) => {
+          const { beres } = hitung(b)
+          return (
+            <section key={b.id} className={`fb-kartu ${beres ? 'beres' : ''}`} data-bagian={b.id} aria-label={b.judul}>
+              <header><span className="fb-ikon"><Icon name={beres ? 'cek' : b.ikon} size={18} /></span><div><h4>{b.judul}</h4>{b.ket && <p>{b.ket}</p>}</div>{b.info && <div className="fb-ringkas">{b.info}</div>}</header>
+              <StatusIsian.Provider value={Object.fromEntries((b.cek ?? []).map((c) => [c.l, c.salah ? 'salah' : terisi(c) ? 'beres' : 'perlu']))}>{b.isi}</StatusIsian.Provider>
+            </section>
+          )
+        })}
       </div>
     </div>
   )
+}
+
+/** Baris bawah formulir: keadaan simpan dan pintasan papan ketik. */
+export function StatusForm({ berubah }: { berubah: boolean }) {
+  return <span className={`fb-status ${berubah ? 'ubah' : ''}`}><em>{berubah ? 'Ada perubahan belum disimpan' : 'Belum ada perubahan'}</em><kbd>Enter</kbd> isian berikutnya<kbd>Ctrl+S</kbd> simpan</span>
 }
 
 type Pasang<T> = (p: Partial<T>) => void
@@ -96,7 +123,7 @@ export function Pilihan<T>({ label, obj, k, set, opsi, span = 1, wajib }: { labe
   const nama = useId()
   return (
     <div className={`field span-${span}`} role="radiogroup" aria-label={label}>
-      <span className="field-l" title={label}>{label}</span>
+      <LabelIsian label={label} />
       <div className="fb-pilih">
         {opsi.map((o) => {
           const [v, l] = Array.isArray(o) ? o : [o, o]
@@ -108,10 +135,58 @@ export function Pilihan<T>({ label, obj, k, set, opsi, span = 1, wajib }: { labe
   )
 }
 
+/** Kotak teks dengan daftar saran yang bisa disaring, dipilih dengan klik atau panah + Enter. Teks bebas tetap boleh. */
+export function Kombo({ id, value, onChange, saran, placeholder }: { id: string; value: string; onChange: (v: string) => void; saran: string[]; placeholder?: string }) {
+  const [buka, setBuka] = useState(false)
+  const [pilih, setPilih] = useState(-1)
+  const daftar = useRef<HTMLUListElement>(null)
+  const q = value.trim().toLowerCase()
+  const cocok = (!q || saran.includes(value) ? saran : saran.filter((x) => x.toLowerCase().includes(q))).slice(0, 60)
+  const tampil = buka && cocok.length > 0
+  useEffect(() => { if (tampil) daftar.current?.scrollIntoView({ block: 'nearest' }) }, [tampil])
+  useEffect(() => { daftar.current?.children[pilih]?.scrollIntoView({ block: 'nearest' }) }, [pilih])
+  const ambil = (v: string) => { onChange(v); setBuka(false); setPilih(-1) }
+  const geser = (n: number) => { setBuka(true); setPilih((i) => (tampil ? (i + n + cocok.length) % cocok.length : Math.max(0, cocok.indexOf(value)))) }
+  return (
+    <div className="fb-kombo" onBlur={() => { setBuka(false); setPilih(-1) }}>
+      <input id={id} role="combobox" aria-expanded={tampil} aria-controls={`${id}-l`} aria-activedescendant={tampil && pilih >= 0 ? `${id}-${pilih}` : undefined} aria-autocomplete="list" autoComplete="off" placeholder={placeholder} value={value}
+        onClick={() => setBuka(true)} onChange={(e) => { onChange(e.target.value); setBuka(true); setPilih(-1) }}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown') { e.preventDefault(); geser(1) }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); geser(-1) }
+          else if (e.key === 'Enter' && tampil && cocok[pilih]) { e.preventDefault(); ambil(cocok[pilih]) }
+          else if (e.key === 'Escape' && tampil) { e.stopPropagation(); setBuka(false) }
+        }} />
+      <Icon name="bawah" size={15} />
+      {tampil && (
+        <ul id={`${id}-l`} ref={daftar} role="listbox">
+          {cocok.map((x, i) => <li key={x} id={`${id}-${i}`} role="option" aria-selected={i === pilih} className={x === value ? 'on' : ''} onMouseDown={(e) => { e.preventDefault(); ambil(x) }}>{x}{x === value && <Icon name="cek" size={14} />}</li>)}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 /** Isian teks bebas dengan daftar saran. */
-export function Usul<T>({ label, obj, k, set, saran, span = 1, ...rest }: { label: string; obj: T; k: keyof T; set: Pasang<T>; saran: string[]; span?: Span; placeholder?: string }) {
+export function Usul<T>({ label, obj, k, set, saran, span = 1, placeholder }: { label: string; obj: T; k: keyof T; set: Pasang<T>; saran: string[]; span?: Span; placeholder?: string }) {
   const id = useId()
-  return <Field label={label} span={span}><Inp obj={obj} k={k} set={set} list={id} autoComplete="off" {...rest} /><datalist id={id}>{saran.map((x) => <option key={x} value={x} />)}</datalist></Field>
+  return <div className={`field span-${span}`}><label htmlFor={id}><LabelIsian label={label} /></label><Kombo id={id} value={String(obj[k] ?? '')} onChange={(v) => set({ [k]: v || undefined } as Partial<T>)} saran={saran} placeholder={placeholder} /></div>
+}
+
+/** Bilangan kecil dengan tombol kurang/tambah. */
+export function Hitungan<T>({ label, obj, k, set, min = 0, mulai = min, span = 1 }: { label: string; obj: T; k: keyof T; set: Pasang<T>; min?: number; mulai?: number; span?: Span }) {
+  const id = useId()
+  const v = obj[k] as number | undefined
+  const ubah = (n: number) => set({ [k]: v === undefined ? mulai : Math.max(min, v + n) } as Partial<T>)
+  return (
+    <div className={`field span-${span}`}><label htmlFor={id}><LabelIsian label={label} /></label>
+      <div className="fb-hitung">
+        <button type="button" tabIndex={-1} aria-label={`Kurangi ${label}`} disabled={v !== undefined && v <= min} onClick={() => ubah(-1)}><Icon name="minus" size={14} /></button>
+        <Inp id={id} obj={obj} k={k} set={set} type="number" min={min} />
+        <button type="button" tabIndex={-1} aria-label={`Tambah ${label}`} onClick={() => ubah(1)}><Icon name="plus" size={14} /></button>
+      </div>
+    </div>
+  )
 }
 
 /** Nomor dengan panjang tetap: selain angka dibuang, jumlah digit dihitung. `ganda` = nama pemilik nomor yang sama. */
@@ -121,7 +196,7 @@ export function Nomor<T>({ label, obj, k, set, n, span = 1, ganda }: { label: st
   const salah = salahNomor(v, n, ganda)
   return (
     <Field label={label} span={span} hitung={v ? `${v.length}/${n}` : undefined} galat={keluar || ganda ? salah : undefined}>
-      <input value={v} inputMode="numeric" aria-invalid={!!salah && keluar} onFocus={() => setKeluar(false)} onBlur={() => setKeluar(true)} onChange={(e) => set({ [k]: angka(e.target.value, n) || undefined } as Partial<T>)} />
+      <span className={`fb-nomor ${v.length === n && !ganda ? 'pas' : ''}`} style={{ '--isi': `${(v.length / n) * 100}%` } as CSSProperties}><input value={v} inputMode="numeric" aria-invalid={!!salah && keluar} onFocus={() => setKeluar(false)} onBlur={() => setKeluar(true)} onChange={(e) => set({ [k]: angka(e.target.value, n) || undefined } as Partial<T>)} /></span>
     </Field>
   )
 }

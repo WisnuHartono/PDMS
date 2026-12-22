@@ -137,8 +137,16 @@ export function PrintHost() {
         // Blok yang tidak boleh terbelah (tabel berdampingan, kotak catatan, tanda tangan) dipindah utuh ke halaman berikutnya,
         // kecuali lebih tinggi dari satu halaman.
         const atom = Array.from(d.querySelectorAll<HTMLElement>('.two, .box, .ttd-row')).filter((e) => e.getBoundingClientRect().height <= C)
-        const batas = Array.from(d.querySelectorAll<HTMLElement>('tr, p, li, .box, .ttd-row, .two, .kvn, .kvg, .induk-top, .asm-rapor, img, table')).filter((e) => !atom.some((a) => a !== e && a.contains(e))).map((e) => e.getBoundingClientRect().bottom - dTop).filter((v) => v > 0).sort((x, y) => x - y)
+        const batas = Array.from(d.querySelectorAll<HTMLElement>('tr, p, li, .box, .ttd-row, .two, .kvn, .kvg, .induk-top, .asm-rapor, img, table')).filter((e) => !e.classList.contains('kel') && !atom.some((a) => a !== e && a.contains(e))).map((e) => e.getBoundingClientRect().bottom - dTop).filter((v) => v > 0).sort((x, y) => x - y)
         const tabel = Array.from(d.querySelectorAll<HTMLTableElement>('table')).filter((t) => t.tHead).map((t) => { const r = t.getBoundingClientRect(); return { t, top: r.top - dTop, bottom: r.bottom - dTop, h: t.tHead!.getBoundingClientRect().height } })
+        // Baris/paragraf yang lebih tinggi dari satu halaman terpaksa dibelah: potong di sela baris teks, bukan di tengah huruf.
+        const sebelumTeks = (limit: number) => {
+          const w = document.createTreeWalker(d, NodeFilter.SHOW_TEXT), rg = document.createRange(), teks: { a: number; b: number }[] = []
+          while (w.nextNode()) { rg.selectNodeContents(w.currentNode); for (const q of Array.from(rg.getClientRects())) teks.push({ a: q.top - dTop, b: q.bottom - dTop }) }
+          let e = limit
+          for (let i = 0; i < 20; i++) { const kena = teks.filter((q) => q.a < e - 0.5 && q.b > e + 0.5 && q.b - q.a < 200); if (!kena.length) break; e = Math.min(...kena.map((q) => q.a)) }
+          return e > limit - 200 ? e : limit
+        }
         const halamanDoc: { s: number; e: number; hdr?: (typeof tabel)[number] }[] = []
         let a = 0
         while (a < tinggi - 1) {
@@ -147,7 +155,7 @@ export function PrintHost() {
           const kap = C - (hdr?.h ?? 0)
           const limit = a + kap
           let e = tinggi
-          if (tinggi > limit + 1) { const ok = batas.filter((v) => v > a + C * 0.3 && v <= limit + 0.5); e = ok.length ? ok[ok.length - 1] : limit }
+          if (tinggi > limit + 1) { const muat = batas.filter((v) => v > a + 20 && v <= limit + 0.5); e = muat.length ? muat[muat.length - 1] : sebelumTeks(limit) }
           halamanDoc.push({ s: a, e, hdr }); a = e
         }
         const n = halamanDoc.length
@@ -156,7 +164,7 @@ export function PrintHost() {
           lb.className = `pp-sheet${land ? ' landscape' : ''}`
           lb.style.cssText = `width:${W}px;height:${H}px;padding:${my}px ${mx}px ${myb}px`
           const hh = hdr?.h ?? 0
-          const win = document.createElement('div'); win.className = 'pp-win'; win.style.height = `${e0 - s0 + hh}px`
+          const win = document.createElement('div'); win.className = 'pp-win'; const garis = tabel.some((x) => x.top < e0 && x.bottom > e0 + 1) ? 0.5 : 0; win.style.height = `${e0 - s0 + hh + garis}px` // +0,5px: garis bawah baris terakhir
           const kl = document.createElement('div'); kl.className = 'pp-klon'; kl.style.cssText = `top:${hh - s0}px;width:${cw}px`
           const c = d.cloneNode(true) as HTMLElement
           c.classList.remove('pp-sumber'); c.style.cssText = 'width:100%;min-height:0;padding:0;margin:0;box-shadow:none'
@@ -166,7 +174,7 @@ export function PrintHost() {
             const wrap = d.cloneNode(false) as HTMLElement
             wrap.classList.remove('pp-sumber'); wrap.style.cssText = 'position:absolute;left:0;top:0;width:100%;min-height:0;padding:0;margin:0;box-shadow:none;background:#fff;z-index:2'
             const tb = hdr.t.cloneNode(false) as HTMLTableElement
-            tb.style.width = `${hdr.t.getBoundingClientRect().width}px`; tb.style.marginLeft = `${hdr.t.getBoundingClientRect().left - d.getBoundingClientRect().left}px`; tb.style.marginTop = '0'
+            tb.style.width = `${hdr.t.getBoundingClientRect().width}px`; tb.style.marginLeft = `${hdr.t.getBoundingClientRect().left - d.getBoundingClientRect().left}px`; tb.style.marginTop = '0'; tb.style.marginBottom = '0' // margin bawah ikut berlatar putih dan menutupi baris pertama
             const th = hdr.t.tHead!.cloneNode(true) as HTMLTableSectionElement
             Array.from(hdr.t.tHead!.rows[0].cells).forEach((cell, k) => { (th.rows[0].cells[k] as HTMLElement).style.width = `${cell.getBoundingClientRect().width}px` })
             tb.appendChild(th); wrap.appendChild(tb); win.appendChild(wrap)
@@ -174,7 +182,7 @@ export function PrintHost() {
             out.appendChild(lb); lb.style.visibility = 'hidden'
             const nyata = tb.getBoundingClientRect().height
             lb.remove(); lb.style.visibility = ''
-            if (nyata && Math.abs(nyata - hh) > 0.5) { kl.style.top = `${nyata - s0}px`; win.style.height = `${e0 - s0 + nyata}px` }
+            if (nyata && Math.abs(nyata - hh) > 0.5) { kl.style.top = `${nyata - s0}px`; win.style.height = `${e0 - s0 + nyata + garis}px` }
           }
           // garis penutup + footer: identitas dokumen di kiri, nomor halaman di kanan
           const no = document.createElement('div'); no.className = 'pp-no'; no.style.cssText = `left:${mx}px;right:${mx}px;bottom:${land ? MARGIN.lanskap.b - 6 : MARGIN.potret.b - 8}mm`
