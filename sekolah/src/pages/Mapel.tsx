@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { put, remove, useCol } from '../store'
+import { put, remove, useCol, useSekolah } from '../store'
 import { JENJANG, type Jenjang, type Mapel } from '../types'
-import { Btn, Card, Empty, Field, Inp, Modal, PageHead, toast, tanya } from '../ui'
+import { Btn, Card, Empty, Field, Inp, Modal, PageHead, Ringkas, toast, tanya } from '../ui'
 import { uid } from '../util'
 
 export default function MapelPage() {
   const mapel = useCol('mapel')
+  const sekolah = useSekolah()
   const [jenjang, setJenjang] = useState('')
   const [edit, setEdit] = useState<Mapel | null>(null)
   const list = mapel.filter((m) => !jenjang || m.jenjang.includes(jenjang as Jenjang)).sort((a, b) => a.urutan - b.urutan)
@@ -14,7 +15,11 @@ export default function MapelPage() {
       <PageHead title="Mata Pelajaran" sub="Mapel, elemen capaian PAUD, atau subject kurikulum internasional, beserta KKM/KKTP">
         <Btn icon="plus" kind="primary" onClick={() => setEdit({ id: uid(), kode: '', nama: '', jenjang: jenjang ? [jenjang as Jenjang] : ['SD'], urutan: (mapel.reduce((a, m) => Math.max(a, m.urutan), 0) || 0) + 1, kkm: 70 })}>Tambah Mapel</Btn>
       </PageHead>
-      <Card title={`${list.length} mata pelajaran`} actions={<select value={jenjang} onChange={(e) => setJenjang(e.target.value)}><option value="">Semua jenjang</option>{JENJANG.map((j) => <option key={j}>{j}</option>)}</select>}>
+      <Ringkas butir={[
+        { l: 'Mata pelajaran', v: mapel.length, ket: 'semua jenjang', icon: 'mapel' },
+        ...sekolah.jenjang.slice(0, 4).map((j) => { const m = mapel.filter((x) => x.jenjang.includes(j)); const k = m.map((x) => x.kkm).filter((x): x is number => !!x); return { l: `Jenjang ${j}`, v: m.length, ket: k.length ? `KKM ${Math.min(...k) === Math.max(...k) ? k[0] : `${Math.min(...k)}–${Math.max(...k)}`}` : 'penilaian naratif', icon: 'rombel' } }),
+      ]} />
+      <Card title={`${list.length} mata pelajaran`} actions={<select aria-label="Saring jenjang" value={jenjang} onChange={(e) => setJenjang(e.target.value)}><option value="">Semua jenjang</option>{JENJANG.map((j) => <option key={j}>{j}</option>)}</select>}>
         {!list.length ? <Empty>Belum ada mata pelajaran.</Empty> : (
           <div className="table-wrap">
             <table className="tbl">

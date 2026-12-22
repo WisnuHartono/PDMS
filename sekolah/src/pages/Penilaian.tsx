@@ -150,7 +150,7 @@ export default function Penilaian() {
           <ol className="tp-list">
             {tujuan.map((t, i) => (
               <li key={i}>
-                <input value={t} placeholder={`Rumusan ${kur.istilahTujuan.split(' (')[0].toLowerCase()} ${i + 1}`} onChange={(e) => { const n = [...tujuan]; n[i] = e.target.value; setTujuan(n); setDirty(true) }} />
+                <input aria-label={`Rumusan tujuan ${i + 1}`} value={t} placeholder={`Rumusan ${kur.istilahTujuan.split(' (')[0].toLowerCase()} ${i + 1}`} onChange={(e) => { const n = [...tujuan]; n[i] = e.target.value; setTujuan(n); setDirty(true) }} />
                 <Btn icon="trash" kind="ghost" title="Hapus" onClick={() => {
                   // geser nilai tp setelah indeks i agar tetap sejajar
                   const n = tujuan.filter((_, j) => j !== i)

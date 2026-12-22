@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { type CSSProperties, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
-  BIDANG_REGISTER, IKON_BIDANG, TEMA_BIDANG, bidangDefId, bidangEfektif, DOKDEF_REGISTER, DOK_REGISTER, STATUS_DOKUMEN, barisRegister, dokDefId, dokId, dokumenBidang, dokumenJatuhTempo, nomorOtomatis, ringkasBidang, totalKolom,
+  BIDANG_REGISTER, IKON_BIDANG, TEMA_BIDANG, bidangDefId, bidangEfektif, DOKDEF_REGISTER, DOK_REGISTER, STATUS_DOKUMEN, barisRegister, dokDefId, dokId, dokumenBidang, dokumenJatuhTempo, nomorOtomatis, ringkasBidang, totalKolom, fieldTahun,
   type Bidang, type FieldDef, type ItemDef, type RegisterDef,
 } from '../administrasi'
 import { LabelInventaris, OpnameInventaris, butirInventaris } from '../inventaris'
@@ -9,7 +9,7 @@ import { Icon } from '../icons'
 import { put, remove, useCol } from '../store'
 import { bolehBidang, getSesi } from '../security/sesi'
 import type { Arsip, Lampiran, NilaiArsip } from '../types'
-import { Btn, Card, Empty, Field, Modal, PageHead, printDoc, tanya, toast, useNav } from '../ui'
+import { Btn, Card, Empty, Field, Modal, PageHead, Ringkas, printDoc, tanya, toast, useNav } from '../ui'
 import { BULAN, fmtTanggal, readFileAsDataUrl, today, uid } from '../util'
 
 export const rupiah = (v: NilaiArsip) => (v === undefined || v === '' ? '' : `Rp ${Number(v).toLocaleString('id-ID')}`)
@@ -66,11 +66,18 @@ function Beranda({ bidang, tersembunyi, onOpen }: { bidang: Bidang[]; tersembuny
   const arsip = useCol('arsip')
   const [formB, setFormB] = useState<Arsip | null>(null)
   const tempo = dokumenJatuhTempo(arsip)
+  const jml = bidang.map((b) => ringkasBidang(b, arsip))
   return (
     <div>
       <PageHead title="Administrasi Sekolah" sub={`${bidang.length} bidang administrasi: buku/register, dokumen wajib, dan modul terkait`}>
         <Btn icon="plus" kind="primary" onClick={() => setFormB(baruBidang())}>Tambah bidang</Btn>
       </PageHead>
+      <Ringkas butir={[
+        { l: 'Buku & register', v: jml.reduce((a, s) => a + s.register, 0), ket: `${bidang.length} bidang`, icon: 'induk' },
+        { l: 'Catatan tersimpan', v: jml.reduce((a, s) => a + s.catatan, 0), ket: 'semua buku', icon: 'administrasi' },
+        { l: 'Dokumen wajib', v: `${jml.reduce((a, s) => a + s.dokAda, 0)}/${jml.reduce((a, s) => a + s.dokumen, 0)}`, ket: 'sudah tersedia', icon: 'validasi', nada: jml.every((s) => s.dokAda === s.dokumen) ? 'ok' : 'warn' },
+        { l: 'Perlu diperbarui', v: tempo.length, ket: 'habis atau segera berakhir', icon: 'surat', nada: tempo.length ? 'bad' : 'ok' },
+      ]} />
       {tempo.length > 0 && (
         <div className="notice warn mb">
           <b>Dokumen perlu diperbarui:</b>{' '}
@@ -129,6 +136,9 @@ function FormBidang({ awal, onClose }: { awal: Arsip; onClose: () => void }) {
   )
 }
 
+/** Jumlah kolom yang membagi habis jumlah kartu, agar baris terakhir tidak menyisakan ruang kosong. */
+const kolomPas = (n: number) => ({ '--kol': n <= 5 ? n : [5, 4, 3].find((k) => n % k === 0) ?? 4 }) as CSSProperties
+
 // ---------- Isi satu bidang ----------
 function BidangView({ bidang, onBack, onReg, onHapus }: { bidang: Bidang; onBack: () => void; onReg: (id: string) => void; onHapus: () => void }) {
   const arsip = useCol('arsip')
@@ -156,18 +166,17 @@ function BidangView({ bidang, onBack, onReg, onHapus }: { bidang: Bidang; onBack
       <div className={`adm-head t-${bidang.tema}`}>
         <span className="adm-ikon"><Icon name={bidang.ikon} size={28} /></span>
         <div><h2>{bidang.nama}</h2><p className="muted">{bidang.ket}</p></div>
-        <span className="adm-no">{bidang.no}</span>
-      </div>
-      <div className="row-actions mb">
+        <div className="adm-aksi">
         {bidang.kustom && <Btn icon="edit" onClick={() => setFormB(arsip.find((a) => a.id === bidangDefId(bidang.id)) ?? null)}>Ubah bidang</Btn>}
-        <Btn kind="danger" onClick={hapusBidang}>{bidang.kustom ? 'Hapus bidang' : 'Sembunyikan bidang'}</Btn>
+        <Btn kind="ghost" onClick={hapusBidang}>{bidang.kustom ? 'Hapus bidang' : 'Sembunyikan bidang'}</Btn>
+        </div>
       </div>
       {formB && <FormBidang awal={formB} onClose={() => setFormB(null)} />}
 
       {halaman.length > 0 && (
         <>
           <h4 className="sec">Modul terkait</h4>
-          <div className="adm-items">
+          <div className="adm-items" style={kolomPas(halaman.length)}>
             {halaman.map((h) => (
               <button key={h.page} className="adm-item link-item" onClick={() => nav.open(h.page, { label: bidang.nama, page: 'administrasi', onBack: () => { lokKembali = { bidang: bidang.id } } })}>
                 <b>{h.nama} <Icon name="chevR" size={14} /></b><span>{h.ket}</span>
@@ -180,7 +189,7 @@ function BidangView({ bidang, onBack, onReg, onHapus }: { bidang: Bidang; onBack
       {regs.length > 0 && (
         <>
           <h4 className="sec">Buku dan register</h4>
-          <div className="adm-items">
+          <div className="adm-items" style={kolomPas(regs.length)}>
             {regs.map(({ reg }) => {
               const jml = arsip.filter((a) => a.register === reg.id).length
               return (
@@ -281,6 +290,8 @@ function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDe
   const semua = useMemo(() => barisRegister(reg, arsip), [reg, arsip])
   const tg = reg.tanggal
   const tahunList = tg ? [...new Set(semua.map((r) => String(r.d[tg] ?? '').slice(0, 4)).filter(Boolean))].sort().reverse() : []
+  const tglAkhir = tg ? semua.map((r) => String(r.d[tg] ?? '')).sort().pop() : ''
+  const ubahAkhir = semua.map((r) => r.a.diubah ?? r.a.dibuat).sort().pop()
   const kelompokKas = reg.kas?.kelompok
   const fieldKel = kelompokKas ? reg.fields.find((f) => f.k === kelompokKas) : undefined
 
@@ -323,6 +334,15 @@ function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDe
         <Btn icon="print" onClick={cetakDaftar} disabled={!baris.rows.length}>Cetak{reg.kelompokCetak ? ' KIR' : ''}</Btn>
         <Btn icon="plus" kind="primary" onClick={() => setEdit(baru())}>Tambah</Btn>
       </PageHead>
+      <Ringkas butir={[
+        { l: 'Jumlah catatan', v: semua.length, ket: 'seluruh periode', icon: 'administrasi' },
+        ...(tg ? [
+          { l: 'Bulan ini', v: semua.filter((r) => String(r.d[tg] ?? '').startsWith(today().slice(0, 7))).length, ket: 'catatan baru', icon: 'absensi' },
+          { l: 'Catatan terakhir', v: tglAkhir ? fmtTanggal(tglAkhir) : 'Belum ada', ket: 'menurut tanggal catatan', icon: 'refresh' },
+        ] : [{ l: 'Terakhir diperbarui', v: ubahAkhir ? fmtTanggal(ubahAkhir.slice(0, 10)) : 'Belum ada', ket: 'waktu simpan', icon: 'refresh' }]),
+        ...(reg.kas ? [{ l: 'Saldo akhir', v: rupiah(semua.length ? semua[semua.length - 1].saldo : 0), ket: 'semua sumber dana', icon: 'uang' }]
+          : reg.lampiran ? [{ l: 'Dengan berkas', v: `${semua.filter((r) => r.a.lampiran?.length).length}/${semua.length}`, ket: 'catatan berlampiran', icon: 'upload' }] : []),
+      ]} />
       <div className="filters bar">
         <input placeholder="Cari…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cari" />
         {tg && (
@@ -334,7 +354,7 @@ function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDe
         {fieldKel && <select value={kel} onChange={(e) => setKel(e.target.value)} aria-label={fieldKel.l}><option value="">Semua {fieldKel.l.toLowerCase()}</option>{fieldKel.opsi?.map((o) => <option key={o}>{o}</option>)}</select>}
       </div>
       <Card title={`${baris.rows.length} catatan${periode ? ` · ${periode}` : ''}`}>
-        {!baris.rows.length ? <Empty>Belum ada catatan. Klik <b>Tambah</b> untuk mengisi {reg.nama.toLowerCase()}.</Empty> : (
+        {!baris.rows.length ? <Empty>Belum ada catatan. Klik <b>Tambah</b> untuk mengisi {reg.nama}.</Empty> : (
           <div className="table-wrap">
             <table className="tbl">
               <thead>
@@ -371,7 +391,7 @@ function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDe
                 <tfoot>
                   <tr>
                     <td />
-                    {kolom.map((f, i) => <td key={f.k} className="r nowrap strong">{i === 0 ? 'Jumlah' : reg.total?.includes(f.k) || (reg.kas && (f.k === reg.kas.masuk || f.k === reg.kas.keluar)) ? (f.t === 'rupiah' ? rupiah(totalKolom(baris.rows, f.k)) : totalKolom(baris.rows, f.k).toLocaleString('id-ID')) : ''}</td>)}
+                    {kolom.map((f, i) => <td key={f.k} className="r nowrap strong">{i === 0 ? 'Jumlah' : !fieldTahun(f) && (reg.total?.includes(f.k) || (reg.kas && (f.k === reg.kas.masuk || f.k === reg.kas.keluar))) ? (f.t === 'rupiah' ? rupiah(totalKolom(baris.rows, f.k)) : totalKolom(baris.rows, f.k).toLocaleString('id-ID')) : ''}</td>)}
                     {reg.kolomHitung?.map((k) => <td key={k.k} className="r nowrap strong">{reg.total?.includes(k.k) ? (k.rupiah ? rupiah(totalKolom(baris.rows, k.k)) : totalKolom(baris.rows, k.k)) : ''}</td>)}
                     {reg.kas && <td className="r nowrap strong">{rupiah(baris.rows.length ? baris.rows[baris.rows.length - 1].saldo : baris.saldoAwal)}</td>}
                     {reg.lampiran && <td />}<td />

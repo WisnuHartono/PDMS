@@ -34,7 +34,7 @@ export default function Validasi() {
       <div className="vld-ring">
         <button className={`vld-box ${inv ? 'bad' : 'ok'} ${lvl === 'invalid' ? 'on' : ''}`} onClick={() => setLvl(lvl === 'invalid' ? '' : 'invalid')}><b>{inv}</b><span>Invalid</span><small>harus diperbaiki</small></button>
         <button className={`vld-box warn ${lvl === 'peringatan' ? 'on' : ''}`} onClick={() => setLvl(lvl === 'peringatan' ? '' : 'peringatan')}><b>{warn}</b><span>Peringatan</span><small>perlu diperhatikan</small></button>
-        <div className={`vld-box ${inv ? '' : 'ok'}`}><b>{inv ? '✗' : '✓'}</b><span>{inv ? 'Belum valid' : 'Valid'}</span><small>{sekolah.validasiTerakhir ? `Terakhir ${new Date(sekolah.validasiTerakhir).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}` : 'Validasi berjalan otomatis setiap ada perubahan'}</small></div>
+        <div className={`vld-box ${inv ? '' : 'ok'}`}><b>{inv ? 'Belum valid' : 'Valid'}</b><span>Status data</span><small>{sekolah.validasiTerakhir ? `Terakhir ${new Date(sekolah.validasiTerakhir).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}` : 'Validasi berjalan otomatis setiap ada perubahan'}</small></div>
       </div>
       <div className="filters bar">
         <select value={kat} onChange={(e) => setKat(e.target.value)} aria-label="Kategori"><option value="">Semua kategori</option>{KATEGORI.map((k) => <option key={k}>{k} ({hasil.filter((t) => t.kategori === k).length})</option>)}</select>

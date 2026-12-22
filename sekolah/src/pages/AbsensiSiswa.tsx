@@ -58,8 +58,8 @@ function Harian() {
   return (
     <Card title={`${r!.nama} · ${fmtTanggalHari(tgl)}`} actions={
       <div className="filters">
-        <select value={r!.id} onChange={(e) => setRid(e.target.value)}>{rombel.map((x) => <option key={x.id} value={x.id}>{x.nama} ({x.jenjang})</option>)}</select>
-        <input type="date" value={tgl} onChange={(e) => e.target.value && setTgl(e.target.value)} />
+        <select aria-label="Pilih rombel" value={r!.id} onChange={(e) => setRid(e.target.value)}>{rombel.map((x) => <option key={x.id} value={x.id}>{x.nama} ({x.jenjang})</option>)}</select>
+        <input aria-label="Tanggal absensi" type="date" value={tgl} onChange={(e) => e.target.value && setTgl(e.target.value)} />
       </div>
     }>
       <div className="att-bar">
@@ -83,7 +83,7 @@ function Harian() {
                     </label>
                   </td>
                 ))}
-                <td><input value={data[s!.id]?.ket ?? ''} placeholder="-" onChange={(e) => { setData((d) => ({ ...d, [s!.id]: { status: d[s!.id]?.status ?? 'H', ket: e.target.value } })); setDirty(true) }} /></td>
+                <td><input aria-label={`Keterangan ${s!.nama}`} value={data[s!.id]?.ket ?? ''} placeholder="-" onChange={(e) => { setData((d) => ({ ...d, [s!.id]: { status: d[s!.id]?.status ?? 'H', ket: e.target.value } })); setDirty(true) }} /></td>
               </tr>
             ))}
           </tbody>
@@ -127,8 +127,8 @@ function Rekap() {
   return (
     <Card title={`Rekap ${r.nama} · ${BULAN[m - 1]} ${y}`} actions={
       <div className="filters">
-        <select value={r.id} onChange={(e) => setRid(e.target.value)}>{rombel.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</select>
-        <input type="month" value={bln} onChange={(e) => e.target.value && setBln(e.target.value)} />
+        <select aria-label="Pilih rombel" value={r.id} onChange={(e) => setRid(e.target.value)}>{rombel.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</select>
+        <input aria-label="Bulan rekap" type="month" value={bln} onChange={(e) => e.target.value && setBln(e.target.value)} />
         <Btn icon="download" onClick={csv}>CSV</Btn>
         <Btn icon="print" kind="primary" onClick={cetak}>Cetak</Btn>
       </div>

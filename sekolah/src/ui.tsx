@@ -124,8 +124,23 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: [T, st
   )
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-  return <div className="empty">{children}</div>
+export function Empty({ children, icon = 'administrasi' }: { children: ReactNode; icon?: string }) {
+  return <div className="empty"><span className="empty-ikon" aria-hidden="true"><Icon name={icon} size={26} /></span><div>{children}</div></div>
+}
+
+/** Baris ringkasan angka di atas daftar. */
+export type ButirRingkas = { l: string; v: ReactNode; ket?: string; icon: string; nada?: 'ok' | 'warn' | 'bad' }
+export function Ringkas({ butir }: { butir: ButirRingkas[] }) {
+  return (
+    <div className="ringkas">
+      {butir.map((b) => (
+        <div key={b.l} className={`ringkas-b ${b.nada ?? ''}`}>
+          <span className="ringkas-ikon" aria-hidden="true"><Icon name={b.icon} size={18} /></span>
+          <div><small>{b.l}</small><b>{b.v}</b>{b.ket && <em>{b.ket}</em>}</div>
+        </div>
+      ))}
+    </div>
+  )
 }
 
 export function Avatar({ nama, foto, size = 32 }: { nama: string; foto?: string; size?: number }) {

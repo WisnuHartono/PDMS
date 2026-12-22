@@ -46,8 +46,8 @@ function Harian() {
   return (
     <Card title={fmtTanggalHari(tgl)} actions={
       <div className="filters">
-        <select value={jenis} onChange={(e) => setJenis(e.target.value)}><option value="">Semua</option>{(['Guru', 'Tenaga Kependidikan', 'Yayasan'] as JenisPegawai[]).map((j) => <option key={j}>{j}</option>)}</select>
-        <input type="date" value={tgl} onChange={(e) => e.target.value && setTgl(e.target.value)} />
+        <select aria-label="Saring jenis pegawai" value={jenis} onChange={(e) => setJenis(e.target.value)}><option value="">Semua</option>{(['Guru', 'Tenaga Kependidikan', 'Yayasan'] as JenisPegawai[]).map((j) => <option key={j}>{j}</option>)}</select>
+        <input aria-label="Tanggal absensi" type="date" value={tgl} onChange={(e) => e.target.value && setTgl(e.target.value)} />
         <Btn kind="primary" onClick={simpan} disabled={!dirty}>{ada && !dirty ? 'Tersimpan' : 'Simpan'}</Btn>
       </div>
     }>
@@ -69,14 +69,14 @@ function Harian() {
                     </select>
                   </td>
                   <td className="nowrap">
-                    <input type="time" value={c?.masuk ?? ''} onChange={(e) => upd(p.id, { masuk: e.target.value })} />
+                    <input aria-label={`Jam masuk ${p.nama}`} type="time" value={c?.masuk ?? ''} onChange={(e) => upd(p.id, { masuk: e.target.value })} />
                     {isToday && !c?.masuk && <Btn kind="ghost" onClick={() => upd(p.id, { masuk: jamSekarang(), status: c?.status ?? 'H' })}>Sekarang</Btn>}
                   </td>
                   <td className="nowrap">
-                    <input type="time" value={c?.pulang ?? ''} onChange={(e) => upd(p.id, { pulang: e.target.value })} />
+                    <input aria-label={`Jam pulang ${p.nama}`} type="time" value={c?.pulang ?? ''} onChange={(e) => upd(p.id, { pulang: e.target.value })} />
                     {isToday && c?.masuk && !c?.pulang && <Btn kind="ghost" onClick={() => upd(p.id, { pulang: jamSekarang() })}>Sekarang</Btn>}
                   </td>
-                  <td><input value={c?.ket ?? ''} placeholder="-" onChange={(e) => upd(p.id, { ket: e.target.value })} /></td>
+                  <td><input aria-label={`Keterangan ${p.nama}`} value={c?.ket ?? ''} placeholder="-" onChange={(e) => upd(p.id, { ket: e.target.value })} /></td>
                 </tr>
               )
             })}
@@ -108,7 +108,7 @@ function Rekap() {
   return (
     <Card title={`Rekap ${BULAN[m - 1]} ${y}`} actions={
       <div className="filters">
-        <input type="month" value={bln} onChange={(e) => e.target.value && setBln(e.target.value)} />
+        <input aria-label="Bulan rekap" type="month" value={bln} onChange={(e) => e.target.value && setBln(e.target.value)} />
         <Btn icon="print" kind="primary" onClick={cetak}>Cetak</Btn>
       </div>
     }>

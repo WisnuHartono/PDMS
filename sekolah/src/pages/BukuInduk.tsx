@@ -38,16 +38,16 @@ function BukuIndukSiswa() {
 
   return (
     <div>
-      <PageHead title="Peserta Didik" sub="Register induk dan lembar buku induk per siswa">
-        {tab === 'register' ? <Btn icon="print" kind="primary" onClick={cetakRegister}>Cetak register</Btn>
-          : s && <><Btn icon="edit" onClick={() => setEdit(s)}>Ubah data</Btn><Btn icon="print" kind="primary" onClick={() => printDoc(<LembarInduk s={s} />)}>Cetak lembar induk</Btn></>}
-      </PageHead>
       <Tabs tabs={[['register', 'Register Buku Induk'], ['lembar', 'Lembar Induk Siswa']]} value={tab} onChange={setTab} />
       <div className="filters bar">
-        <select value={jenjang} onChange={(e) => setJenjang(e.target.value)}><option value="">Semua jenjang</option>{JENJANG.map((j) => <option key={j}>{j}</option>)}</select>
+        <select aria-label="Saring jenjang" value={jenjang} onChange={(e) => setJenjang(e.target.value)}><option value="">Semua jenjang</option>{JENJANG.map((j) => <option key={j}>{j}</option>)}</select>
         {tab === 'lembar' && (
           <select value={s?.id ?? ''} onChange={(e) => setSel(e.target.value)} aria-label="Pilih siswa">{list.map((x) => <option key={x.id} value={x.id}>{x.noInduk} · {x.nama} ({x.status})</option>)}</select>
         )}
+        <div className="filters" style={{ marginLeft: 'auto' }}>
+          {tab === 'register' ? <Btn icon="print" kind="primary" onClick={cetakRegister}>Cetak register</Btn>
+            : s && <><Btn icon="edit" onClick={() => setEdit(s)}>Ubah data</Btn><Btn icon="print" kind="primary" onClick={() => printDoc(<LembarInduk s={s} />)}>Cetak lembar induk</Btn></>}
+        </div>
       </div>
       {!list.length ? <Empty>Belum ada peserta didik.</Empty> : tab === 'register' ? (
         <Card title={`${list.length} entri buku induk`}>

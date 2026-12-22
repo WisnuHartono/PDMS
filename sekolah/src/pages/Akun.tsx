@@ -12,7 +12,7 @@ import { useCol } from '../store'
 import { desktopGoogle, originGoogle } from '../security/google'
 import { ujiKonfigurasi, ujiSinkronAkun, skripPengaturan, bacaKonfigBerkas, type Langkah } from '../security/ujiGoogle'
 import { download } from '../util'
-import { Avatar, Btn, Card, Empty, Field, Modal, PageHead, Tabs, toast, tanya } from '../ui'
+import { Avatar, Btn, Card, Empty, Field, Modal, PageHead, Ringkas, Tabs, toast, tanya } from '../ui'
 import { FormProfil, TombolGoogle } from './ProfilForm'
 import { namaPegawai } from '../util'
 import { SandiInput } from './Login'
@@ -56,6 +56,13 @@ function DaftarAkun() {
   const [profil, setProfil] = useState<TAkun | null>(null)
   const namaPeran = (id: string) => peran.find((p) => p.id === id)?.nama ?? id
   return (
+    <>
+    <Ringkas butir={[
+      { l: 'Akun pengguna', v: akun.length, ket: `${akun.filter((a) => a.aktif).length} aktif`, icon: 'siswa' },
+      { l: 'Verifikasi 2 langkah', v: `${akun.filter((a) => a.totpEnc).length}/${akun.length}`, ket: 'akun terlindungi', icon: 'kunci', nada: akun.every((a) => a.totpEnc) ? 'ok' : 'warn' },
+      { l: 'Terhubung Google', v: akun.filter((a) => a.google).length, ket: 'akun', icon: 'surat' },
+      { l: 'Guru/pegawai tanpa akun', v: pegawai.filter((p) => p.aktif && !akun.some((a) => a.pegawaiId === p.id)).length, ket: 'orang aktif', icon: 'guru' },
+    ]} />
     <Card title={`${akun.length} akun`} actions={<Btn icon="plus" kind="primary" onClick={() => setBaru(true)}>Tambah Akun</Btn>}>
       <div className="table-wrap"><table className="tbl">
         <thead><tr><th>Nama</th><th>Nama pengguna / email</th><th>Jenis akun</th><th>Terhubung ke</th><th className="c">2 langkah</th><th>Status</th><th>Login terakhir</th><th></th></tr></thead>
@@ -89,6 +96,7 @@ function DaftarAkun() {
       {reset && <ResetAkun a={reset} onClose={() => { setReset(null); muat() }} />}
       {profil && <ProfilAkun a={profil} onClose={() => { setProfil(null); muat() }} />}
     </Card>
+    </>
   )
 }
 

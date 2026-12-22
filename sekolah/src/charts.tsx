@@ -57,7 +57,7 @@ export function LineChart({ points, max, height = 150, suffix = '' }: { points: 
       {xy.map(([x, y], i) => (
         <g key={i}>
           <circle cx={x} cy={y} r="3.2" className="dot"><title>{`${points[i].x}: ${points[i].y}${suffix}`}</title></circle>
-          {(points.length <= 10 || i % Math.ceil(points.length / 8) === 0) && <text x={x} y={H - 8} textAnchor="middle" className="axis">{points[i].x}</text>}
+          {(points.length <= 10 || i % Math.ceil(points.length / 8) === 0) && <text x={x} y={H - 8} textAnchor={i === 0 ? 'start' : i === xy.length - 1 ? 'end' : 'middle'} className="axis">{points[i].x}</text>}
         </g>
       ))}
     </svg>

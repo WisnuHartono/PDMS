@@ -66,8 +66,8 @@ export default function Pengaturan() {
             <div><b>{s.nama}</b><small>NPSN {s.npsn || '-'} · {s.jenjang.join(', ')}</small></div>
           </div>
           {BAGIAN.map(([id, l, ket]) => (
-            <button key={id} className={bagian === id ? 'on' : ''} onClick={() => setBagian(id)} aria-current={bagian === id ? 'page' : undefined}>
-              <span>{l}</span><small>{ket}</small>
+            <button key={id} className={bagian === id ? 'on' : ''} onClick={() => setBagian(id)} title={ket} aria-current={bagian === id ? 'page' : undefined}>
+              <span>{l}</span>
             </button>
           ))}
         </nav>
@@ -80,7 +80,7 @@ export default function Pengaturan() {
               <Card title="Identitas satuan pendidikan" className="mb">
                 <div className="ident-row">
                   <div className="logo-col">
-                    {s.logo ? <img src={s.logo} alt="Logo sekolah" className="logo-prev" /> : <div className="logo-prev" />}
+                    {s.logo ? <img src={s.logo} alt="Logo sekolah" className="logo-prev" /> : <div className="logo-prev kosong"><Icon name="school" size={30} /></div>}
                     <label className="btn btn-ghost">Pilih logo<input type="file" accept="image/*" hidden onChange={gambar((logo) => set({ logo }), 240)} /></label>
                     {s.logo && <button className="link small" onClick={() => set({ logo: undefined })}>Hapus logo</button>}
                   </div>
@@ -289,7 +289,7 @@ export default function Pengaturan() {
           )}
 
           {bagian === 'kurikulum' && (<>
-            <Card title="Deskripsi rapor otomatis">
+            <Card title="Deskripsi rapor otomatis" className="mb">
               <Field label="Gaya deskripsi">
                 <select value={s.gayaDeskripsi ?? 'lengkap'} onChange={(e) => set({ gayaDeskripsi: e.target.value as GayaDeskripsi })}>
                   <option value="ringkas">Ringkas - satu kalimat capaian</option>
@@ -328,7 +328,7 @@ function ImgSlot({ label, hint, src, onPick, onHapus }: { label: string; hint?: 
     <div className="field img-slot">
       <span className="field-l">{label}</span>
       <div className="img-slot-b">
-        {src ? <img src={src} alt="" className="logo-prev sm" /> : <div className="logo-prev sm" />}
+        {src ? <img src={src} alt="" className="logo-prev sm" /> : <div className="logo-prev sm kosong"><Icon name="upload" size={20} /></div>}
         <div>
           <label className="btn">Pilih gambar<input type="file" accept="image/*" hidden onChange={onPick} /></label>
           {onHapus && src && <button className="link small" onClick={onHapus}>Hapus</button>}

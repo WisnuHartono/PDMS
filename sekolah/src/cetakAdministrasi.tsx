@@ -1,5 +1,5 @@
 // Dokumen cetak untuk buku/register administrasi.
-import { predikatSupervisi, type FieldDef, type RegisterDef } from './administrasi'
+import { fieldTahun, predikatSupervisi, type FieldDef, type RegisterDef } from './administrasi'
 import { alamatLengkap, KopSurat, TandaTangan, pejabat } from './print'
 import { getSekolah, getState } from './store'
 import type { Arsip, NilaiArsip } from './types'
@@ -14,7 +14,7 @@ export function labelNilai(f: FieldDef, v: NilaiArsip): string {
   switch (f.t) {
     case 'date': return fmtTanggal(String(v))
     case 'rupiah': return rp(v)
-    case 'number': return Number(v).toLocaleString('id-ID')
+    case 'number': return fieldTahun(f) ? String(v) : Number(v).toLocaleString('id-ID')
     case 'siswa': return st.siswa.find((s) => s.id === v)?.nama ?? '(terhapus)'
     case 'pegawai': { const p = st.pegawai.find((x) => x.id === v); return p ? namaPegawai(p) : '(terhapus)' }
     case 'rombel': return st.rombel.find((r) => r.id === v)?.nama ?? ''
@@ -65,7 +65,7 @@ function TabelDaftar({ reg, rows, saldoAwal }: { reg: RegisterDef; rows: Baris[]
         <tfoot>
           <tr>
             <td />
-            {kolom.map((f, i) => <td key={f.k} className="r"><b>{i === 0 ? 'Jumlah' : dijumlah(f.k) ? (f.t === 'rupiah' ? rp(sum(f.k)) : sum(f.k).toLocaleString('id-ID')) : ''}</b></td>)}
+            {kolom.map((f, i) => <td key={f.k} className="r"><b>{i === 0 ? 'Jumlah' : dijumlah(f.k) && !fieldTahun(f) ? (f.t === 'rupiah' ? rp(sum(f.k)) : sum(f.k).toLocaleString('id-ID')) : ''}</b></td>)}
             {reg.kolomHitung?.map((k) => <td key={k.k} className="r"><b>{reg.total?.includes(k.k) ? (k.rupiah ? rp(sum(k.k)) : sum(k.k)) : ''}</b></td>)}
             {reg.kas && <td className="r"><b>{rp(rows.length ? rows[rows.length - 1].saldo : saldoAwal)}</b></td>}
           </tr>

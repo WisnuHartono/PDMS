@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { KURIKULUM, getKurikulum, kurikulumDefault } from '../curricula'
 import { put, remove, useCol, useSekolah } from '../store'
 import { JENJANG, TINGKAT_PER_JENJANG, type Jenjang, type JenisRombel, type Pembelajaran, type Rombel } from '../types'
-import { Btn, Card, Empty, Field, Inp, Modal, PageHead, Sel, Tabs, tanya, toast } from '../ui'
+import { Btn, Card, Empty, Field, Inp, Modal, PageHead, Ringkas, Sel, Tabs, tanya, toast } from '../ui'
 import { namaPegawai, uid } from '../util'
 import { bebanKln, jenisRombelTersedia, rombelUtama, validasiRombel } from '../validasi'
 
@@ -67,6 +67,12 @@ export default function RombelPage() {
         <Btn onClick={naikKelas}>Kenaikan kelas → TA berikutnya</Btn>
         <Btn icon="plus" kind="primary" onClick={() => setEdit(baru())}>Tambah Rombel</Btn>
       </PageHead>
+      <Ringkas butir={[
+        { l: 'Rombel', v: semuaTa.length, ket: `TA ${ta}`, icon: 'rombel' },
+        { l: 'Siswa terdaftar', v: new Set(semuaTa.flatMap((r) => r.siswaIds)).size, ket: semuaTa.length ? `rata-rata ${Math.round(semuaTa.reduce((a, r) => a + r.siswaIds.length, 0) / semuaTa.length)} per rombel` : '-', icon: 'siswa' },
+        { l: 'Tanpa wali kelas', v: semuaTa.filter((r) => !r.waliKelasId).length, ket: 'rombel', icon: 'guru', nada: semuaTa.some((r) => !r.waliKelasId) ? 'warn' : 'ok' },
+        { l: 'Jam pelajaran', v: semuaTa.reduce((a, r) => a + (r.pembelajaran ?? []).reduce((x, b) => x + (b.jp || 0), 0), 0), ket: 'JP per minggu, semua rombel', icon: 'mapel' },
+      ]} />
       <Card title={`Rombel TA ${ta}`} actions={<select value={ta} onChange={(e) => setTa(e.target.value)} aria-label="Tahun ajaran">{daftarTa.map((t) => <option key={t}>{t}</option>)}</select>}>
         {list.length === 0 ? <Empty>Belum ada rombel untuk tahun ajaran ini.</Empty> : (
           <div className="table-wrap">
@@ -206,7 +212,7 @@ function RombelForm({ initial, onClose }: { initial: Rombel; onClose: () => void
         <>
           {jenis === 'Kebekerjaan LN' && <p className="muted small">Hanya peserta didik berstatus peserta Kebekerjaan LN{r.negaraTujuan ? ` dengan negara tujuan ${r.negaraTujuan}` : ''}{r.kategoriMapel === 'Produktif' && r.kompetensi ? ` dan kompetensi ${r.kompetensi}` : ''} yang dapat dipilih. Bahasa Asing dan PJOK boleh menggabungkan beberapa kompetensi, maksimal 36 peserta didik.</p>}
           {jenis === 'Kelas Rangkap' && <p className="muted small">Peserta didik tetap ditempatkan pada rombel sesuai tingkat kelasnya masing-masing.</p>}
-          <div className="filters"><input placeholder="Cari siswa jenjang ini" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+          <div className="filters"><input aria-label="Cari siswa" placeholder="Cari siswa jenjang ini" value={q} onChange={(e) => setQ(e.target.value)} /></div>
           <div className="pick-list">
             {kandidat.map((s) => {
               const lain = diRombelLain.get(s.id)
@@ -231,10 +237,10 @@ function RombelForm({ initial, onClose }: { initial: Rombel; onClose: () => void
               <tbody>
                 {pb.map((p, i) => (
                   <tr key={i}>
-                    <td><select value={p.mapelId} onChange={(e) => setPb(i, { mapelId: e.target.value })}>{mapelJenjang.map((m) => <option key={m.id} value={m.id}>{m.nama}</option>)}{!mapelJenjang.some((m) => m.id === p.mapelId) && <option value={p.mapelId}>{mapel.find((m) => m.id === p.mapelId)?.nama ?? '-'}</option>}</select></td>
-                    <td><select value={p.guruId ?? ''} onChange={(e) => setPb(i, { guruId: e.target.value || undefined })}><option value="">- belum -</option>{guru.map((g) => <option key={g.id} value={g.id}>{namaPegawai(g)}</option>)}</select></td>
-                    <td className="num"><input type="number" min={0} max={60} style={{ width: 70 }} value={p.jp} onChange={(e) => setPb(i, { jp: Number(e.target.value) || 0 })} /></td>
-                    <td><input value={p.skMengajar ?? ''} onChange={(e) => setPb(i, { skMengajar: e.target.value || undefined })} /></td>
+                    <td><select aria-label={`Mata pelajaran baris ${i + 1}`} value={p.mapelId} onChange={(e) => setPb(i, { mapelId: e.target.value })}>{mapelJenjang.map((m) => <option key={m.id} value={m.id}>{m.nama}</option>)}{!mapelJenjang.some((m) => m.id === p.mapelId) && <option value={p.mapelId}>{mapel.find((m) => m.id === p.mapelId)?.nama ?? '-'}</option>}</select></td>
+                    <td><select aria-label={`Guru pengampu baris ${i + 1}`} value={p.guruId ?? ''} onChange={(e) => setPb(i, { guruId: e.target.value || undefined })}><option value="">- belum -</option>{guru.map((g) => <option key={g.id} value={g.id}>{namaPegawai(g)}</option>)}</select></td>
+                    <td className="num"><input aria-label={`JP per minggu baris ${i + 1}`} type="number" min={0} max={60} style={{ width: 70 }} value={p.jp} onChange={(e) => setPb(i, { jp: Number(e.target.value) || 0 })} /></td>
+                    <td><input aria-label={`No. SK mengajar baris ${i + 1}`} value={p.skMengajar ?? ''} onChange={(e) => setPb(i, { skMengajar: e.target.value || undefined })} /></td>
                     <td><Btn icon="trash" kind="ghost" title="Hapus" onClick={() => set({ pembelajaran: pb.filter((_, j) => j !== i) })} /></td>
                   </tr>
                 ))}

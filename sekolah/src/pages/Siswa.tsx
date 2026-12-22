@@ -3,7 +3,7 @@ import { FormBagian, IsianAlamat } from '../FormBagian'
 import { alamatLengkap } from '../print'
 import { put, remove, useCol, useSekolah } from '../store'
 import { AGAMA, JENJANG, type Jenjang, type OrangTua, type Siswa, type StatusSiswa } from '../types'
-import { Avatar, Btn, Card, Empty, Field, Inp, Modal, PageHead, Sel, toast, tanya } from '../ui'
+import { Avatar, Btn, Card, Empty, Field, Inp, Modal, PageHead, Ringkas, Sel, toast, tanya } from '../ui'
 import { download, fmtTanggal, fotoKecil, readFileAsText, toCsv, uid } from '../util'
 import { parseCsv } from '../csv'
 
@@ -32,6 +32,8 @@ export default function SiswaPage() {
     .filter((s) => (!jenjang || s.jenjang === jenjang) && (!status || s.status === status))
     .filter((s) => { const x = q.toLowerCase(); return !x || s.nama.toLowerCase().includes(x) || s.noInduk.includes(x) || (s.nisn ?? '').includes(x) })
     .sort((a, b) => a.noInduk.localeCompare(b.noInduk))
+
+  const aktif = siswa.filter((s) => s.status === 'Aktif')
 
   const exportCsv = () => {
     const rows = [['No Induk', 'NISN', 'Nama', 'JK', 'Tempat Lahir', 'Tanggal Lahir', 'Agama', 'Jenjang', 'Kelas', 'Status', 'Alamat', 'Nama Ayah', 'Nama Ibu', 'Telepon']]
@@ -70,11 +72,17 @@ export default function SiswaPage() {
         <Btn icon="download" onClick={exportCsv}>Ekspor CSV</Btn>
         <Btn icon="plus" kind="primary" onClick={() => setEdit(siswaBaru((jenjang || 'SD') as Jenjang))}>Tambah Siswa</Btn>
       </PageHead>
+      <Ringkas butir={[
+        { l: 'Peserta didik aktif', v: aktif.length, ket: `${siswa.length} seluruh data`, icon: 'siswa' },
+        { l: 'Laki-laki / perempuan', v: `${aktif.filter((s) => s.jk === 'L').length} / ${aktif.filter((s) => s.jk === 'P').length}`, ket: 'siswa aktif', icon: 'anak' },
+        { l: 'Belum masuk kelas', v: aktif.filter((s) => !rombelOf.has(s.id)).length, ket: 'siswa aktif tanpa rombel', icon: 'rombel', nada: aktif.some((s) => !rombelOf.has(s.id)) ? 'warn' : 'ok' },
+        { l: 'NISN belum diisi', v: aktif.filter((s) => !s.nisn).length, ket: 'siswa aktif', icon: 'validasi', nada: aktif.some((s) => !s.nisn) ? 'warn' : 'ok' },
+      ]} />
       <Card title={`${list.length} peserta didik`} actions={
         <div className="filters">
-          <input placeholder="Cari nama / NIS / NISN" value={q} onChange={(e) => setQ(e.target.value)} />
-          <select value={jenjang} onChange={(e) => setJenjang(e.target.value)}><option value="">Semua jenjang</option>{JENJANG.map((j) => <option key={j}>{j}</option>)}</select>
-          <select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Semua status</option>{STATUS.map((j) => <option key={j}>{j}</option>)}</select>
+          <input aria-label="Cari siswa" placeholder="Cari nama / NIS / NISN" value={q} onChange={(e) => setQ(e.target.value)} />
+          <select aria-label="Saring jenjang" value={jenjang} onChange={(e) => setJenjang(e.target.value)}><option value="">Semua jenjang</option>{JENJANG.map((j) => <option key={j}>{j}</option>)}</select>
+          <select aria-label="Saring status" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Semua status</option>{STATUS.map((j) => <option key={j}>{j}</option>)}</select>
         </div>
       }>
         {list.length === 0 ? <Empty>Belum ada data. Klik <b>Tambah Siswa</b> atau impor dari CSV (kolom: No Induk, NISN, Nama, JK, Tempat Lahir, Tanggal Lahir, Agama, Jenjang, Alamat, Nama Ayah, Nama Ibu, Telepon).</Empty> : (

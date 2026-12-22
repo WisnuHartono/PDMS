@@ -134,14 +134,14 @@ function CatatanForm({ siswa, rombel, semester, onClose }: { siswa: Siswa; rombe
       <h4 className="sec">Ekstrakurikuler</h4>
       {c.ekskul.map((e, i) => (
         <div key={i} className="filters">
-          <select value={e.nama} onChange={(x) => { const n = [...c.ekskul]; n[i] = { ...e, nama: x.target.value }; set({ ekskul: n }) }}>
+          <select aria-label={`Ekstrakurikuler ${i + 1}`} value={e.nama} onChange={(x) => { const n = [...c.ekskul]; n[i] = { ...e, nama: x.target.value }; set({ ekskul: n }) }}>
             <option value="">-</option>{ekskul.map((k) => <option key={k.id}>{k.nama}</option>)}{e.nama && !ekskul.some((k) => k.nama === e.nama) && <option>{e.nama}</option>}
           </select>
-          <select value={e.predikat} onChange={(x) => { const n = [...c.ekskul]; n[i] = { ...e, predikat: x.target.value }; set({ ekskul: n }) }}>
+          <select aria-label={`Predikat ${e.nama}`} value={e.predikat} onChange={(x) => { const n = [...c.ekskul]; n[i] = { ...e, predikat: x.target.value }; set({ ekskul: n }) }}>
             <option value="">Predikat</option>{['Sangat Baik', 'Baik', 'Cukup', 'Kurang'].map((p) => <option key={p}>{p}</option>)}
           </select>
-          <input placeholder="Keterangan" value={e.ket ?? ''} onChange={(x) => { const n = [...c.ekskul]; n[i] = { ...e, ket: x.target.value }; set({ ekskul: n }) }} />
-          <Btn icon="trash" kind="ghost" onClick={() => set({ ekskul: c.ekskul.filter((_, j) => j !== i) })} />
+          <input aria-label={`Keterangan ${e.nama}`} placeholder="Keterangan" value={e.ket ?? ''} onChange={(x) => { const n = [...c.ekskul]; n[i] = { ...e, ket: x.target.value }; set({ ekskul: n }) }} />
+          <Btn title="Hapus" icon="trash" kind="ghost" onClick={() => set({ ekskul: c.ekskul.filter((_, j) => j !== i) })} />
         </div>
       ))}
       <Btn icon="plus" onClick={() => set({ ekskul: [...c.ekskul, { nama: ekskul[0]?.nama ?? '', predikat: 'Baik' }] })}>Tambah ekskul</Btn>

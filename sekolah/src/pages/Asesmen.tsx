@@ -249,7 +249,7 @@ function PanduanSiswa({ siswa, inst, kelas, rekam, onChange, onSimpan, onKunci, 
               </label>
             ))}
           </div>
-          <input className="asm-bukti" placeholder={rekam.skor[a.key] === 1 || rekam.skor[a.key] === 4 ? 'Bukti/catatan observasi (wajib untuk skor 1 dan 4)' : 'Bukti/catatan observasi (opsional)'} value={rekam.bukti[a.key] ?? ''}
+          <input aria-label={`Bukti observasi ${a.label}`} className="asm-bukti" placeholder={rekam.skor[a.key] === 1 || rekam.skor[a.key] === 4 ? 'Bukti/catatan observasi (wajib untuk skor 1 dan 4)' : 'Bukti/catatan observasi (opsional)'} value={rekam.bukti[a.key] ?? ''}
             onChange={(e) => onChange((x) => ({ ...x, bukti: { ...x.bukti, [a.key]: e.target.value } }))} />
         </fieldset>
       ))}
@@ -314,9 +314,9 @@ function KelolaInstrumen({ onClose, onPilih }: { onClose: () => void; onPilih: (
           {edit.aspek.map((a, i) => (
             <div key={a.key} className="asm-edit">
               <div className="filters">
-                <input placeholder={`Aspek ${i + 1}`} value={a.label} onChange={(e) => setAspek(i, { label: e.target.value })} />
-                <input placeholder="Perilaku yang diamati, mis. membaca lancar dengan intonasi tepat" style={{ flex: 2 }} value={a.perilaku} onChange={(e) => setAspek(i, { perilaku: e.target.value })} />
-                <Btn kind="ghost" icon="trash" onClick={() => setEdit({ ...edit, aspek: edit.aspek.filter((_, j) => j !== i) })} />
+                <input aria-label={`Nama aspek ${i + 1}`} placeholder={`Aspek ${i + 1}`} value={a.label} onChange={(e) => setAspek(i, { label: e.target.value })} />
+                <input aria-label={`Perilaku yang diamati, aspek ${i + 1}`} placeholder="Perilaku yang diamati, mis. membaca lancar dengan intonasi tepat" style={{ flex: 2 }} value={a.perilaku} onChange={(e) => setAspek(i, { perilaku: e.target.value })} />
+                <Btn title="Hapus aspek" kind="ghost" icon="trash" onClick={() => setEdit({ ...edit, aspek: edit.aspek.filter((_, j) => j !== i) })} />
               </div>
               <details><summary className="small">Deskriptor level sendiri (opsional)</summary>
                 <div className="form-grid g4">

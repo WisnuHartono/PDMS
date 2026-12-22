@@ -192,7 +192,7 @@ export default function Dashboard() {
         </div>
         <div className="datenav">
           <button className="icon-btn" onClick={() => setTgl(geserHari(tgl, -1))} aria-label="Hari sebelumnya"><Icon name="chevL" size={16} /></button>
-          <input type="date" value={tgl} onChange={(e) => e.target.value && setTgl(e.target.value)} />
+          <input aria-label="Tanggal ringkasan" type="date" value={tgl} onChange={(e) => e.target.value && setTgl(e.target.value)} />
           <button className="icon-btn" onClick={() => setTgl(geserHari(tgl, 1))} aria-label="Hari berikutnya"><Icon name="chevR" size={16} /></button>
           <span className="muted">{fmtTanggalHari(tgl)}</span>
         </div>
@@ -239,11 +239,13 @@ export default function Dashboard() {
               </div>
               <div className="profil-grup">
                 {kelompok.map(([judul, , baris]) => {
-                  const isi = baris.filter(([, v]) => v)
+                  // Minimal 4 baris per kelompok: yang belum diisi ditandai, bukan dibiarkan kosong.
+                  const terisi = baris.filter(([, v]) => v)
+                  const isi = [...terisi, ...baris.filter(([, v]) => !v).slice(0, Math.max(0, 4 - terisi.length))]
                   return isi.length ? (
                     <section key={judul}>
                       <h5>{judul}</h5>
-                      <dl>{isi.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+                      <dl>{isi.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v ?? <span className="belum">Belum diisi</span>}</dd></div>)}</dl>
                     </section>
                   ) : null
                 })}

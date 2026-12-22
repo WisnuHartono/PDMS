@@ -748,6 +748,9 @@ export function barisRegister(reg: RegisterDef, arsip: Arsip[]) {
   })
 }
 
+/** Field angka berisi tahun: ditulis tanpa pemisah ribuan dan tidak pernah dijumlahkan. */
+export const fieldTahun = (f: { k: string; l: string }) => /^tahun/i.test(f.k) || /^tahun/i.test(f.l)
+
 export function totalKolom(rows: { d: Record<string, NilaiArsip> }[], k: string) {
   return rows.reduce((s, r) => s + n(r.d[k]), 0)
 }

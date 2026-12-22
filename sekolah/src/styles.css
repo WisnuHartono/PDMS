@@ -180,7 +180,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(15, 122, 140
 .empty { padding: 28px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius); background: #fafcfd; }
 .empty.small { padding: 16px; border: 0; background: transparent; }
 
-.table-wrap { overflow: auto; max-height: calc(100vh - 230px); min-height: 160px; overscroll-behavior: auto; }
+.table-wrap { overflow: auto; max-height: calc(100vh - 230px); overscroll-behavior: auto; }
 .tbl { width: 100%; border-collapse: collapse; }
 .tbl th { text-align: left; font-weight: 600; font-size: 12.5px; color: #4b5d6e; background: #f5f8fb; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; position: sticky; top: 0; }
 .tbl td { padding: 6px 8px; border-bottom: 1px solid var(--line-2); vertical-align: middle; }
@@ -1305,3 +1305,87 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
 /* Dokumen cetak tidak boleh punya area gulir sendiri: seluruh isi mengalir ke halaman berikutnya */
 .doc .table-wrap { overflow: visible; max-height: none; min-height: 0; }
 .doc .tbl th { position: static; }
+
+/* ---------- Tata letak rapi: ringkasan angka, kartu mengisi halaman, keadaan kosong ---------- */
+.ringkas { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.ringkas-b { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 9px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.ringkas-ikon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 9px; background: var(--accent-soft); color: var(--accent-2); }
+.ringkas-b > div { min-width: 0; display: grid; line-height: 1.25; }
+.ringkas-b small { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.ringkas-b b { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ringkas-b em { font-style: normal; font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ringkas-b.warn .ringkas-ikon { background: #fef3c7; color: #92400e; }
+.ringkas-b.bad .ringkas-ikon { background: #fee2e2; color: #b91c1c; }
+.ringkas-b.ok .ringkas-ikon { background: #dcfce7; color: #15803d; }
+@media screen {
+  .ringkas ~ .card .table-wrap { max-height: calc(100vh - 330px); }
+  .content { display: flex; flex-direction: column; }
+  .page, .page > div:last-child:not(.dash), .page > div:last-child:not(.dash) > div:last-of-type:not([class]) { flex: 1 0 auto; display: flex; flex-direction: column; min-width: 0; }
+  .page > div:last-child:not(.dash) > .card:last-of-type, .page > div:last-child:not(.dash) > div:last-of-type:not([class]) > .card:last-of-type { flex: 1 0 auto; }
+  .card-b:has(> .empty:last-child), .card-b:has(> .empty + p:last-child) { display: flex; flex-direction: column; }
+  .card-b > .empty { flex: 1; }
+  .page .setelan-grid { flex: 1; align-items: stretch; }
+  .setelan-nav { align-self: stretch; }
+  .setelan-isi { display: flex; flex-direction: column; min-width: 0; }
+  .setelan-isi > .card:last-of-type { flex: 1 0 auto; }
+  body:has(.chip-trial) .content { padding-bottom: 50px; }
+}
+.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 150px; }
+.empty > div { max-width: 62ch; text-wrap: balance; }
+.empty-ikon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-2); }
+.page-head { margin-bottom: 12px; }
+.page-head p { margin-top: 5px; }
+.filters.bar { margin-bottom: 10px; }
+.row-actions .btn { vertical-align: middle; }
+.cek { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.logo-prev.kosong { display: grid; place-items: center; color: var(--muted); background: var(--accent-soft); }
+.adm-aksi { margin-left: auto; display: flex; gap: 6px; }
+.adm-aksi .btn { background: rgba(255, 255, 255, .7); }
+@media (min-width: 1100px) { .adm-items { grid-template-columns: repeat(var(--kol, 5), minmax(0, 1fr)); } }
+.aksi-cepat { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.profil-grup .belum { color: var(--muted); font-weight: 400; font-style: italic; }
+.langkah { list-style: none; counter-reset: l; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.langkah li { counter-increment: l; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); }
+.langkah li::before { content: counter(l); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 13px; }
+.langkah li span { color: var(--muted); font-size: 12.5px; }
+.langkah li .btn { margin-top: auto; } .langkah li .btn span { color: inherit; }
+@media screen {
+  .adm-list { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .adm-list .adm-row { flex: 1 0 auto; }
+  .setelan-isi > .dc { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .dc > .card:last-of-type { flex: 1 0 auto; }
+  /* Kolom tombol tetap terlihat saat tabel lebar digeser. */
+  .table-wrap .tbl td.row-actions { position: sticky; right: 0; background: var(--panel); }
+  .table-wrap .tbl tbody tr:hover td.row-actions { background: var(--accent-soft); }
+}
+div.row-actions .btn + .btn { margin-left: 6px; }
+.profil-grup dl > div { grid-template-columns: 102px minmax(0, 1fr); }
+@media (min-width: 1200px) { .opsi-kertas { min-width: 0; flex: 1 1 0; padding: 10px 12px; } }
+.profil-grup dl > div { grid-template-columns: 90px minmax(0, 1fr); gap: 4px; }
+@media screen and (max-width: 760px) {
+  .ringkas, .aksi-cepat { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .ringkas-b { padding: 8px; gap: 8px; }
+  .ringkas-b b { font-size: 15px; }
+  .ringkas-ikon { width: 30px; height: 30px; }
+  .adm-head { flex-wrap: wrap; }
+  .adm-aksi { width: 100%; margin-left: 0; }
+  .setelan-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .setelan-nav > :first-child { grid-column: 1 / -1; }
+  .table-wrap .tbl td.row-actions { position: static; }
+  .datenav { flex-wrap: wrap; }
+  .dc > *, .dc .card, .dc .grid, .setelan-isi > * { min-width: 0; max-width: 100%; }
+  .dc :is(.dc-2, .dc-grid, .grid2, .cards) { grid-template-columns: minmax(0, 1fr); }
+  .form-grid > *, .field { min-width: 0; }
+  .content ol { padding-left: 20px; }
+  .content ol ~ table.mini { display: block; max-width: 100%; overflow-x: auto; }
+  .radio-row { flex-wrap: wrap; }
+  .tampil-prev .top-sekolah { max-width: 100%; min-width: 0; }
+}
+@media screen and (max-width: 760px) {
+  .subtabs { overflow-x: auto; max-width: 100%; min-width: 0; flex-wrap: nowrap; }
+  .subtabs > * { flex: none; white-space: nowrap; }
+  .page > div, .page > div > *, .page > div > div > * { min-width: 0; }
+  .card-h { flex-wrap: wrap; height: auto; }
+  .card-h .filters { width: 100%; }
+  .card-h .filters input:not([type=checkbox]) { min-width: 0; flex: 1 1 130px; }
+}

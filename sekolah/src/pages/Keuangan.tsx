@@ -122,8 +122,18 @@ export default function Keuangan() {
             <Card title="Sudah dibayar"><b style={{ fontSize: 22 }}>{rp(totBayar)}</b><div className="muted small">Diterima bulan ini: {rp(bayarBulanIni)}</div></Card>
             <Card title="Tunggakan"><b style={{ fontSize: 22 }} className={totTunggak ? 'bad-t' : ''}>{rp(totTunggak)}</b><div className="muted small">{tunggak.length} siswa menunggak</div></Card>
           </div>
+          {!tagihan.length && (
+            <Card title="Mulai mengelola pembayaran" className="mb">
+              <ol className="langkah">
+                <li className={jenis.length ? 'ok' : ''}><b>Tentukan jenis pembayaran</b><span>Nama, nominal, dan tanggal jatuh tempo, misalnya SPP bulanan.</span><Btn onClick={() => setTab('jenis')}>{jenis.length ? 'Lihat jenis' : 'Tambah jenis'}</Btn></li>
+                <li><b>Buat tagihan</b><span>Sekali tekan untuk semua siswa aktif atau per kelas.</span><Btn disabled={!jenis.some((j) => j.aktif)} onClick={() => setBuat(true)}>Buat tagihan</Btn></li>
+                <li><b>Catat pembayaran</b><span>Kuitansi bernomor otomatis langsung siap dicetak.</span><Btn disabled onClick={() => setTab('tagihan')}>Buka tagihan</Btn></li>
+                <li><b>Ingatkan tunggakan</b><span>Kirim pesan WhatsApp atau cetak surat pemberitahuan.</span><Btn disabled onClick={() => setTab('tunggak')}>Buka tunggakan</Btn></li>
+              </ol>
+            </Card>
+          )}
           <Card title="Tunggakan terbesar" actions={tunggak.length ? <Btn kind="ghost" onClick={() => setTab('tunggak')}>Lihat semua</Btn> : undefined}>
-            {!tunggak.length ? <Empty>{tagihan.length ? 'Tidak ada tunggakan. 🎉' : 'Belum ada tagihan. Tambahkan jenis pembayaran, lalu tekan "Buat tagihan".'}</Empty> : (
+            {!tunggak.length ? <Empty icon="uang">{tagihan.length ? 'Tidak ada tunggakan. 🎉' : 'Belum ada tagihan. Tambahkan jenis pembayaran, lalu tekan "Buat tagihan".'}</Empty> : (
               <table className="tbl"><tbody>{tunggak.slice(0, 5).map((x) => <tr key={x.siswaId}><td>{nama(x.siswaId)}</td><td>{kelasDari.get(x.siswaId) ?? '-'}</td><td>{x.hariTerlambat} hari</td><td style={{ textAlign: 'right' }}><b>{rp(x.total)}</b></td></tr>)}</tbody></table>
             )}
           </Card>
@@ -133,17 +143,17 @@ export default function Keuangan() {
       {tab === 'tagihan' && (
         <Card title={`${baris.length} tagihan`}>
           <div className="filters bar">
-            <input placeholder="Cari nama siswa…" value={cari} onChange={(e) => setCari(e.target.value)} />
+            <input aria-label="Cari nama siswa" placeholder="Cari nama siswa…" value={cari} onChange={(e) => setCari(e.target.value)} />
             <select value={fRombel} onChange={(e) => setFRombel(e.target.value)} aria-label="Kelas"><option value="">Semua kelas</option>{rombelAktif.map((r) => <option key={r.id}>{r.nama}</option>)}</select>
             <select value={fStatus} onChange={(e) => setFStatus(e.target.value)} aria-label="Status"><option value="">Semua status</option>{(Object.keys(PILL) as StatusTagihan[]).map((s) => <option key={s}>{s}</option>)}</select>
           </div>
-          {!baris.length ? <Empty>Belum ada tagihan yang cocok.</Empty> : (
+          {!baris.length ? <Empty icon="uang">{tagihan.length ? 'Tidak ada tagihan yang cocok dengan saringan.' : 'Belum ada tagihan. Tekan "Buat tagihan" di kanan atas.'}</Empty> : (
             <div className="table-wrap"><table className="tbl">
-              <thead><tr><th>Siswa</th><th>Kelas</th><th>Pembayaran</th><th>Jatuh tempo</th><th>Tagihan</th><th>Dibayar</th><th>Sisa</th><th>Status</th><th /></tr></thead>
+              <thead><tr><th>Siswa</th><th>Kelas</th><th>Pembayaran</th><th>Jatuh tempo</th><th className="r">Tagihan</th><th className="r">Dibayar</th><th className="r">Sisa</th><th>Status</th><th /></tr></thead>
               <tbody>{baris.map(({ t, st, kelas }) => (
                 <tr key={t.id}>
-                  <td>{nama(t.siswaId)}</td><td>{kelas || '-'}</td><td>{[t.nama, namaPeriode(t.periode)].filter(Boolean).join(' ')}</td><td>{fmtTanggal(t.jatuhTempo)}</td>
-                  <td>{rp(tagihanBersih(t))}{t.potongan ? <small className="muted"> (−{rp(t.potongan)})</small> : null}</td><td>{rp(terbayar(t, bayar))}</td><td>{rp(sisa(t, bayar))}</td>
+                  <td><b>{nama(t.siswaId)}</b></td><td>{kelas || '-'}</td><td>{[t.nama, namaPeriode(t.periode)].filter(Boolean).join(' ')}</td><td>{fmtTanggal(t.jatuhTempo)}</td>
+                  <td className="r">{rp(tagihanBersih(t))}{t.potongan ? <small className="muted"> (−{rp(t.potongan)})</small> : null}</td><td className="r">{rp(terbayar(t, bayar))}</td><td className="r">{rp(sisa(t, bayar))}</td>
                   <td><span className={`pill ${PILL[st]}`}>{st}</span></td>
                   <td className="row-actions">{st !== 'Lunas' && <Btn kind="primary" onClick={() => setBayarT(t)}>Bayar</Btn>}<Btn icon="trash" kind="ghost" title="Hapus" onClick={() => void hapusTagihan(t)} /></td>
                 </tr>
@@ -155,14 +165,14 @@ export default function Keuangan() {
 
       {tab === 'tunggak' && (
         <Card title={`${tunggak.length} siswa menunggak · ${rp(totTunggak)}`} actions={tunggak.length ? <Btn icon="print" onClick={cetakDaftarTunggak}>Cetak daftar</Btn> : undefined}>
-          {!tunggak.length ? <Empty>Tidak ada tunggakan.</Empty> : (
+          {!tunggak.length ? <Empty icon="validasi">Tidak ada tunggakan.</Empty> : (
             <div className="table-wrap"><table className="tbl">
-              <thead><tr><th>Siswa</th><th>Kelas</th><th>Rincian</th><th>Terlambat</th><th>Total</th><th>Pengingat</th></tr></thead>
+              <thead><tr><th>Siswa</th><th>Kelas</th><th>Rincian</th><th className="r">Terlambat</th><th className="r">Total</th><th className="r">Pengingat</th></tr></thead>
               <tbody>{tunggak.map((x) => (
                 <tr key={x.siswaId}>
-                  <td>{nama(x.siswaId)}</td><td>{kelasDari.get(x.siswaId) ?? '-'}</td>
+                  <td><b>{nama(x.siswaId)}</b></td><td>{kelasDari.get(x.siswaId) ?? '-'}</td>
                   <td className="small">{x.item.map((i) => [i.nama, namaPeriode(i.periode)].filter(Boolean).join(' ')).join(', ')}</td>
-                  <td>{x.hariTerlambat} hari</td><td><b>{rp(x.total)}</b></td>
+                  <td className="r">{x.hariTerlambat} hari</td><td className="r"><b>{rp(x.total)}</b></td>
                   <td className="row-actions">
                     <Btn kind="primary" onClick={() => kirimWa(x.siswaId)} title={sw.get(x.siswaId) && teleponOrtu(sw.get(x.siswaId)!) ? 'Buka WhatsApp dengan pesan siap kirim' : 'Nomor orang tua/wali belum diisi'}>WhatsApp</Btn>
                     <Btn kind="ghost" onClick={() => void salin(x.siswaId)}>Salin</Btn>
@@ -178,14 +188,14 @@ export default function Keuangan() {
 
       {tab === 'bayar' && (
         <Card title={`${bayar.length} pembayaran`}>
-          {!bayar.length ? <Empty>Belum ada pembayaran.</Empty> : (
+          {!bayar.length ? <Empty icon="uang">Belum ada pembayaran. Buka tab Tagihan, lalu tekan "Bayar" pada tagihan siswa.</Empty> : (
             <div className="table-wrap"><table className="tbl">
-              <thead><tr><th>No. kuitansi</th><th>Tanggal</th><th>Siswa</th><th>Untuk</th><th>Metode</th><th>Jumlah</th><th /></tr></thead>
+              <thead><tr><th>No. kuitansi</th><th>Tanggal</th><th>Siswa</th><th>Untuk</th><th>Metode</th><th className="r">Jumlah</th><th /></tr></thead>
               <tbody>{[...bayar].sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.noKuitansi.localeCompare(a.noKuitansi)).map((b) => {
                 const t = tagihanById.get(b.tagihanId)
                 return (
                   <tr key={b.id}>
-                    <td>{b.noKuitansi}</td><td>{fmtTanggal(b.tanggal)}</td><td>{nama(b.siswaId)}</td><td>{t ? [t.nama, namaPeriode(t.periode)].filter(Boolean).join(' ') : '-'}</td><td>{b.metode}</td><td>{rp(b.jumlah)}</td>
+                    <td>{b.noKuitansi}</td><td>{fmtTanggal(b.tanggal)}</td><td>{nama(b.siswaId)}</td><td>{t ? [t.nama, namaPeriode(t.periode)].filter(Boolean).join(' ') : '-'}</td><td>{b.metode}</td><td className="r">{rp(b.jumlah)}</td>
                     <td className="row-actions"><Btn kind="ghost" icon="print" onClick={() => cetakKuitansi(b)}>Kuitansi</Btn><Btn icon="trash" kind="ghost" title="Hapus" onClick={async () => { if (await tanya(`Hapus pembayaran ${b.noKuitansi}? Tagihan akan kembali berkurang pembayarannya.`, 'Hapus')) await remove('pembayaran', b.id) }} /></td>
                   </tr>
                 )
@@ -212,20 +222,20 @@ function PanelJenis({ jenis }: { jenis: JenisBayar[] }) {
   }
   return (
     <Card title="Jenis pembayaran">
-      <div className="form-grid">
+      <div className="form-grid g6">
         <Field label="Nama" span={2}><Inp obj={f} k="nama" set={set} placeholder="mis. SPP, Uang gedung, Seragam" /></Field>
         <Field label="Nominal (Rp)"><Inp obj={f} k="nominal" set={set} type="number" min={0} /></Field>
         <Field label="Periode"><Sel obj={f} k="periode" set={set} options={[['bulanan', 'Bulanan'], ['sekali', 'Sekali bayar']]} /></Field>
-        <Field label={f.periode === 'bulanan' ? 'Jatuh tempo (tanggal tiap bulan)' : 'Tanggal jatuh tempo (bulan Juli)'}><Inp obj={f} k="tanggalTempo" set={set} type="number" min={1} max={31} /></Field>
+        <Field label={f.periode === 'bulanan' ? 'Tanggal jatuh tempo' : 'Tgl tempo (bulan Juli)'}><Inp obj={f} k="tanggalTempo" set={set} type="number" min={1} max={31} /></Field>
         <Field label="Jenjang (opsional)"><Sel obj={f} k="jenjang" set={set} empty="Semua jenjang" options={[...JENJANG]} /></Field>
       </div>
-      <div className="filters"><Btn kind="primary" onClick={() => void simpan()}>Tambah</Btn></div>
-      {!jenis.length ? <Empty>Belum ada jenis pembayaran.</Empty> : (
+      <div className="filters bar"><Btn icon="plus" kind="primary" onClick={() => void simpan()}>Tambah</Btn></div>
+      {!jenis.length ? <Empty icon="uang">Belum ada jenis pembayaran. Isi kolom di atas, lalu tekan "Tambah".</Empty> : (
         <table className="tbl"><thead><tr><th>Nama</th><th>Nominal</th><th>Periode</th><th>Tempo</th><th>Aktif</th><th /></tr></thead>
           <tbody>{jenis.map((j) => (
             <tr key={j.id}>
-              <td><input value={j.nama} onChange={(e) => void put('jenisBayar', { ...j, nama: e.target.value })} /></td>
-              <td><input type="number" min={0} value={j.nominal} onChange={(e) => void put('jenisBayar', { ...j, nominal: Number(e.target.value) || 0 })} style={{ width: 120 }} /></td>
+              <td><input aria-label="Nama jenis pembayaran" value={j.nama} onChange={(e) => void put('jenisBayar', { ...j, nama: e.target.value })} /></td>
+              <td><input aria-label="Nominal" type="number" min={0} value={j.nominal} onChange={(e) => void put('jenisBayar', { ...j, nominal: Number(e.target.value) || 0 })} style={{ width: 120 }} /></td>
               <td>{j.periode === 'bulanan' ? 'Bulanan' : 'Sekali'}{j.jenjang ? ` · ${j.jenjang}` : ''}</td>
               <td>tgl {j.tanggalTempo}</td>
               <td><input type="checkbox" checked={j.aktif} onChange={(e) => void put('jenisBayar', { ...j, aktif: e.target.checked })} aria-label="Aktif" /></td>

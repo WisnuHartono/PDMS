@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { FormBagian, IsianAlamat } from '../FormBagian'
 import { put, remove, useCol, useSekolah } from '../store'
 import { AGAMA, type JenisPegawai, type Pegawai, type StatusKepegawaian } from '../types'
-import { Avatar, Btn, Card, Empty, Field, Inp, Modal, PageHead, Sel, toast, tanya } from '../ui'
+import { Avatar, Btn, Card, Empty, Field, Inp, Modal, PageHead, Ringkas, Sel, toast, tanya } from '../ui'
 import { download, fmtTanggal, fotoKecil, namaPegawai, toCsv, uid } from '../util'
 
 const JENIS: JenisPegawai[] = ['Guru', 'Tenaga Kependidikan', 'Yayasan']
@@ -34,6 +34,8 @@ export default function PegawaiPage() {
     ajar.set(b.guruId, v)
   }
 
+  const hidup = pegawai.filter((p) => p.aktif)
+
   const exportCsv = () => {
     const rows = [['Nama', 'NIP', 'NUPTK', 'JK', 'Jenis', 'Jabatan', 'Status Kepegawaian', 'Pendidikan', 'TMT', 'Telepon', 'Email']]
     for (const p of list) rows.push([namaPegawai(p), p.nip ?? '', p.nuptk ?? '', p.jk, p.jenis, p.jabatan ?? '', p.statusKepegawaian ?? '', p.pendidikanTerakhir ?? '', p.tmt ?? '', p.telepon ?? '', p.email ?? ''])
@@ -46,11 +48,17 @@ export default function PegawaiPage() {
         <Btn icon="download" onClick={exportCsv}>Ekspor CSV</Btn>
         <Btn icon="plus" kind="primary" onClick={() => setEdit({ id: uid(), nama: '', jenis: (jenis || 'Guru') as JenisPegawai, jk: 'L', aktif: true })}>Tambah</Btn>
       </PageHead>
+      <Ringkas butir={[
+        { l: 'Guru aktif', v: hidup.filter((p) => p.jenis === 'Guru').length, ket: `${hidup.length} orang aktif seluruhnya`, icon: 'guru' },
+        { l: 'Tendik & yayasan', v: hidup.filter((p) => p.jenis !== 'Guru').length, ket: 'orang aktif', icon: 'umum' },
+        { l: 'Laki-laki / perempuan', v: `${hidup.filter((p) => p.jk === 'L').length} / ${hidup.filter((p) => p.jk === 'P').length}`, ket: 'orang aktif', icon: 'siswa' },
+        { l: 'Guru tanpa jam mengajar', v: hidup.filter((p) => p.jenis === 'Guru' && !ajar.has(p.id)).length, ket: `TA ${sekolah.tahunAjaranAktif}`, icon: 'absensi', nada: hidup.some((p) => p.jenis === 'Guru' && !ajar.has(p.id)) ? 'warn' : 'ok' },
+      ]} />
       <Card title={`${list.length} orang`} actions={
         <div className="filters">
-          <input placeholder="Cari nama / NIP / NUPTK" value={q} onChange={(e) => setQ(e.target.value)} />
-          <select value={jenis} onChange={(e) => setJenis(e.target.value)}><option value="">Semua jenis</option>{JENIS.map((j) => <option key={j}>{j}</option>)}</select>
-          <select value={aktif} onChange={(e) => setAktif(e.target.value)}><option value="1">Aktif</option><option value="0">Nonaktif</option><option value="">Semua</option></select>
+          <input aria-label="Cari pegawai" placeholder="Cari nama / NIP / NUPTK" value={q} onChange={(e) => setQ(e.target.value)} />
+          <select aria-label="Saring jenis pegawai" value={jenis} onChange={(e) => setJenis(e.target.value)}><option value="">Semua jenis</option>{JENIS.map((j) => <option key={j}>{j}</option>)}</select>
+          <select aria-label="Saring status aktif" value={aktif} onChange={(e) => setAktif(e.target.value)}><option value="1">Aktif</option><option value="0">Nonaktif</option><option value="">Semua</option></select>
         </div>
       }>
         {list.length === 0 ? <Empty>Belum ada data guru / pegawai.</Empty> : (
