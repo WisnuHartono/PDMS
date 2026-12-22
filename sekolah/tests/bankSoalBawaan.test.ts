@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bankBawaan, bawaanUntuk, jadikanSoal } from '../src/bankSoalBawaan'
+import { AGAMA_SOAL, agamaSoal, cocokAgama } from '../src/agama'
 import { HURUF, kurangSoal } from '../src/bankSoal'
 
 const l = { mapelId: 'm', jenjang: 'SD' as const, tingkat: '4' }
@@ -21,5 +22,17 @@ describe('bank soal bawaan', () => {
     expect(kurang).toEqual([])
     expect(bawaanUntuk('Ilmu Pengetahuan Alam dan Sosial', '5').every((q) => q.kunciMapel === 'ipas')).toBe(true)
     console.log('jumlah', b.length, JSON.stringify(b.reduce<Record<string, number>>((a, q) => ({ ...a, [q.kunciMapel]: (a[q.kunciMapel] ?? 0) + 1 }), {})))
+  })
+  it('memuat enam agama dan memisahkannya menurut nama mapel', () => {
+    for (const kelas of ['1', '5', '8', '11']) for (const [kunci, nama] of Object.entries(AGAMA_SOAL)) {
+      const q = bawaanUntuk(`Pendidikan Agama ${nama} dan Budi Pekerti`, kelas)
+      expect([nama, kelas, q.length >= 8, q.every((x) => x.kunciMapel === kunci && agamaSoal(jadikanSoal(x, l, 'TP guru')) === nama)]).toEqual([nama, kelas, true, true])
+    }
+    expect(new Set(bawaanUntuk('Pendidikan Agama dan Budi Pekerti', '5').map((q) => q.kunciMapel)).size).toBe(6)
+    expect(bawaanUntuk('Bahasa Indonesia', '5').some((q) => AGAMA_SOAL[q.kunciMapel])).toBe(false)
+  })
+  it('mapel khusus satu agama hanya untuk siswa seagama', () => {
+    const m = 'Pendidikan Agama Khonghucu dan Budi Pekerti'
+    expect([cocokAgama(m, 'Konghucu'), cocokAgama(m, 'Islam'), cocokAgama(m, undefined), cocokAgama('Pendidikan Agama dan Budi Pekerti', 'Hindu'), cocokAgama('Matematika', 'Hindu')]).toEqual([true, false, true, true, true])
   })
 })

@@ -527,19 +527,19 @@ export const TEKS_SOAL = `
 3Ku Jelaskan dua dampak positif letak geografis Indonesia. | Berada di jalur perdagangan dunia, beriklim tropis sehingga subur, kaya budaya, atau jawaban lain yang tepat | Tiap dampak skor 1,5, penjelasan skor 1 per dampak
 
 == pai|1-6
-> Rukun iman dan Islam | Agama Islam: mengenal rukun iman dan rukun Islam
+> Rukun iman dan Islam | Mengenal rukun iman dan rukun Islam
 1M Rukun Islam ada ... | lima | enam | empat | tujuh
 1M Rukun iman ada ... | enam | lima | empat | tujuh
 1M Rukun Islam yang pertama adalah ... | syahadat | salat | zakat | puasa
 1M Kitab suci umat Islam adalah ... | Al-Qur'an | Taurat | Zabur | Injil
 1S Malaikat yang menyampaikan wahyu adalah ... | Jibril | Mikail | Israfil | Izrail
-> Ibadah | Agama Islam: memahami tata cara salat dan puasa
+> Ibadah | Memahami tata cara salat dan puasa
 1M Jumlah salat fardu dalam sehari semalam adalah ... waktu. | lima | tiga | empat | enam
 1M Jumlah rakaat salat Subuh adalah ... | dua | tiga | empat | lima
 1M Jumlah rakaat salat Magrib adalah ... | tiga | dua | empat | lima
 1M Sebelum salat kita bersuci dengan ... | wudu | makan | tidur | berlari
 1S Puasa wajib dilaksanakan pada bulan ... | Ramadan | Syawal | Rajab | Muharam
-> Al-Qur'an dan kisah nabi | Agama Islam: mengenal surah pendek dan kisah nabi
+> Al-Qur'an dan kisah nabi | Mengenal surah pendek dan kisah nabi
 1M Surah pertama dalam Al-Qur'an adalah ... | Al-Fatihah | Al-Baqarah | An-Nas | Al-Ikhlas
 1S Jumlah ayat surah Al-Ikhlas adalah ... | empat | tiga | lima | tujuh
 1S Nabi yang membuat kapal besar adalah Nabi ... | Nuh | Musa | Isa | Yunus
@@ -547,18 +547,18 @@ export const TEKS_SOAL = `
 1Mb Al-Qur'an terdiri atas 30 juz. | Benar
 
 == pai|7-12
-> Akidah dan akhlak | Agama Islam: memahami akidah dan akhlak
+> Akidah dan akhlak | Memahami akidah dan akhlak
 1S Percaya kepada kitab-kitab Allah termasuk rukun iman yang ke- ... | tiga | dua | empat | lima
 1S Sifat wajib rasul yang berarti jujur adalah ... | sidik | amanah | tablig | fatanah
 1S Sifat wajib rasul yang berarti cerdas adalah ... | fatanah | sidik | amanah | tablig
 2S Sabar menghadapi cobaan dan tetap berusaha termasuk akhlak ... | terpuji | tercela | munafik | sombong
-> Fikih | Agama Islam: memahami ketentuan ibadah dan muamalah
+> Fikih | Memahami ketentuan ibadah dan muamalah
 1S Menggabungkan dua salat fardu dalam satu waktu disebut salat ... | jamak | qasar | sunah | jenazah
 1S Meringkas salat empat rakaat menjadi dua rakaat disebut ... | qasar | jamak | qada | tartil
 1S Zakat fitrah dikeluarkan pada bulan ... | Ramadan sampai sebelum salat Idulfitri | Zulhijah | Muharam | Safar
 2S Kadar zakat emas dan perak adalah ... | 2,5% | 5% | 10% | 20%
 1S Tambahan yang disyaratkan dalam utang piutang disebut ... | riba | infak | hibah | wakaf
-> Al-Qur'an dan sejarah Islam | Agama Islam: memahami tajwid dan sejarah Islam
+> Al-Qur'an dan sejarah Islam | Memahami tajwid dan sejarah Islam
 2S Nun mati bertemu huruf ba dibaca dengan hukum ... | iqlab | izhar | ikhfa | idgam
 1S Nabi Muhammad saw. hijrah dari Makkah ke ... | Madinah | Taif | Yaman | Syam
 1S Khalifah pertama setelah Rasulullah wafat adalah ... | Abu Bakar as-Siddiq | Umar bin Khattab | Usman bin Affan | Ali bin Abi Talib

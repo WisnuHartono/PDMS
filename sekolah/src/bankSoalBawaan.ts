@@ -1,12 +1,15 @@
 // Bank soal bawaan: pembaca teks, daftar mapel, dan penyalinan ke bank soal sekolah.
+import { AGAMA_SOAL, agamaDari } from './agama'
 import { acak } from './alat'
 import { MAPEL_DRAF } from './bankRpp'
 import { BENTUK, HURUF, pengacak, type Bentuk, type IsiSoal } from './bankSoal'
+import { TEKS_SOAL_AGAMA } from './bankSoalAgama'
 import { soalMatematika } from './bankSoalMtk'
 import { TEKS_SOAL } from './bankSoalTeks'
 
 export interface SoalBawaan { kunciMapel: string; awal: number; akhir: number; materi: string; tp: string; bentuk: Bentuk; level: string; sukar: string; teks: string; jawab: string; salah: string[]; bahas: string }
-const POLA_MAPEL: Record<string, RegExp> = { ...Object.fromEntries(Object.entries(MAPEL_DRAF).map(([k, v]) => [k, v[1]])), pai: /agama/i, geo: /geografi/i, sos: /sosiologi/i, bing: /bahasa inggris/i }
+const POLA_MAPEL: Record<string, RegExp> = { ...Object.fromEntries(Object.entries(MAPEL_DRAF).map(([k, v]) => [k, v[1]])), geo: /geografi/i, sos: /sosiologi/i, bing: /bahasa inggris/i }
+const cocokMapel = (kunci: string, nama: string) => { const a = AGAMA_SOAL[kunci], khusus = agamaDari(nama); return a ? khusus === a || (!khusus && /agama/i.test(nama)) : !!POLA_MAPEL[kunci]?.test(nama) }
 export const NAMA_SUKAR: Record<string, string> = { M: 'Mudah', S: 'Sedang', K: 'Sukar' }
 
 export function bacaBank(teks: string): SoalBawaan[] {
@@ -24,7 +27,7 @@ export function bacaBank(teks: string): SoalBawaan[] {
   })
 }
 let semua: SoalBawaan[] | undefined
-export const bankBawaan = () => (semua ??= [...soalMatematika(), ...bacaBank(TEKS_SOAL)])
+export const bankBawaan = () => (semua ??= [...soalMatematika(), ...bacaBank(TEKS_SOAL), ...bacaBank(TEKS_SOAL_AGAMA)])
 
 /** Rentang kelas dari tingkat rombel; paket kesetaraan mencakup beberapa kelas sekaligus. */
 export function rentangKelas(tingkat: string): [number, number] {
@@ -36,7 +39,7 @@ export function rentangKelas(tingkat: string): [number, number] {
 }
 export function bawaanUntuk(namaMapel: string, tingkat: string): SoalBawaan[] {
   const [a, z] = rentangKelas(tingkat)
-  return bankBawaan().filter((q) => q.awal <= z && q.akhir >= a && POLA_MAPEL[q.kunciMapel]?.test(namaMapel))
+  return bankBawaan().filter((q) => q.awal <= z && q.akhir >= a && cocokMapel(q.kunciMapel, namaMapel))
 }
 
 const angka = (x: string) => (/^(Rp)?−?[\d.]+(,\d+)?%?$/.test(x) ? Number(x.replace('Rp', '').replace('−', '-').replace(/\./g, '').replace(',', '.').replace('%', '')) : NaN)
@@ -45,5 +48,6 @@ const PERINTAH: Record<string, string> = { pg: 'memilih jawaban yang tepat', isi
 export function jadikanSoal(q: SoalBawaan, l: Pick<IsiSoal, 'mapelId' | 'jenjang' | 'tingkat'>, tp?: string): IsiSoal {
   const o = q.bentuk === 'pg' ? [q.jawab, ...q.salah] : [], bilangan = o.length > 0 && o.every((x) => !Number.isNaN(angka(x)))
   const opsi = bilangan ? [...o].sort((a, b) => angka(a) - angka(b)) : acak(o, pengacak([...q.teks].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)))
-  return { ...l, tp: tp || q.tp, materi: q.materi, indikator: `Disajikan ${q.bentuk === 'bs' ? 'pernyataan' : 'pertanyaan'} tentang ${q.materi.charAt(0).toLowerCase()}${q.materi.slice(1)}, siswa ${PERINTAH[q.bentuk]}`, bentuk: q.bentuk, level: q.level, sukar: q.sukar, skor: BENTUK[q.bentuk].skor, teks: q.teks, opsi, pasangan: [], kunci: q.bentuk === 'pg' ? HURUF[opsi.indexOf(q.jawab)] : q.jawab, bahas: q.bahas }
+  const agama = AGAMA_SOAL[q.kunciMapel] ? `Agama ${AGAMA_SOAL[q.kunciMapel]}: ` : ''
+  return { ...l, tp: tp || agama + q.tp, materi: agama + q.materi, indikator: `Disajikan ${q.bentuk === 'bs' ? 'pernyataan' : 'pertanyaan'} tentang ${q.materi.charAt(0).toLowerCase()}${q.materi.slice(1)}, siswa ${PERINTAH[q.bentuk]}`, bentuk: q.bentuk, level: q.level, sukar: q.sukar, skor: BENTUK[q.bentuk].skor, teks: q.teks, opsi, pasangan: [], kunci: q.bentuk === 'pg' ? HURUF[opsi.indexOf(q.jawab)] : q.jawab, bahas: q.bahas }
 }

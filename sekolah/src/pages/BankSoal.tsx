@@ -5,6 +5,7 @@ import {
   BENTUK, HURUF, LEVEL, REG_NASKAH, REG_SOAL, SUKAR, URUT_BENTUK, bacaSoal, keArsipNaskah, keArsipSoal, kisiKisi, kurangSoal, namaPaket, pilihOtomatis, soalNaskah, susunPaket, titipan, useBankSoal,
   type BankSoal as Bank, type Bentuk, type Butir, type IsiSoal, type Naskah, type Soal,
 } from '../bankSoal'
+import { AGAMA_SOAL, agamaSoal, mapelAgamaUmum } from '../agama'
 import { bankBawaan, bawaanUntuk, jadikanSoal, rentangKelas, type SoalBawaan } from '../bankSoalBawaan'
 import { CONTOH_TEMPEL } from '../contohSoal'
 import { keTab, useTab } from '../kelas'
@@ -15,7 +16,7 @@ import type { Jenjang } from '../types'
 import { Btn, Card, Empty, Field, Inp, Modal, PageHead, Ringkas, Sel, Tabs, printDoc, tanya, toast, useNav } from '../ui'
 import { fmtTanggal, fmtTanggalHari, fotoKecil, today, uid } from '../util'
 
-interface Lingkup { t: { id: string; jenjang: Jenjang; tingkat: string }; mapelId: string; bank: Bank; soal: Soal[]; tujuan: string[] }
+interface Lingkup { t: { id: string; jenjang: Jenjang; tingkat: string }; mapelId: string; bank: Bank; soal: Soal[]; tujuan: string[]; agama: string }
 const oleh = () => getSesi()?.akun.nama ?? ''
 const simpanSoal = (x: IsiSoal, id?: string) => { const lama = id ? byId('arsip', id) : undefined; return put('arsip', { id: id ?? uid(), register: REG_SOAL, data: { ...keArsipSoal(x), oleh: lama?.data.oleh ?? oleh() }, dibuat: lama?.dibuat ?? new Date().toISOString(), ...(lama && { diubah: new Date().toISOString() }) }) }
 const jumlahSkor = (q: Soal[]) => q.reduce((a, x) => a + x.skor, 0)
@@ -23,13 +24,14 @@ const jumlahSkor = (q: Soal[]) => q.reduce((a, x) => a + x.skor, 0)
 const kolomOpsi = (o: string[]) => { const p = Math.max(...o.map((x) => x.length)); return p <= 12 && o.length <= 4 ? o.length : p <= 36 ? 2 : 1 }
 
 export default function BankSoal() {
-  const nav = useNav(), bank = useBankSoal(), [tab, setTab] = useTab<'soal' | 'naskah'>('soal', 'soal'), [tId, setT] = useState(''), [mId, setM] = useState('')
+  const nav = useNav(), bank = useBankSoal(), [tab, setTab] = useTab<'soal' | 'naskah'>('soal', 'soal'), [tId, setT] = useState(''), [mId, setM] = useState(''), [ag, setAg] = useState('')
   const awal = bank.soal[0]
   const t = bank.tingkat.find((x) => x.id === tId) ?? bank.tingkat.find((x) => awal && x.id === `${awal.jenjang}|${awal.tingkat}`) ?? bank.tingkat[0]
   const mapel = t ? bank.mapelUntuk(t.id) : [], mapelId = (mapel.find((m) => m.id === mId) ?? mapel.find((m) => m.id === awal?.mapelId) ?? mapel[0])?.id ?? ''
-  const soal = useMemo(() => bank.soal.filter((q) => t && q.jenjang === t.jenjang && q.tingkat === t.tingkat && q.mapelId === mapelId), [bank, t?.id, mapelId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const umum = mapelAgamaUmum(bank.namaMapel(mapelId)), agama = umum ? ag : ''
+  const soal = useMemo(() => bank.soal.filter((q) => t && q.jenjang === t.jenjang && q.tingkat === t.tingkat && q.mapelId === mapelId && (!agama || (agamaSoal(q) ?? agama) === agama)), [bank, t?.id, mapelId, agama]) // eslint-disable-line react-hooks/exhaustive-deps
   const tujuan = useMemo(() => (t ? bank.tujuan(t.id, mapelId) : []), [bank, t?.id, mapelId]) // eslint-disable-line react-hooks/exhaustive-deps
-  const l: Lingkup | undefined = t && mapelId ? { t, mapelId, bank, soal, tujuan } : undefined
+  const l: Lingkup | undefined = t && mapelId ? { t, mapelId, bank, soal, tujuan, agama } : undefined
   return <>
     <PageHead title="Bank Soal" sub="Simpan soal per tujuan pembelajaran, lalu susun naskah ujian, kisi-kisi, dan kuncinya" />
     <Tabs tabs={[['soal', 'Bank soal'], ['naskah', 'Naskah ujian']]} value={tab} onChange={setTab} />
@@ -37,8 +39,9 @@ export default function BankSoal() {
       <div className="filters bar">
         <select aria-label="Kelas" value={l.t.id} onChange={(e) => setT(e.target.value)}>{bank.tingkat.map((x) => <option key={x.id} value={x.id}>Kelas {x.tingkat} {x.jenjang}</option>)}</select>
         <select aria-label="Mata pelajaran" value={mapelId} onChange={(e) => setM(e.target.value)}>{mapel.map((m) => <option key={m.id} value={m.id}>{m.nama}</option>)}</select>
+        {umum && <select aria-label="Agama" value={agama} onChange={(e) => setAg(e.target.value)}><option value="">Semua agama</option>{Object.values(AGAMA_SOAL).map((x) => <option key={x}>{x}</option>)}</select>}
       </div>
-      {tab === 'soal' ? <DaftarSoal key={`${l.t.id}${mapelId}`} {...l} /> : <DaftarNaskah key={`${l.t.id}${mapelId}n`} {...l} />}
+      {tab === 'soal' ? <DaftarSoal key={`${l.t.id}${mapelId}${agama}`} {...l} /> : <DaftarNaskah key={`${l.t.id}${mapelId}${agama}n`} {...l} />}
     </>}
   </>
 }
@@ -91,7 +94,7 @@ function DaftarSoal(l: Lingkup) {
   </>
 }
 
-const kosong = (l: Lingkup): IsiSoal => ({ mapelId: l.mapelId, jenjang: l.t.jenjang, tingkat: l.t.tingkat, tp: l.tujuan[0] ?? '', materi: '', indikator: '', bentuk: 'pg', level: 'L1', sukar: 'Sedang', skor: 1, teks: '', opsi: ['', '', '', ''], pasangan: [['', ''], ['', ''], ['', '']], kunci: '', bahas: '' })
+const kosong = (l: Lingkup): IsiSoal => ({ mapelId: l.mapelId, jenjang: l.t.jenjang, tingkat: l.t.tingkat, tp: l.tujuan[0] ?? '', materi: l.agama && `Agama ${l.agama}: `, indikator: '', bentuk: 'pg', level: 'L1', sukar: 'Sedang', skor: 1, teks: '', opsi: ['', '', '', ''], pasangan: [['', ''], ['', ''], ['', '']], kunci: '', bahas: '' })
 
 function FormSoal({ l, awal, tutup }: { l: Lingkup; awal: Partial<Soal>; tutup: () => void }) {
   const { id, ...lama } = awal
@@ -166,7 +169,7 @@ function TempelSoal({ l, tutup }: { l: Lingkup; tutup: () => void }) {
 function AmbilBawaan({ l, tutup }: { l: Lingkup; tutup: () => void }) {
   const [f, setF] = useState({ materi: '', bentuk: '', level: '', sukar: '', cari: '', tp: '' }), [pilih, setPilih] = useState<Set<SoalBawaan>>(new Set()), [n, setN] = useState(40)
   const set = (p: Partial<typeof f>) => { setF((o) => ({ ...o, ...p })); setN(40) }
-  const semua = useMemo(() => bawaanUntuk(l.bank.namaMapel(l.mapelId), l.t.tingkat), [l.bank, l.mapelId, l.t.tingkat])
+  const semua = useMemo(() => bawaanUntuk(l.bank.namaMapel(l.mapelId), l.t.tingkat).filter((q) => !l.agama || AGAMA_SOAL[q.kunciMapel] === l.agama), [l.bank, l.mapelId, l.t.tingkat, l.agama])
   const ada = useMemo(() => new Set(l.soal.map((q) => q.teks)), [l.soal])
   const sisa = semua.filter((q) => !ada.has(q.teks)), kata = f.cari.trim().toLowerCase()
   const isi = sisa.filter((q) => (!f.materi || q.materi === f.materi) && (!f.bentuk || q.bentuk === f.bentuk) && (!f.level || q.level === f.level) && (!f.sukar || q.sukar === f.sukar) && (!kata || `${q.teks} ${q.jawab} ${q.materi}`.toLowerCase().includes(kata)))
@@ -178,8 +181,8 @@ function AmbilBawaan({ l, tutup }: { l: Lingkup; tutup: () => void }) {
     toast(`${urut.length} soal masuk ke bank soal`); tutup()
   }
   const opsi = (k: 'materi' | 'bentuk' | 'level' | 'sukar', semuaTeks: string, isiOpsi: [string, string][]) => <select aria-label={semuaTeks} value={f[k]} onChange={(e) => set({ [k]: e.target.value })}><option value="">{semuaTeks}</option>{isiOpsi.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
-  return <Modal wide title={`Bank bawaan ${l.bank.namaMapel(l.mapelId)} kelas ${l.t.tingkat}`} onClose={tutup} footer={<><span className="muted small bks-jumlah">{pilih.size} soal dipilih</span><Btn onClick={tutup}>Batal</Btn><Btn kind="primary" disabled={!pilih.size} onClick={simpan}>{pilih.size ? `Simpan ${pilih.size} soal` : 'Simpan'}</Btn></>}>
-    {!semua.length ? <Empty>Bank bawaan belum memuat mata pelajaran ini. Tersedia {bankBawaan().length.toLocaleString('id-ID')} soal untuk Matematika, Bahasa Indonesia, Bahasa Inggris, Pendidikan Pancasila, IPAS, IPA, IPS, Agama Islam, PJOK, Seni, Informatika, dan mata pelajaran peminatan SMA.</Empty> : <>
+  return <Modal wide title={`Bank bawaan ${l.agama ? `Agama ${l.agama}` : l.bank.namaMapel(l.mapelId)} kelas ${l.t.tingkat}`} onClose={tutup} footer={<><span className="muted small bks-jumlah">{pilih.size} soal dipilih</span><Btn onClick={tutup}>Batal</Btn><Btn kind="primary" disabled={!pilih.size} onClick={simpan}>{pilih.size ? `Simpan ${pilih.size} soal` : 'Simpan'}</Btn></>}>
+    {!semua.length ? <Empty>Bank bawaan belum memuat mata pelajaran ini. Tersedia {bankBawaan().length.toLocaleString('id-ID')} soal untuk Matematika, Bahasa Indonesia, Bahasa Inggris, Pendidikan Pancasila, IPAS, IPA, IPS, Pendidikan Agama, PJOK, Seni, Informatika, dan mata pelajaran peminatan SMA.</Empty> : <>
       <div className="filters bar bks-saring">
         <input type="search" placeholder="Cari isi soal" value={f.cari} onChange={(e) => set({ cari: e.target.value })} />
         {opsi('materi', 'Semua materi', [...new Set(sisa.map((q) => q.materi))].map((x) => [x, x]))}
@@ -190,7 +193,7 @@ function AmbilBawaan({ l, tutup }: { l: Lingkup; tutup: () => void }) {
       <div className="form-grid"><Field label="Tujuan pembelajaran untuk soal terpilih" span={4}><select value={f.tp} onChange={(e) => set({ tp: e.target.value })}><option value="">Gunakan tujuan dari bank bawaan</option>{l.tujuan.map((x) => <option key={x}>{x}</option>)}</select></Field></div>
       <div className="bks-pilihan"><span className="muted small">{isi.length} dari {semua.length} soal tampil{semua.length > sisa.length ? `, ${semua.length - sisa.length} sudah ada di bank` : ''}</span><span><Btn disabled={!isi.length} onClick={() => setPilih(new Set([...pilih, ...isi]))}>Pilih semua yang tampil</Btn><Btn kind="ghost" disabled={!pilih.size} onClick={() => setPilih(new Set())}>Kosongkan</Btn></span></div>
       {!isi.length ? <Empty>{sisa.length ? 'Tidak ada soal yang cocok dengan saringan.' : 'Semua soal bawaan untuk kelas ini sudah ada di bank soal.'}</Empty>
-        : <div className="bks-centang">{isi.slice(0, n).map((q) => <label key={`${q.awal}${q.teks}`}><input type="checkbox" checked={pilih.has(q)} onChange={() => ubah(q)} /><span><span className="bks-teks">{q.teks}</span><small className="muted">Kunci: {q.jawab} · {q.materi}{a !== z || q.awal !== q.akhir ? ` · ${cakup(q)}` : ''}</small></span><span className="bks-tanda"><span className="pill g">{BENTUK[q.bentuk].nama}</span><span className="pill">{q.level}</span><span className={`pill ${q.sukar === 'Mudah' ? 'ok' : q.sukar === 'Sukar' ? 'bad' : 'warn'}`}>{q.sukar}</span></span></label>)}</div>}
+        : <div className="bks-centang">{isi.slice(0, n).map((q) => <label key={`${q.awal}${q.teks}`}><input type="checkbox" checked={pilih.has(q)} onChange={() => ubah(q)} /><span><span className="bks-teks">{q.teks}</span><small className="muted">Kunci: {q.jawab} · {AGAMA_SOAL[q.kunciMapel] ? `Agama ${AGAMA_SOAL[q.kunciMapel]}, ` : ''}{q.materi}{a !== z || q.awal !== q.akhir ? ` · ${cakup(q)}` : ''}</small></span><span className="bks-tanda"><span className="pill g">{BENTUK[q.bentuk].nama}</span><span className="pill">{q.level}</span><span className={`pill ${q.sukar === 'Mudah' ? 'ok' : q.sukar === 'Sukar' ? 'bad' : 'warn'}`}>{q.sukar}</span></span></label>)}</div>}
       {isi.length > n && <div className="bks-lagi"><Btn onClick={() => setN(n + 40)}>Tampilkan {Math.min(40, isi.length - n)} soal lagi</Btn></div>}
     </>}
   </Modal>
@@ -201,7 +204,7 @@ function DaftarNaskah(l: Lingkup) {
   const { bank } = l, nav = useNav(), sekolah = useSekolah()
   const [ubah, setUbah] = useState<Naskah>()
   const daftar = bank.naskah.filter((n) => n.mapelId === l.mapelId && n.jenjang === l.t.jenjang && n.tingkat === l.t.tingkat)
-  const baru = (): Naskah => ({ id: '', judul: 'Penilaian Harian', mapelId: l.mapelId, jenjang: l.t.jenjang, tingkat: l.t.tingkat, kelas: bank.kelas.filter((r) => r.jenjang === l.t.jenjang && r.tingkat === l.t.tingkat).map((r) => r.nama).join(', '), ta: sekolah.tahunAjaranAktif, tanggal: today(), waktu: 60, paket: 1, petunjuk: 'Berdoalah sebelum mengerjakan.\nTulis nama, kelas, dan nomor absen.\nPeriksa kembali jawaban sebelum dikumpulkan.', soal: [], seed: Math.floor(Math.random() * 1e6) + 1 })
+  const baru = (): Naskah => ({ id: '', judul: `Penilaian Harian${l.agama && ` Agama ${l.agama}`}`, mapelId: l.mapelId, jenjang: l.t.jenjang, tingkat: l.t.tingkat, kelas: bank.kelas.filter((r) => r.jenjang === l.t.jenjang && r.tingkat === l.t.tingkat).map((r) => r.nama).join(', '), ta: sekolah.tahunAjaranAktif, tanggal: today(), waktu: 60, paket: 1, petunjuk: 'Berdoalah sebelum mengerjakan.\nTulis nama, kelas, dan nomor absen.\nPeriksa kembali jawaban sebelum dikumpulkan.', soal: [], seed: Math.floor(Math.random() * 1e6) + 1 })
   const hapus = async (n: Naskah) => { if (await tanya(`Hapus naskah "${n.judul}"? Soalnya tetap tersimpan di bank soal.`, 'Hapus')) { await remove('arsip', n.id); toast('Naskah dihapus') } }
   const bawa = (n: Naskah, alat: string) => { titipan.naskah = n.id; nav.open('alat'); keTab('alat', alat) }
   if (ubah) return <SusunNaskah l={l} awal={ubah} tutup={() => setUbah(undefined)} />
@@ -229,7 +232,7 @@ function SusunNaskah({ l, awal, tutup }: { l: Lingkup; awal: Naskah; tutup: () =
   const [f, setF] = useState(awal), set = (p: Partial<Naskah>) => setF((o) => ({ ...o, ...p }))
   const ada = URUT_BENTUK.filter((b) => l.soal.some((q) => q.bentuk === b)), tersedia = (b: Bentuk) => l.soal.filter((q) => q.bentuk === b).length
   const [jml, setJml] = useState<Partial<Record<Bentuk, number>>>(() => Object.fromEntries(ada.map((b) => [b, Math.min(tersedia(b), b === 'pg' ? 20 : 5)])))
-  const pilih = soalNaskah(f, l.soal), dipilih = new Set(f.soal)
+  const pilih = soalNaskah(f, l.bank.soal), dipilih = new Set(f.soal)
   const klik = (id: string) => set({ soal: dipilih.has(id) ? f.soal.filter((x) => x !== id) : [...f.soal, id] })
   const simpan = async () => {
     if (!f.judul.trim()) return toast('Nama ujian masih kosong')

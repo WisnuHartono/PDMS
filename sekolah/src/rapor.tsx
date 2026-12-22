@@ -1,4 +1,5 @@
 // Penyusunan data rapor + dokumen cetak rapor per siswa.
+import { cocokAgama } from './agama'
 import { BarisFoto, fotoDari } from './fotoKegiatan'
 import { getKurikulum } from './curricula'
 import { asesmenFinal, skalaDari } from './asesmen'
@@ -30,7 +31,7 @@ export function dataRapor(siswa: Siswa, r: Rombel, semester: 1 | 2) {
     const lembar = st.nilai.find((n) => n.id === `${r.tahunAjaran}|${semester}|${r.id}|${m.id}`)
     const h = kur.hitung(lembar?.data[siswa.id], lembar?.tujuan ?? [], m.kkm ?? 70, { nama: siswa.namaPanggilan || siswa.nama.split(' ')[0], mapel: m.nama, jenjang: r.jenjang })
     return { mapel: m, hasil: h, ada: !!lembar?.data[siswa.id] }
-  })
+  }).filter((b) => b.ada || cocokAgama(b.mapel.nama, siswa.agama))
   const catatan: CatatanRapor | undefined = st.rapor.find((c) => c.id === catatanId(r.tahunAjaran, semester, siswa.id))
   const [dari, sampai] = rentangSemester(r.tahunAjaran, semester)
   const rek = rekapAbsensi(st.absensi, dari, sampai, (a) => a.jenis === 'siswa' && a.rombelId === r.id)[siswa.id]

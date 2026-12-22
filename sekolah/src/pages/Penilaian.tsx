@@ -1,4 +1,5 @@
 import { KUNCI_FOTO, fotoDari, simpanFoto } from '../fotoKegiatan'
+import { cocokAgama } from '../agama'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getKurikulum, type Baris } from '../curricula'
 import { aiSiap, isiNama, variasiHint, jalankanBatch, panggilAi, promptMapel, promptPaud, systemPrompt } from '../ai'
@@ -63,7 +64,8 @@ export default function Penilaian() {
   if (!rombelAktif.length) return <div><PageHead title="Penilaian" /><Empty>{cak.alasan || 'Belum ada rombel pada tahun ajaran aktif.'}</Empty></div>
   if (!r || !m) return <div><PageHead title="Penilaian" /><Empty>Belum ada mata pelajaran untuk jenjang {r?.jenjang}. Tambahkan di menu Mata Pelajaran.</Empty></div>
 
-  const anggota = r.siswaIds.map((i) => siswa.find((s) => s.id === i)).filter((s): s is NonNullable<typeof s> => !!s).sort((a, b) => a.nama.localeCompare(b.nama))
+  const sekelas = r.siswaIds.map((i) => siswa.find((s) => s.id === i)).filter((s): s is NonNullable<typeof s> => !!s).sort((a, b) => a.nama.localeCompare(b.nama))
+  const anggota = sekelas.filter((x) => data[x.id] || cocokAgama(m.nama, x.agama))
   const pakaiTujuan = kur.komponen.some((k) => k.perTujuan) || !!kur.naratif
   const tglRapor = parseIso(sekolah.tanggalRapor ?? new Date().toISOString().slice(0, 10))
   const bank = arsip.filter((a) => a.register === 'bank-narasi')
@@ -184,9 +186,9 @@ export default function Penilaian() {
       </div>
 
       {tab !== 'isi' && dirty && <p className="notice">Nilai {m.nama} yang baru diketik belum disimpan, jadi belum masuk ke tab ini.</p>}
-      {tab === 'leger' && <PanelLeger r={r} sem={sem} mapel={mapelR} anggota={anggota} sebagian={cak.terbatas && !cak.wali(r)} />}
-      {tab === 'remedial' && <PanelRemedial r={r} sem={sem} mapel={mapelR} anggota={anggota} />}
-      {tab === 'riwayat' && <PanelRiwayat r={r} sem={sem} mapel={mapelR} anggota={anggota} />}
+      {tab === 'leger' && <PanelLeger r={r} sem={sem} mapel={mapelR} anggota={sekelas} sebagian={cak.terbatas && !cak.wali(r)} />}
+      {tab === 'remedial' && <PanelRemedial r={r} sem={sem} mapel={mapelR} anggota={sekelas} />}
+      {tab === 'riwayat' && <PanelRiwayat r={r} sem={sem} mapel={mapelR} anggota={sekelas} />}
 
       {tab === 'isi' && <>{pakaiTujuan && (
         <Card title={kur.istilahTujuan} className="mb">
@@ -214,7 +216,7 @@ export default function Penilaian() {
       )}
 
       <Card title={`${m.nama} · ${r.nama}`}>
-        {!anggota.length ? <Empty>Rombel ini belum memiliki anggota.</Empty> : (
+        {!anggota.length ? <Empty>{sekelas.length ? `Tidak ada siswa kelas ini yang mengikuti ${m.nama}. Periksa isian agama di data siswa.` : 'Rombel ini belum memiliki anggota.'}</Empty> : (
           <div className="table-wrap">
             <table className="tbl nilai-tbl">
               <thead>
