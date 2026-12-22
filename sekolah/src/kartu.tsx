@@ -144,6 +144,7 @@ export function KartuIdentitas({ jenis, awal, onClose }: { jenis: Jenis; awal?: 
     try { set({ latar: 'gambar', pekat: undefined, gambar: await fotoKecil(f, 1300, k.arah === 'lanskap' ? 86 / 54 : 54 / 86) }) } catch { toast('Gambar tidak bisa dibaca') }
   }
   const w = WARNA[k[jenis]] ?? WARNA.hijau, latar = k.latar ?? 'megamendung'
+  const pilihan = (v: string, n: string, a: string) => <button key={v} type="button" role="radio" aria-checked={latar === v} title={`${n}, ${a}`} onClick={() => set({ latar: v, pekat: undefined })}><i style={{ backgroundImage: contohMotif(v, k, w) }} /><b>{n}</b><small>{a}</small></button>
   const alih = (id: string, on: boolean) => { setPilih((p) => { const n = new Set(p); if (on) n.add(id); else n.delete(id); return n }); if (on) setLihat(id) }
   const tanpaFoto = terpilih.filter((d) => !d.foto).length
   const perLembar = muatSelembar(kertasDari(s), k)
@@ -198,11 +199,13 @@ export function KartuIdentitas({ jenis, awal, onClose }: { jenis: Jenis; awal?: 
           {k.palet === 'satu' && <div className="krt-warna2"><Warna label="Warna batik" v={k.warnaSatu ?? w.muda} simpan={(v) => set({ warnaSatu: v })} /></div>}
           {k.palet === 'bebas' && k.warnaBebas && <div className="krt-warna2">{['Utama', 'Kedua', 'Terang', 'Dasar'].map((l, i) => <Warna key={l} label={l} v={k.warnaBebas![i]} simpan={(v) => set({ warnaBebas: k.warnaBebas!.map((x, j) => (j === i ? v : x)) })} />)}</div>}
           <div className="krt-pilih" role="radiogroup" aria-label="Latar kartu">
-            {[['polos', 'Polos', 'Tanpa motif'], ...Object.entries(MOTIF).map(([v, m]) => [v, m.nama, m.asal])].map(([v, n, a]) => (
-              <button key={v} type="button" role="radio" aria-checked={latar === v} onClick={() => set({ latar: v, pekat: undefined })}><i style={{ backgroundImage: contohMotif(v, k, w) }} /><b>{n}</b><small>{a}</small></button>
-            ))}
+            {pilihan('polos', 'Polos', 'Tanpa motif')}
             <label className={latar === 'gambar' ? 'on' : ''}><i style={{ backgroundImage: k.gambar && `url(${k.gambar})` }}>{!k.gambar && <Icon name="upload" size={18} />}</i><b>Gambar sendiri</b><small>{k.gambar ? 'Klik untuk mengganti' : 'JPG atau PNG'}</small>
               <input type="file" accept="image/*" aria-label="Gambar latar sendiri" onClick={(e) => { if (k.gambar && latar !== 'gambar') { e.preventDefault(); set({ latar: 'gambar', pekat: undefined }) } }} onChange={(e) => { void pilihGambar(e.target.files?.[0]); e.target.value = '' }} /></label>
+            <h5>Desain awal</h5>
+            {Object.entries(MOTIF).filter(([, m]) => m.awal).map(([v, m]) => pilihan(v, m.nama, m.asal))}
+            <h5>Desain baru</h5>
+            {Object.entries(MOTIF).filter(([, m]) => !m.awal).map(([v, m]) => pilihan(v, m.nama, m.asal))}
           </div>
           {latar !== 'polos' && <label className="krt-pekat"><span>Kejelasan latar</span><input type="range" min={5} max={100} value={k.pekat ?? pekatBawaan(k)} onChange={(e) => set({ pekat: +e.target.value })} /><output>{k.pekat ?? pekatBawaan(k)}%</output></label>}
           <label className="chk"><input type="checkbox" checked={k.belakang} onChange={(e) => set({ belakang: e.target.checked })} /> Cetak sisi belakang di sebelah sisi depan (lipat di tengah, lalu laminasi)</label>

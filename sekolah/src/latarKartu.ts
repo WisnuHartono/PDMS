@@ -18,9 +18,11 @@ export const TATA = { bersih: 'Bersih', bingkai: 'Bingkai', gelombang: 'Gelomban
 const pola = (id: string, m: Motif, p: Palet) => `<pattern id="${id}" width="${m.w}" height="${m.h}" patternUnits="userSpaceOnUse"${m.putar ? ` patternTransform="rotate(${m.putar})"` : ''}>${isiWarna(m.isi, p)}</pattern>`
 const lereng = (id: string, a: string, b: string) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`
 
+const ikutKartu = (kunci?: string, palet?: string) => palet === 'senada' || (MOTIF[kunci ?? '']?.palet === 'kartu' && !PALET[palet ?? ''] && palet !== 'satu' && palet !== 'bebas')
+
 /** Warna motif: 'asli' khas daerahnya, 'senada' satu warna mengikuti kartu, 'satu' satu warna pilihan, 'bebas' empat warna pilihan, selain itu nama palet. */
 export function paletMotif(kunci: string, k: Pick<KartuSetting, 'palet' | 'warnaSatu' | 'warnaBebas'>, w: WarnaKartu): Palet {
-  if (k.palet === 'senada' || k.palet === 'satu') { const x = (k.palet === 'satu' && k.warnaSatu) || w.muda; return { nama: '', A: x, B: campur(x, '#ffffff', 0.35), C: campur(x, '#ffffff', 0.88), D: '#ffffff', D2: '#ffffff' } }
+  if (ikutKartu(kunci, k.palet) || k.palet === 'satu') { const x = (k.palet === 'satu' && k.warnaSatu) || w.muda; return { nama: '', A: x, B: campur(x, '#ffffff', 0.35), C: campur(x, '#ffffff', 0.88), D: '#ffffff', D2: '#ffffff' } }
   if (k.palet === 'bebas' && k.warnaBebas?.length === 4) { const [A, B, C, D] = k.warnaBebas; return { nama: '', A, B, C, D, D2: campur(D, A, 0.18) } }
   return PALET[k.palet ?? ''] ?? PALET[MOTIF[kunci]?.palet] ?? PALET.sogan
 }
@@ -35,7 +37,7 @@ export function contohMotif(kunci: string, k: Pick<KartuSetting, 'palet' | 'warn
   return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 17" width="300" height="170"><defs>${pola('a', m, p)}${lereng('d', p.D, p.D2)}</defs><rect width="30" height="17" fill="url(#d)"/><rect width="30" height="17" fill="url(#a)"/></svg>`)}")`
 }
 
-export const pekatBawaan = (k: Pick<KartuSetting, 'latar' | 'palet'>) => (k.latar === 'gambar' ? 55 : k.palet === 'senada' || k.palet === 'satu' ? 40 : 55)
+export const pekatBawaan = (k: Pick<KartuSetting, 'latar' | 'palet'>) => (k.latar === 'gambar' ? 55 : ikutKartu(k.latar, k.palet) || k.palet === 'satu' ? 40 : 55)
 
 /** Bidang gambar kartu sebagai SVG. `bening` dipakai bila gambar sendiri sudah dilukis di bawahnya. */
 export function svgLatar(k: KartuSetting, w: WarnaKartu, sisi: 'depan' | 'belakang', bening = false): string {

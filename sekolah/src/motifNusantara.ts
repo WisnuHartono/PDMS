@@ -1,4 +1,5 @@
 // Motif Nusantara yang digambar ulang secara sederhana. Satu ubin dalam milimeter dengan empat peran warna: A utama, B kedua, C terang, D dasar.
+import { MOTIF_AWAL } from './motifAwal'
 export interface Palet { nama: string; A: string; B: string; C: string; D: string; D2: string }
 export const PALET: Record<string, Palet> = {
   sogan: { nama: 'Sogan', A: '#5b3216', B: '#a8642a', C: '#fbf0d9', D: '#f0d9ae', D2: '#cf9f5f' },
@@ -14,7 +15,7 @@ export const PALET: Record<string, Palet> = {
   taman: { nama: 'Taman', A: '#1f7a45', B: '#e0527a', C: '#fff6cf', D: '#e6f6da', D2: '#9fd79a' },
   poleng: { nama: 'Hitam putih', A: '#1c1c1c', B: '#8c8c8c', C: '#ffffff', D: '#ffffff', D2: '#dcdcdc' },
 }
-export interface Motif { nama: string; asal: string; palet: string; w: number; h: number; putar?: number; isi: string }
+export interface Motif { nama: string; asal: string; palet: string; awal?: boolean; w: number; h: number; putar?: number; isi: string }
 
 export const campur = (a: string, b: string, t: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('')
 // Warna ditulis {A}, {B}, {C}, {D}, atau campuran {A>C.5}, lalu diganti saat dipakai.
@@ -115,4 +116,14 @@ export const MOTIF: Record<string, Motif> = {
   barreallo: { nama: "Pa'barre Allo", asal: 'Toraja', palet: 'borneo', w: 14, h: 14, isi: ulang(14, 14, c(7, 7, 6.3, C) + c(7, 7, 5.9, A) + di(7, 7, p(segi(16, 5.6, 3.5), B)) + c(7, 7, 3.4, D) + c(7, 7, 2.9, C) + di(7, 7, p(segi(8, 2.7, 1.2), A)) + c(7, 7, 0.75, B) + bl(0, 0, 2.6, 2.6, C) + bl(0, 0, 2, 2, A) + bl(0, 0, 0.9, 0.9, B)) },
   pala: { nama: 'Pala Cengkeh', asal: 'Maluku', palet: 'taman', w: 22, h: 20, isi: ulang(22, 20, [[5.5, 5.5, 0], [16.5, 15.5, 25]].map(([x, y, r]) => di(x, y, di(2, -1.6, daun(A, C), 1, -35) + di(-2, -1.6, daun(A, C), 1, 215) + c(0, 0.6, 3, '{C>B.18}') + s('M0-2.3C-1.4 0-1.4 1.6 0 3.6C1.4 1.6 1.4 0 0-2.3Z', 0.2, A) + e(0, 0.7, 1.5, 2, 0, B) + e(0, 0.7, 1.05, 1.5, 0, A) + s('M-1 .1C-.4 .6 .4 0 1 .5M-1 1.2C-.4 1.7 .4 1.1 1 1.6M0-1V2.4', 0.26, B), 1, r)).join('') + [[16.5, 5, 20], [5.5, 15, -25]].map(([x, y, r]) => di(x, y, s('M0 3.4V-.6', 0.95, B) + bunga(0, -1.1, 4, 0.95, 0.62, 0.34, A, 45) + c(0, -1.5, 0.85, '{B>C.35}'), 1, r) + di(x + 2.2, y + 1.4, daun(A, C), 0.55, r + 40)).join('')) },
   sentani: { nama: 'Fouw Sentani', asal: 'Papua', palet: 'bali', w: 15, h: 15, isi: ulang(15, 15, [[3.75, 3.75, 0], [11.25, 11.25, 0], [11.25, 3.75, 90], [3.75, 11.25, 90]].map(([x, y, r]) => di(x, y, [[1.5, C], [0.95, r ? B : A]].map(([t, f]) => s('M.2 .2C.9-.6 1.7 .2 1.3 1C.7 2.1-1 1.8-1.4 .5C-1.9-1.3-.2-2.7 1.4-2.3C3.6-1.8 3.8 1 3.75 3.75', +t, String(f))).join('') + c(0.2, 0.3, 0.5, C), 0.92, r)).join('')) },
+  // desain awal
+  ...MOTIF_AWAL,
+  awal_kawung2: { awal: true, nama: 'Kawung Berwarna', asal: 'Yogyakarta', palet: 'sogan', w: 8, h: 8, isi: [[2, 2, 45], [6, 6, 45], [6, 2, -45], [2, 6, -45]].map(([x, y, r]) => e(x, y, 2.55, 1.5, r, A) + e(x, y, 1.95, 0.98, r, C) + e(x, y, 1.15, 0.34, r, B)).join('') + ulang(8, 8, bl(4, 0, 0.7, 0.7, B) + bl(0, 4, 0.7, 0.7, B) + c(4, 0, 0.25, C) + c(0, 4, 0.25, C)) },
+  awal_parang2: { awal: true, nama: 'Parang Berwarna', asal: 'Jawa Tengah', palet: 'sogan', w: 4, h: 9, putar: -45, isi: k(0, 0, 4, 9, A) + ulang(4, 9, p('M0 .5C2.6 .5 3.8 2 2.9 3.3C2.3 4.2 2.8 5.2 4.2 5.3V6C1.5 6.1 .4 4.6 1.2 3.2C1.7 2.2 1 1.4 0 1.3Z', C) + p('M.4 .75C2.1 .9 3.1 2 2.4 3.2C1.9 4.1 2.2 4.9 3.2 5.5C1.8 5.3 1.1 4.3 1.6 3.3C2.2 2.1 1.6 1.1 .4 .75Z', B) + p('M3.1 1C3.8 1.3 4 1.8 4 2.4C3.4 2.2 3 1.7 3.1 1Z', C)) + k(0, 6.4, 4, 2.2, B) + k(0, 6.4, 4, 0.22, C) + k(0, 8.4, 4, 0.22, C) + bl(2, 7.5, 1, 0.68, C) + bl(2, 7.5, 0.5, 0.34, A) },
+  awal_sekarjagad2: { awal: true, nama: 'Sekar Jagad Berwarna', asal: 'Surakarta', palet: 'pesisir', w: 26, h: 26, isi: k(0, 0, 26, 26, A) + deret(36, (i) => c((i % 6) * 4.33 + 2, Math.floor(i / 6) * 4.33 + 2, 0.42, C)) + ulang(26, 26,
+    p('M2 3C5-1 11 0 12 4C13 8 9 12 5 11C1 10-1 6 2 3Z', B, 'stroke="{C}" stroke-width=".55"') + di(6.5, 5.8, bunga(0, 0, 6, 1.9, 1.3, 0.8, C) + c(0, 0, 0.8, A)) + c(2.6, 6.5, 0.4, C) + c(10.6, 6, 0.4, C)
+    + p('M15 2C19-2 25 1 24.5 6C24 11 18 12 15.5 9.5C13 7 13 4 15 2Z', D, 'stroke="{C}" stroke-width=".55"') + s('M15 5.5C17 4 18 7 20 5.5S23 4 24 5M15.6 8C17.5 6.6 18.6 9.4 20.4 8S23 7 23.8 7.6M16.5 3C18 1.8 19 4 20.5 3S23 2.4 23.8 3', 0.4, B)
+    + p('M3 15C7 12 13 14 13 19C13 24 7 26 3.5 23.5C0 21 0 17 3 15Z', '{D>B.35}', 'stroke="{C}" stroke-width=".55"') + deret(4, (i) => di(6.8, 19.4, e(1.9, 0, 1.6, 0.95, 0, A) + e(1.9, 0, 0.9, 0.4, 0, C), 1, 45 + i * 90))
+    + p('M16 15C20 12 26 14 26 18.5C26 23 21 26 17.5 24C14 22 13 17.5 16 15Z', C, 'stroke="{A}" stroke-width=".4"') + di(17.2, 19.6, daun(B, C), 1.1, -20) + di(21.6, 18, daun(A, C), 0.8, 60) + c(20.4, 16.4, 0.7, A)) },
+  awal_buketan2: { awal: true, nama: 'Buketan Berwarna', asal: 'Pekalongan', palet: 'pesisir', w: 28, h: 28, isi: ulang(28, 28, [[7, 8, 1.25, 0], [21, 22, 1.25, 180]].map(([x, y, z, r]) => di(x, y, s('M0 0C4 2 6 6 10 6.5M0 0C-3 3-3 6-6 8', 0.35, B) + di(2.6, 1.6, daun(B, C), 0.95, 70) + di(5.4, 4.2, daun(B, C), 0.9, -20) + di(-2, 2.8, daun(B, C), 0.95, 165) + di(-3.4, 5.4, daun(B, C), 0.8, 60) + mawar.replaceAll('{B', '{A').replaceAll('{A>C.45}', '{A>C.4}') + di(10.4, 6.7, bunga(0, 0, 5, 1, 0.85, 0.6, C) + c(0, 0, 0.5, A)) + di(-6.4, 8.4, bunga(0, 0, 5, 0.9, 0.75, 0.55, A) + c(0, 0, 0.45, C)), z, r)).join('') + c(18, 4, 0.4, A) + c(20.5, 6.5, 0.3, B) + c(9, 20, 0.4, A) + c(6, 22.5, 0.3, B)) },
 }

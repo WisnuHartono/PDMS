@@ -1859,8 +1859,8 @@ ul.lampiran { display: grid; gap: 6px; } ul.lampiran:empty { display: none; } ul
 .krt.lanskap.tt-bersih .krt-qr { right: 4mm; top: 31.4mm; } .krt.lanskap.tt-bingkai .krt-qr { right: 6mm; top: 30.4mm; }
 .krt.lanskap.tt-bersih::after { left: 32.5mm; right: 4mm; top: 29.4mm; } .krt.lanskap.tt-bingkai::after { left: 32.5mm; right: 6mm; top: 29mm; }
 .krt-pilih { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 12px 0 8px; }
-.krt-pilih > * { position: relative; display: block; min-width: 0; padding: 4px 4px 6px; border: 1.5px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--text); font: inherit; text-align: center; cursor: pointer; }
-.krt-pilih > :hover { border-color: var(--accent); } .krt-pilih > [aria-checked=true], .krt-pilih > .on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent); }
+.krt-pilih > :not(h5) { position: relative; display: block; min-width: 0; padding: 4px 4px 6px; border: 1.5px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--text); font: inherit; text-align: center; cursor: pointer; }
+.krt-pilih > :not(h5):hover { border-color: var(--accent); } .krt-pilih > [aria-checked=true], .krt-pilih > .on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent); }
 .krt-pilih > :focus-visible, .krt-pilih > :focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
 .krt-pilih i { display: grid; place-items: center; height: 46px; margin-bottom: 4px; border-radius: 6px; border: 1px solid var(--line-2); background: #fff center / cover; color: var(--accent); }
 .krt-pilih b, .krt-pilih small { display: block; line-height: 1.25; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .krt-pilih small { font-size: 11px; color: var(--muted); }
@@ -1885,3 +1885,4 @@ ul.lampiran { display: grid; gap: 6px; } ul.lampiran:empty { display: none; } ul
 .krt.tt-bersih .krt-kepala span, .krt.tt-bingkai .krt-kepala span, .krt.potret .krt-kepala span { color: color-mix(in srgb, var(--ka) 70%, #fff); font-weight: 700; font-size: 5.6pt; }
 .krt.blk ol { color: #0d1712; font-weight: 500; }
 .krt.lanskap:not(.tt-bersih):not(.tt-bingkai) .krt-kepala span { color: color-mix(in srgb, var(--kt) 70%, var(--km)); font-weight: 700; }
+.krt-pilih h5 { grid-column: 1 / -1; margin: 8px 0 0; font-size: 12.5px; font-weight: 700; color: var(--accent); }

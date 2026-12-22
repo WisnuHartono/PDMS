@@ -120,8 +120,10 @@ describe('latar kartu', () => {
       expect(v).not.toMatch(/undefined|NaN|\{[ABCD]/)
       expect(v.includes('<pattern')).toBe(latar in MOTIF)
     }
-    for (const m of Object.values(MOTIF)) expect(PALET[m.palet]).toBeTruthy()
+    for (const m of Object.values(MOTIF)) expect(m.palet === 'kartu' || PALET[m.palet]).toBeTruthy()
     const w = Object.values(WARNA)[0]
+    expect(paletMotif('awal_parang', { palet: 'asli' }, w).A).toBe(w.muda) // desain awal mengikuti warna kartu
+    expect(paletMotif('awal_parang', { palet: 'lasem' }, w)).toBe(PALET.lasem)
     expect(paletMotif('parang', { palet: 'satu', warnaSatu: '#8e24aa' }, w).A).toBe('#8e24aa')
     expect(paletMotif('parang', { palet: 'bebas', warnaBebas: ['#111111', '#222222', '#333333', '#444444'] }, w)).toMatchObject({ A: '#111111', D: '#444444' })
     expect(paletMotif('parang', { palet: 'bebas' }, w)).toBe(PALET.sogan) // warna belum dipilih: kembali ke khas daerah
