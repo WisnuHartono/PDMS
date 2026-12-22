@@ -455,6 +455,8 @@ export interface Pembayaran { id: string; tagihanId: string; siswaId: string; ta
 
 export interface Buku {
   id: string; kode: string; judul: string; pengarang?: string; penerbit?: string; tahun?: string; isbn?: string; kategori?: string; rak?: string
+  /** Nomor klasifikasi (DDC) untuk label punggung; `sumber` dan `tahunMasuk` untuk label inventaris. */
+  klasifikasi?: string; sumber?: string; tahunMasuk?: string
   /** Jumlah eksemplar yang dimiliki (yang hilang sudah dikurangi). */
   jumlah: number; harga?: number; ket?: string
 }

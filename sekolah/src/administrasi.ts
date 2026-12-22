@@ -7,6 +7,8 @@ import { bkuDariRegister, hapusBku } from './bku'
 import { bacaJam, bentrokDengan } from './jadwal'
 import { JENJANG, type Arsip, type NilaiArsip, type Sekolah } from './types'
 import type { PageId } from './ui'
+import { formatKodeTeks, kodeTeksBerikut } from './kodeBuku'
+import { JENIS_KALDIK } from './liburIndonesia'
 
 export type TipeField = 'text' | 'textarea' | 'date' | 'time' | 'number' | 'rupiah' | 'select' | 'pegawai' | 'siswa' | 'rombel' | 'mapel' | 'ruang'
 
@@ -206,7 +208,7 @@ const guru: Bidang = {
       fields: [
         { k: 'mulai', l: 'Mulai', t: 'date', wajib: true, daftar: true }, { k: 'selesai', l: 'Selesai', t: 'date', daftar: true },
         { k: 'kegiatan', l: 'Kegiatan', span: 2, wajib: true, daftar: true },
-        { k: 'jenis', l: 'Jenis', t: 'select', opsi: ['Hari efektif', 'Libur semester', 'Libur nasional', 'Asesmen', 'Kegiatan sekolah', 'Pembagian rapor', 'MPLS'], daftar: true },
+        { k: 'jenis', l: 'Jenis', t: 'select', opsi: JENIS_KALDIK, daftar: true },
       ],
     }),
     reg({
@@ -567,8 +569,9 @@ const sarpras: Bidang = {
     }),
     reg({
       id: 'buku-teks', nama: 'Buku Teks & Pendamping', ket: 'Buku pelajaran dan buku pendamping', total: ['jumlah'],
+      prasimpan: (d, semua) => (d.kode ? d : { ...d, kode: formatKodeTeks(kodeTeksBerikut(semua)) }),
       fields: [
-        { k: 'judul', l: 'Judul buku', span: 2, wajib: true, daftar: true }, { k: 'mapel', l: 'Mata pelajaran', daftar: true },
+        { k: 'kode', l: 'Kode buku (label)', daftar: true, ph: 'Kosongkan = otomatis' }, { k: 'judul', l: 'Judul buku', span: 2, wajib: true, daftar: true }, { k: 'mapel', l: 'Mata pelajaran', daftar: true },
         { k: 'kelas', l: 'Kelas / tingkat', daftar: true }, { k: 'kurikulum', l: 'Kurikulum', t: 'select', opsi: ['Kurikulum Merdeka', 'Kurikulum 2013', 'Lainnya'], daftar: true },
         { k: 'jenis', l: 'Jenis', t: 'select', opsi: ['Buku Siswa', 'Buku Guru', 'Buku Pendamping', 'Buku Nonteks'], daftar: true },
         { k: 'penerbit', l: 'Penerbit', daftar: true }, { k: 'tahun', l: 'Tahun terbit', t: 'number' }, { k: 'isbn', l: 'ISBN', daftar: true },

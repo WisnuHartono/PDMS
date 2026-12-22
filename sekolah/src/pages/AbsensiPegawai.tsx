@@ -1,3 +1,4 @@
+import { InfoLibur } from '../KalenderPendidikan'
 import { useEffect, useRef, useState } from 'react'
 import { KopSurat, RekapBulanan, TandaTangan } from '../print'
 import { gabungDraf } from '../gabung'
@@ -60,6 +61,7 @@ function Harian() {
         <Btn kind="primary" onClick={simpan} disabled={!dirty}>{ada && !dirty ? 'Tersimpan' : 'Simpan'}</Btn>
       </div>
     }>
+      <InfoLibur tanggal={tgl} />
       <div className="table-wrap">
         <table className="tbl att-tbl">
           <thead><tr><th></th><th>Nama</th><th>Jabatan</th><th>Status</th><th>Jam masuk</th><th>Jam pulang</th><th>Keterangan</th></tr></thead>

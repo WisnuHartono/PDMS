@@ -1,3 +1,4 @@
+import { InfoLibur } from '../KalenderPendidikan'
 import { useEffect, useRef, useMemo, useState } from 'react'
 import { KopSurat, RekapBulanan, TandaTangan } from '../print'
 import { useCakupan } from '../security/cakupan'
@@ -74,6 +75,7 @@ function Harian() {
         <input aria-label="Tanggal absensi" type="date" value={tgl} onChange={(e) => e.target.value && setTgl(e.target.value)} />
       </div>
     }>
+      <InfoLibur tanggal={tgl} />
       <div className="att-bar">
         {STATUS_HADIR_SISWA.map((s) => <span key={s} className={`pill st-${s}`}>{STATUS_HADIR_LABEL[s]}: {jml(s)}</span>)}
         <span className="muted">Belum diisi: {anggota.length - Object.keys(data).filter((k) => r!.siswaIds.includes(k)).length}</span>

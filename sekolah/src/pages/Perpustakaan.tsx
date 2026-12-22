@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { qrUrl } from '../barcode'
 import { MIME_XLSX, buatXlsx } from '../ekspor'
 import { Pemindai } from '../inventaris'
 import { cariKartu } from '../kartuAbsen'
 import { petaKelas, useTab } from '../kelas'
-import { kertasDari } from '../kertas'
+import { LabelBukuModal } from '../LabelBuku'
+import { cariKodeBuku } from '../kodeBuku'
 import { linkWa, rp, teleponOrtu } from '../keuangan'
 import { KOLOM_BUKU, aturan, bacaKatalog, dendaTelat, dipinjam, geser, halangan, kodeBerikut, telat, tersedia } from '../perpus'
 import { KopSurat, TandaTangan, pejabat } from '../print'
@@ -76,7 +76,7 @@ function Layanan({ orang, onKembali }: { orang: Map<string, Anggota>; onKembali:
     const k = mentah.trim()
     if (!k) return
     setInput('')
-    const b = buku.find((x) => x.kode.toLowerCase() === k.toLowerCase() || (x.isbn && x.isbn.replace(/\D/g, '') === k.replace(/\D/g, '') && k.replace(/\D/g, '').length >= 10))
+    const b = cariKodeBuku(buku, k) ?? buku.find((x) => x.isbn && x.isbn.replace(/\D/g, '') === k.replace(/\D/g, '') && k.replace(/\D/g, '').length >= 10)
     if (b) {
       const keluar = getState().pinjam.filter((p) => p.bukuId === b.id && !p.kembali)
       const punya = oid && keluar.find((p) => p.orangId === oid)
@@ -178,8 +178,8 @@ function ModalAturan({ onClose }: { onClose: () => void }) {
 }
 
 function Katalog() {
-  const buku = useCol('buku'), pinjam = useCol('pinjam'), sk = useSekolah()
-  const [q, setQ] = useState(''), [kat, setKat] = useState(''), [edit, setEdit] = useState<Buku | null>(null)
+  const buku = useCol('buku'), pinjam = useCol('pinjam')
+  const [q, setQ] = useState(''), [kat, setKat] = useState(''), [edit, setEdit] = useState<Buku | null>(null), [label, setLabel] = useState(false)
   const berkas = useRef<HTMLInputElement>(null)
   const list = buku.filter((b) => (!kat || b.kategori === kat) && (!q || `${b.judul} ${b.pengarang ?? ''} ${b.kode} ${b.isbn ?? ''} ${b.rak ?? ''}`.toLowerCase().includes(q.toLowerCase()))).sort((a, b) => a.judul.localeCompare(b.judul, 'id'))
   const unduh = () => download(`katalog-perpustakaan-${today()}.xlsx`, new Blob([buatXlsx([
@@ -195,12 +195,6 @@ function Katalog() {
       await putMany('buku', h.buku); toast('Katalog diperbarui')
     } catch (e) { toast((e as Error).message) }
   }
-  const label = async () => {
-    const k = kertasDari(sk), n = Math.floor((k.w - 13) / 63) * Math.floor((k.h - 13) / 33)
-    const q2 = await Promise.all(list.map((b) => qrUrl(b.kode, 260)))
-    const isi = list.map((b, i) => <div className="pp-label" key={b.id}><img src={q2[i]} alt="" /><div><small>{sk.nama}</small><b>{b.kode}</b><span>{b.judul}</span>{b.rak && <em>Rak {b.rak}</em>}</div></div>)
-    printDoc(<>{Array.from({ length: Math.ceil(isi.length / n) }, (_, i) => <div className="doc label-sheet krt-lembar" key={i}><div className="krt-grid">{isi.slice(i * n, (i + 1) * n)}</div></div>)}</>)
-  }
   const hapus = async (b: Buku) => {
     if (dipinjam(b.id, pinjam)) return toast('Buku ini sedang dipinjam. Catat pengembaliannya dahulu.')
     if (await tanya(`Hapus "${b.judul}" dari katalog?`, 'Hapus')) await remove('buku', b.id)
@@ -213,13 +207,14 @@ function Katalog() {
         <Btn icon="download" onClick={unduh}>{buku.length ? 'Unduh Excel' : 'Template Excel'}</Btn>
         <Btn icon="upload" onClick={() => berkas.current?.click()}>Unggah Excel</Btn>
         <input ref={berkas} type="file" accept=".xlsx,.csv" hidden onChange={(e) => { void unggah(e.target.files?.[0]); e.target.value = '' }} />
-        <Btn icon="print" disabled={!list.length} onClick={() => void label()}>Label</Btn>
+        <Btn icon="print" disabled={!list.length} onClick={() => setLabel(true)}>Label buku</Btn>
         <Btn icon="plus" kind="primary" onClick={() => setEdit({ id: uid(), kode: kodeBerikut(buku), judul: '', jumlah: 1 })}>Tambah buku</Btn>
       </div>}>
       {!list.length ? <Empty icon="mapel">{buku.length ? 'Tidak ada buku yang cocok.' : 'Katalog masih kosong. Tambah buku satu per satu, atau unduh template Excel, isi, lalu unggah kembali.'}</Empty> : (
         <div className="table-wrap"><table className="tbl"><thead><tr><th>Kode</th><th>Judul</th><th>Pengarang</th><th>Penerbit</th><th>Kategori</th><th>Rak</th><th className="r">Jumlah</th><th className="r">Tersedia</th><th /></tr></thead>
           <tbody>{list.map((b) => { const n = tersedia(b, pinjam); return <tr key={b.id} onDoubleClick={() => setEdit(b)}><td className="mono">{b.kode}</td><td><b>{b.judul}</b></td><td>{b.pengarang}</td><td>{[b.penerbit, b.tahun].filter(Boolean).join(', ')}</td><td>{b.kategori}</td><td>{b.rak}</td><td className="r">{b.jumlah}</td><td className="r"><span className={`pill ${n ? 'ok' : 'bad'}`}>{n}</span></td><td className="row-actions"><Btn icon="edit" kind="ghost" title="Ubah" onClick={() => setEdit(b)} /><Btn icon="trash" kind="ghost" title="Hapus" onClick={() => void hapus(b)} /></td></tr> })}</tbody></table></div>
       )}
+      {label && <LabelBukuModal sumber="pustaka" awal={list.map((b) => b.id)} onClose={() => setLabel(false)} />}
       {edit && <FormBuku b={edit} onClose={() => setEdit(null)} />}
     </Card>
   )
@@ -243,7 +238,8 @@ function FormBuku({ b, onClose }: { b: Buku; onClose: () => void }) {
         <Field label="Tahun terbit"><Inp obj={f} k="tahun" set={set} inputMode="numeric" maxLength={4} /></Field><Field label="ISBN"><Inp obj={f} k="isbn" set={set} /></Field>
         <Field label="Kategori"><Inp obj={f} k="kategori" set={set} list="pp-kategori" /></Field><Field label="Rak"><Inp obj={f} k="rak" set={set} /></Field>
         <Field label="Jumlah eksemplar"><Inp obj={f} k="jumlah" set={set} type="number" min={0} /></Field><Field label="Harga ganti (Rp)"><Inp obj={f} k="harga" set={set} type="number" min={0} /></Field>
-        <Field label="Keterangan" span={2}><Inp obj={f} k="ket" set={set} /></Field>
+        <Field label="Nomor klasifikasi"><Inp obj={f} k="klasifikasi" set={set} placeholder="mis. 813" /></Field><Field label="Asal buku"><Inp obj={f} k="sumber" set={set} placeholder="mis. BOS, hibah" /></Field>
+        <Field label="Tahun masuk"><Inp obj={f} k="tahunMasuk" set={set} inputMode="numeric" maxLength={4} /></Field><Field label="Keterangan"><Inp obj={f} k="ket" set={set} /></Field>
       </div>
       <datalist id="pp-kategori">{[...new Set(['Buku pelajaran', 'Fiksi', 'Nonfiksi', 'Referensi', 'Agama', 'Majalah', ...buku.map((x) => x.kategori ?? '')])].filter(Boolean).map((x) => <option key={x} value={x} />)}</datalist>
     </Modal>

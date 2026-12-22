@@ -23,7 +23,7 @@ export function kodeBerikut(buku: Buku[]) {
   return `BK-${String((n.length ? Math.max(...n) : 0) + 1).padStart(4, '0')}`
 }
 
-export const KOLOM_BUKU: [keyof Buku, string][] = [['kode', 'Kode'], ['judul', 'Judul'], ['pengarang', 'Pengarang'], ['penerbit', 'Penerbit'], ['tahun', 'Tahun Terbit'], ['isbn', 'ISBN'], ['kategori', 'Kategori'], ['rak', 'Rak'], ['jumlah', 'Jumlah'], ['harga', 'Harga'], ['ket', 'Keterangan']]
+export const KOLOM_BUKU: [keyof Buku, string][] = [['kode', 'Kode'], ['judul', 'Judul'], ['pengarang', 'Pengarang'], ['penerbit', 'Penerbit'], ['tahun', 'Tahun Terbit'], ['isbn', 'ISBN'], ['kategori', 'Kategori'], ['rak', 'Rak'], ['jumlah', 'Jumlah'], ['harga', 'Harga'], ['ket', 'Keterangan'], ['klasifikasi', 'Nomor Klasifikasi'], ['sumber', 'Asal Buku'], ['tahunMasuk', 'Tahun Masuk']]
 const rapat = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 /** Baca katalog dari Excel/CSV. Kode yang sudah ada diperbarui, kode kosong diberi nomor baru. */
 export function bacaKatalog(lembar: LembarBaca[], ada: Buku[], uid: () => string): { buku: Buku[]; baru: number; ubah: number; galat: string[] } {

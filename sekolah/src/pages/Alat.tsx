@@ -1,48 +1,21 @@
 // Menu Alat Bantu: alat kecil yang memakai data siswa, pegawai, dan kalender yang sudah ada. Tidak menyimpan data baru.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { acak, analisisButir, bagiKelompok, hariEfektif, isiPesan, pesertaUjian, selang, usiaPada, type PesertaUjian } from '../alat'
+import { Atur, Centang, Kosong, batas, potong, salin, useKelas, usePilihKelas } from '../AlatDasar'
 import { daftarAcara } from '../dasbor'
 import { Icon } from '../icons'
+import { KalenderPendidikan } from '../KalenderPendidikan'
+import { LabelBuku } from '../LabelBuku'
+import { Beban, Blanko, Konversi, LabelNama, Ljk, PapanSkor, QrCode, Rekap, Terbilang } from '../AlatLain'
 import { linkWa, teleponOrtu } from '../keuangan'
 import { KopSurat, TandaTangan, pejabat } from '../print'
-import { useCakupan } from '../security/cakupan'
-import { boleh } from '../security/sesi'
+import { boleh, bolehBidang } from '../security/sesi'
 import { useCol, useSekolah } from '../store'
-import type { Rombel, Siswa } from '../types'
-import { Btn, Card, Empty, Field, PageHead, printDoc, toast } from '../ui'
+import type { Siswa } from '../types'
+import { Btn, Card, Empty, Field, PageHead, printDoc } from '../ui'
 import { HARI, download, fmtTanggal, fmtTanggalHari, namaPegawai, rentangSemester, toCsv, today } from '../util'
 
 const jk = (s: Siswa) => s.jk
-const potong = <T,>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n))
-const batas = (v: string, min: number, max: number) => Math.min(max, Math.max(min, Math.round(Number(v)) || min))
-async function salin(teks: string, apa = 'Teks') {
-  try { await navigator.clipboard.writeText(teks) } catch {
-    const t = document.createElement('textarea'); t.value = teks; document.body.append(t); t.select()
-    const ok = document.execCommand('copy'); t.remove()
-    if (!ok) return toast('Tidak bisa menyalin otomatis di perangkat ini.')
-  }
-  toast(`${apa} disalin.`)
-}
-
-/** Kelas tahun ajaran aktif dan anggotanya, sesuai hak akun yang masuk. */
-function useKelas() {
-  const { tahunAjaranAktif: ta } = useSekolah(), rombel = useCol('rombel'), siswa = useCol('siswa'), cak = useCakupan()
-  return useMemo(() => {
-    const kelas = rombel.filter((r) => r.tahunAjaran === ta && cak.rombel(r)).sort((a, b) => a.nama.localeCompare(b.nama, 'id', { numeric: true }))
-    const peta = new Map(siswa.map((s) => [s.id, s]))
-    const anggota = (r?: Rombel) => (r?.siswaIds ?? []).map((id) => peta.get(id)).filter((s): s is Siswa => !!s && cak.siswa(s.id)).sort((a, b) => a.nama.localeCompare(b.nama))
-    return { kelas, anggota, peta }
-  }, [rombel, siswa, ta, cak])
-}
-function usePilihKelas() {
-  const k = useKelas(), [id, setId] = useState('')
-  const r = k.kelas.find((x) => x.id === id) ?? k.kelas[0]
-  return { ...k, r, isi: useMemo(() => k.anggota(r), [k, r]), pilih: <Field label="Kelas"><select value={r?.id ?? ''} onChange={(e) => setId(e.target.value)}>{k.kelas.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</select></Field> }
-}
-const Kosong = () => <Empty>Belum ada siswa di kelas ini.</Empty>
-const Centang = ({ v, set, children }: { v: boolean; set: (v: boolean) => void; children: ReactNode }) => <label className="al-centang"><input type="checkbox" checked={v} onChange={(e) => set(e.target.checked)} />{children}</label>
-const Atur = ({ children, aksi }: { children: ReactNode; aksi?: ReactNode }) => <Card title="Pengaturan"><div className="form-grid">{children}</div>{aksi && <div className="al-aksi">{aksi}</div>}</Card>
-
 function Kelompok() {
   const { r, isi, pilih } = usePilihKelas()
   const [cara, setCara] = useState<'jumlah' | 'anggota'>('jumlah'), [n, setN] = useState(5), [imbang, setImbang] = useState(true), [ulang, setUlang] = useState(0)
@@ -341,20 +314,31 @@ function Timer() {
   </>
 }
 
-const ALAT: { id: string; nama: string; ket: string; ikon: string; h: number; grup: string; hak?: string; isi: () => ReactNode }[] = [
+const ALAT: { id: string; nama: string; ket: string; ikon: string; h: number; grup: string; hak?: () => boolean; isi: () => ReactNode }[] = [
   { id: 'kelompok', nama: 'Kelompok dan Undian', ket: 'Bagi kelompok seimbang dan undi nama siswa', ikon: 'alKelompok', h: 152, grup: 'Di kelas', isi: () => <Kelompok /> },
   { id: 'denah', nama: 'Denah Duduk dan Piket', ket: 'Susun tempat duduk dan jadwal piket kelas', ikon: 'alDenah', h: 195, grup: 'Di kelas', isi: () => <Denah /> },
   { id: 'timer', nama: 'Timer Ujian', ket: 'Hitung mundur besar untuk layar proyektor', ikon: 'alTimer', h: 12, grup: 'Di kelas', isi: () => <Timer /> },
+  { id: 'skor', nama: 'Papan Skor', ket: 'Skor kelompok untuk kuis dan permainan', ikon: 'alSkor', h: 48, grup: 'Di kelas', isi: () => <PapanSkor /> },
+  { id: 'blanko', nama: 'Blanko Daftar Kelas', ket: 'Daftar nama dengan kolom kosong siap isi', ikon: 'alBlanko', h: 225, grup: 'Di kelas', isi: () => <Blanko /> },
   { id: 'ujian', nama: 'Peserta Ujian', ket: 'Nomor, ruang, daftar hadir, kartu, label meja', ikon: 'alUjian', h: 262, grup: 'Ujian dan penilaian', isi: () => <Ujian /> },
+  { id: 'ljk', nama: 'Lembar Jawaban', ket: 'Lembar pilihan ganda dengan nama siswa', ikon: 'alLjk', h: 340, grup: 'Ujian dan penilaian', isi: () => <Ljk /> },
+  { id: 'konversi', nama: 'Konversi Skor ke Nilai', ket: 'Tabel jumlah benar menjadi nilai 0 sampai 100', ikon: 'alKonversi', h: 20, grup: 'Ujian dan penilaian', isi: () => <Konversi /> },
   { id: 'butir', nama: 'Analisis Butir Soal', ket: 'Kesukaran, daya beda, pengecoh, reliabilitas', ikon: 'alButir', h: 215, grup: 'Ujian dan penilaian', isi: () => <Butir /> },
-  { id: 'efektif', nama: 'Hari dan Pekan Efektif', ket: 'Dihitung dari Kalender Pendidikan', ikon: 'alEfektif', h: 92, grup: 'Ujian dan penilaian', isi: () => <Efektif /> },
+  { id: 'kaldik', nama: 'Kalender Pendidikan', ket: 'Hari libur nasional dan agenda sekolah setahun', ikon: 'alKaldik', h: 0, grup: 'Kalender', isi: () => <KalenderPendidikan /> },
+  { id: 'efektif', nama: 'Hari dan Pekan Efektif', ket: 'Dihitung dari Kalender Pendidikan', ikon: 'alEfektif', h: 92, grup: 'Kalender', isi: () => <Efektif /> },
   { id: 'hadir', nama: 'Daftar Hadir Kegiatan', ket: 'Rapat, orang tua, siswa, atau tamu', ikon: 'alHadir', h: 178, grup: 'Tata usaha', isi: () => <Hadir /> },
   { id: 'piagam', nama: 'Piagam dan Sertifikat', ket: 'Buat banyak lembar sekaligus', ikon: 'alPiagam', h: 40, grup: 'Tata usaha', isi: () => <Piagam /> },
-  { id: 'pesan', nama: 'Pesan Orang Tua', ket: 'Pesan WhatsApp dengan nama tiap siswa', ikon: 'alPesan', h: 140, grup: 'Tata usaha', hak: 'siswa', isi: () => <Pesan /> },
-  { id: 'usia', nama: 'Hitung Usia Siswa', ket: 'Usia per tanggal tertentu, misalnya 1 Juli', ikon: 'alUsia', h: 325, grup: 'Tata usaha', hak: 'siswa', isi: () => <Usia /> },
+  { id: 'pesan', nama: 'Pesan Orang Tua', ket: 'Pesan WhatsApp dengan nama tiap siswa', ikon: 'alPesan', h: 140, grup: 'Tata usaha', hak: () => boleh('siswa'), isi: () => <Pesan /> },
+  { id: 'usia', nama: 'Hitung Usia Siswa', ket: 'Usia per tanggal tertentu, misalnya 1 Juli', ikon: 'alUsia', h: 325, grup: 'Tata usaha', hak: () => boleh('siswa'), isi: () => <Usia /> },
+  { id: 'rekap', nama: 'Rekap Siswa', ket: 'Jumlah per kelas, jenis kelamin, agama, usia', ikon: 'alRekap', h: 165, grup: 'Tata usaha', hak: () => boleh('siswa'), isi: () => <Rekap /> },
+  { id: 'beban', nama: 'Beban Mengajar Guru', ket: 'Jam pelajaran tiap guru dan batas 24 JP', ikon: 'alBeban', h: 205, grup: 'Tata usaha', hak: () => boleh('pegawai') || boleh('rombel'), isi: () => <Beban /> },
+  { id: 'nama', nama: 'Label Nama dan Undangan', ket: 'Label siswa atau undangan orang tua', ikon: 'alNama', h: 300, grup: 'Tata usaha', isi: () => <LabelNama /> },
+  { id: 'buku', nama: 'Label Buku', ket: 'Label inventaris dan punggung buku', ikon: 'alLabel', h: 28, grup: 'Tata usaha', hak: () => boleh('perpus') || bolehBidang('sarpras'), isi: () => <LabelBuku /> },
+  { id: 'qr', nama: 'Pembuat Kode QR', ket: 'Untuk tautan, teks, atau Wi-Fi sekolah', ikon: 'alQr', h: 240, grup: 'Tata usaha', isi: () => <QrCode /> },
+  { id: 'bilang', nama: 'Terbilang', ket: 'Angka dan tanggal menjadi kata', ikon: 'alBilang', h: 110, grup: 'Tata usaha', isi: () => <Terbilang /> },
 ]
 export default function Alat() {
-  const [id, setId] = useState(''), daftar = ALAT.filter((a) => !a.hak || boleh(a.hak)), a = daftar.find((x) => x.id === id)
+  const [id, setId] = useState(''), daftar = ALAT.filter((a) => !a.hak || a.hak()), a = daftar.find((x) => x.id === id)
   if (a) return <div className="al">
     <PageHead title={a.nama} sub={a.ket}>
       <select aria-label="Pindah ke alat lain" value={id} onChange={(e) => setId(e.target.value)}>{daftar.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</select>

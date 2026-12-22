@@ -3,7 +3,8 @@ import { kurikulumDefault } from './curricula'
 import { fase } from './rapor'
 import { HARI, susunJadwal } from './jadwal'
 import { MENIT_JP, pertemuanKosong, susunOtomatis } from './rpp'
-import { defaultTahunAjaran, getState, put, resetAll } from './store'
+import { defaultTahunAjaran, getState, put, putMany, resetAll } from './store'
+import { idKaldik, isiKaldik } from './liburIndonesia'
 import type { Absensi, CatatanHadir, LembarNilai, Mapel, Pegawai, Rombel, Siswa, StatusHadir } from './types'
 import { isoDate, uid } from './util'
 
@@ -294,8 +295,12 @@ async function seedAdministrasi() {
   // 01 Anak didik & 02 Guru
   for (const sid of anakTK.slice(0, 3)) await add('tumbuh', { tanggal: tgl(10), siswa: sid, bb: 17 + Math.round(rnd() * 40) / 10, tb: 108 + Math.round(rnd() * 80) / 10, lk: 50, ket: 'Sehat' })
   if (anakTK[0]) await add('anekdot', { tanggal: tgl(6), siswa: anakTK[0], tempat: 'Sentra balok', peristiwa: 'Menyusun menara 10 balok lalu menghitung jumlahnya sambil menunjuk satu per satu.', analisis: 'Dasar matematika: membilang dan korespondensi satu-satu.', tindak: 'Beri tantangan pola warna.' })
-  await add('kaldik', { mulai: `${y}-07-14`, selesai: `${y}-07-16`, kegiatan: 'Masa Pengenalan Lingkungan Sekolah (MPLS)', jenis: 'MPLS' })
-  await add('kaldik', { mulai: `${y}-12-15`, selesai: `${y}-12-19`, kegiatan: 'Asesmen sumatif akhir semester', jenis: 'Asesmen' })
+  await putMany('buku', ([
+    ['Laskar Pelangi', 'Andrea Hirata', 'Bentang Pustaka', '2005', 'Fiksi', '813', 'A1', 3], ['Ensiklopedia Hewan untuk Anak', 'Tim Redaksi', 'Penerbit Contoh', '2021', 'Sains', '590', 'B2', 2], ['Kumpulan Dongeng Nusantara', '', 'Penerbit Contoh', '2019', 'Fiksi', '398.2', 'A2', 4],
+  ] as const).map(([judul, pengarang, penerbit, tahun, kategori, klasifikasi, rak, jumlah], n) => ({ id: uid(), kode: `BK-${String(n + 1).padStart(4, '0')}`, judul, pengarang, penerbit, tahun, kategori, klasifikasi, rak, jumlah, sumber: 'BOS', tahunMasuk: String(y) })))
+  await add('buku-teks', { kode: 'BT-0001', judul: 'Matematika untuk SD Kelas IV', mapel: 'Matematika', kelas: 'IV', kurikulum: 'Kurikulum Merdeka', jenis: 'Buku Siswa', penerbit: 'Kemendikbudristek', tahun: 2022, jumlah: 6, kondisi: 'Baik' })
+  await add('buku-teks', { judul: 'Ilmu Pengetahuan Alam', mapel: 'IPA', kelas: 'VII', kurikulum: 'Kurikulum Merdeka', jenis: 'Buku Siswa', penerbit: 'Kemendikbudristek', tahun: 2021, jumlah: 4, kondisi: 'Baik' })
+  await putMany('arsip', isiKaldik(st.sekolah[0].tahunAjaranAktif, { enam: false, cuti: true, sekolah: true, besar: true }).map((e) => ({ id: idKaldik(e), register: 'kaldik', data: { ...e }, dibuat: now.toISOString() })))
   await add('jurnal', { tanggal: tgl(1), guru: peg('Guru Kelas SD'), rombel: st.rombel.find((r) => r.jenjang === 'SD')?.id, jamKe: '1-2', materi: 'Pecahan senilai dengan media kertas lipat', absen: '1 sakit' })
 
   // 03 SDM & Humas

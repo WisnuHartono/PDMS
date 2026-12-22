@@ -1,6 +1,8 @@
 // Perhitungan untuk menu Alat Bantu. Murni (tanpa UI) supaya mudah diuji.
 import { acaraPada, type Acara } from './dasbor'
-import { BULAN, isoDate, parseIso } from './util'
+import { terbilang } from './keuangan'
+import type { Siswa } from './types'
+import { BULAN, HARI, isoDate, parseIso } from './util'
 
 export function acak<T>(a: T[], rnd: () => number = Math.random): T[] {
   const x = [...a]
@@ -85,3 +87,25 @@ export function usiaPada(lahir: string, pada: string) {
   return n < 0 ? undefined : { tahun: Math.floor(n / 12), bulan: n % 12, total: n }
 }
 export const isiPesan = (t: string, d: Record<string, string>) => t.replace(/\{(\w+)\}/g, (m, k) => d[k] ?? m)
+
+/** Nilai 0 sampai 100 dari jumlah benar; `salah` = pengurangan tiap jawaban salah. Dibulatkan 2 angka. */
+export const nilaiSkor = (benar: number, soal: number, salah = 0) => Math.max(0, Math.round(((benar - (soal - benar) * salah) / soal) * 10000) / 100)
+
+/** Kalimat pembuka berita acara: "Pada hari ini Senin tanggal ... bulan ... tahun ...". */
+export function tanggalKata(tgl: string) {
+  const d = parseIso(tgl), k = (n: number) => terbilang(n)
+  return `Pada hari ini ${HARI[d.getDay()]} tanggal ${k(d.getDate())} bulan ${BULAN[d.getMonth()]} tahun ${k(d.getFullYear())}`
+}
+
+interface BarisRekap { nama: string; l: number; p: number; isi: Record<string, number> }
+export function tabelRekap(kelas: { nama: string; siswa: Siswa[] }[], per: 'agama' | 'usia', hari: string): { kolom: string[]; baris: BarisRekap[]; total: BarisRekap } {
+  const kunci = (s: Siswa) => (per === 'agama' ? s.agama || 'Belum diisi' : (() => { const u = s.tanggalLahir && usiaPada(s.tanggalLahir, hari); return u ? `${u.tahun} th` : 'Belum diisi' })())
+  const total: BarisRekap = { nama: 'Jumlah', l: 0, p: 0, isi: {} }
+  const baris = kelas.map((k) => {
+    const b: BarisRekap = { nama: k.nama, l: 0, p: 0, isi: {} }
+    for (const s of k.siswa) for (const x of [b, total]) { if (s.jk === 'L') x.l++; else x.p++; const i = kunci(s); x.isi[i] = (x.isi[i] ?? 0) + 1 }
+    return b
+  })
+  const kolom = Object.keys(total.isi).sort((a, b) => (a === 'Belum diisi' ? 1 : b === 'Belum diisi' ? -1 : a.localeCompare(b, 'id', { numeric: true })))
+  return { kolom, baris, total }
+}

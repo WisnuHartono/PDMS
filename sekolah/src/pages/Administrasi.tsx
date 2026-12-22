@@ -1,4 +1,6 @@
 import { type CSSProperties, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { KalenderPendidikan } from '../KalenderPendidikan'
+import { LabelBukuModal } from '../LabelBuku'
 import {
   BIDANG_REGISTER, IKON_BIDANG, TEMA_BIDANG, bidangDefId, bidangEfektif, DOKDEF_REGISTER, DOK_REGISTER, STATUS_DOKUMEN, barisRegister, dokDefId, dokId, dokumenBidang, dokumenJatuhTempo, nomorOtomatis, ringkasBidang, totalKolom, fieldTahun,
   type Bidang, type FieldDef, type ItemDef, type RegisterDef,
@@ -301,7 +303,7 @@ function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDe
     const kSiswa = cak.terbatas ? reg.fields.filter((f) => f.t === 'siswa').map((f) => f.k) : []
     return barisRegister(reg, arsip).filter((r) => kSiswa.every((k) => !r.d[k] || cak.siswa(String(r.d[k]))))
   }, [reg, arsip, cak])
-  const minggu = reg.id === 'jadwal' && lihat === 'minggu'
+  const minggu = reg.id === 'jadwal' && lihat === 'minggu', kalender = reg.id === 'kaldik' && lihat === 'minggu'
   const siap = reg.id === 'spmb' ? siapDiterima(arsip, siswa).length : 0
   const tg = reg.tanggal
   const tahunList = tg ? [...new Set(semua.map((r) => String(r.d[tg] ?? '').slice(0, 4)).filter(Boolean))].sort().reverse() : []
@@ -346,8 +348,9 @@ function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDe
       <BackBar onBack={onBack} ke={bidang.nama}><button className="link" onClick={onBack}>{bidang.nama}</button> / <b>{reg.nama}</b></BackBar>
       <PageHead title={reg.nama} sub={reg.ket}>
         {reg.id === 'inventaris' && <><Btn icon="asesmen" onClick={() => setAlat('opname')}>Stok opname</Btn><Btn icon="print" onClick={() => setAlat('label')}>Label QR / barcode</Btn></>}
+        {reg.id === 'buku-teks' && <Btn icon="print" onClick={() => setAlat('label')}>Label buku</Btn>}
         {siap > 0 && boleh('siswa') && !cak.terbatas && <Btn icon="siswa" onClick={() => setAlat('terima')}>Jadikan peserta didik ({siap})</Btn>}
-        <Btn icon="print" onClick={cetakDaftar} disabled={!baris.rows.length}>Cetak{reg.id === 'jadwal' ? ' daftar' : ''}{reg.kelompokCetak ? ' KIR' : ''}</Btn>
+        <Btn icon="print" onClick={cetakDaftar} disabled={!baris.rows.length}>Cetak{reg.id === 'jadwal' || reg.id === 'kaldik' ? ' daftar' : ''}{reg.kelompokCetak ? ' KIR' : ''}</Btn>
         <Btn icon="plus" kind="primary" onClick={() => setEdit(baru())}>Tambah</Btn>
       </PageHead>
       <Ringkas butir={[
@@ -360,7 +363,8 @@ function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDe
           : reg.lampiran ? [{ l: 'Dengan berkas', v: `${semua.filter((r) => r.a.lampiran?.length).length}/${semua.length}`, ket: 'catatan berlampiran', icon: 'upload' }] : []),
       ]} />
       {reg.id === 'jadwal' && <Tabs tabs={[['minggu', 'Mingguan'], ['daftar', 'Daftar']]} value={lihat} onChange={setLihat} />}
-      {minggu ? <JadwalMingguan jadwal={semua.map((r) => r.a)} onUbah={setEdit} onTambah={(d) => setEdit({ ...baru(), data: d })} /> : <>
+      {reg.id === 'kaldik' && <Tabs tabs={[['minggu', 'Kalender'], ['daftar', 'Daftar']]} value={lihat} onChange={setLihat} />}
+      {kalender ? <KalenderPendidikan onUbah={setEdit} onTambah={(d) => setEdit({ ...baru(), data: d })} /> : minggu ? <JadwalMingguan jadwal={semua.map((r) => r.a)} onUbah={setEdit} onTambah={(d) => setEdit({ ...baru(), data: d })} /> : <>
       <div className="filters bar">
         <input placeholder="Cari…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cari" />
         {tg && (
@@ -423,7 +427,8 @@ function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDe
       </Card>
       </>}
       {alat === 'terima' && <TerimaSiswa onClose={() => setAlat('')} />}
-      {alat === 'label' && <LabelInventaris butir={butirInv} onClose={() => setAlat('')} />}
+      {alat === 'label' && reg.id === 'buku-teks' && <LabelBukuModal sumber="teks" onClose={() => setAlat('')} />}
+      {alat === 'label' && reg.id === 'inventaris' && <LabelInventaris butir={butirInv} onClose={() => setAlat('')} />}
       {alat === 'opname' && <OpnameInventaris butir={butirInv} onClose={() => setAlat('')} />}
       {edit && (
         <FormArsip

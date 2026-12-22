@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { analisisButir, bagiKelompok, hariEfektif, isiPesan, pesertaUjian, selang, usiaPada } from '../src/alat'
+import { analisisButir, bagiKelompok, hariEfektif, isiPesan, nilaiSkor, pesertaUjian, selang, tabelRekap, tanggalKata, usiaPada } from '../src/alat'
+import type { Siswa } from '../src/types'
 
 describe('alat bantu', () => {
   it('membagi kelompok rata dan seimbang', () => {
@@ -25,5 +26,18 @@ describe('alat bantu', () => {
     expect(h.map((b) => [b.bulan, b.efektif, b.libur, b.pekan])).toEqual([['Desember 2026', 14, 9, 3], ['Januari 2027', 5, 1, 1]])
     expect(usiaPada('2020-07-02', '2026-07-01')).toMatchObject({ tahun: 5, bulan: 11 }); expect(usiaPada('2027-01-01', '2026-01-01')).toBeUndefined()
     expect(isiPesan('Halo {nama} {x}', { nama: 'Budi' })).toBe('Halo Budi {x}')
+  })
+})
+
+describe('alat tambahan', () => {
+  it('konversi skor dan tanggal kata', () => {
+    expect([nilaiSkor(40, 40), nilaiSkor(30, 40), nilaiSkor(30, 40, 0.25), nilaiSkor(0, 40, 0.5), nilaiSkor(1, 3)]).toEqual([100, 75, 68.75, 0, 33.33])
+    expect(tanggalKata('2026-12-22')).toBe('Pada hari ini Selasa tanggal dua puluh dua bulan Desember tahun dua ribu dua puluh enam')
+  })
+  it('rekap siswa', () => {
+    const s = [{ jk: 'L', agama: 'Islam', tanggalLahir: '2015-01-01' }, { jk: 'P', agama: 'Kristen' }, { jk: 'P', agama: 'Islam', tanggalLahir: '2016-12-31' }] as Siswa[]
+    const t = tabelRekap([{ nama: '1A', siswa: s.slice(0, 2) }, { nama: '1B', siswa: s.slice(2) }], 'agama', '2026-12-22')
+    expect([t.kolom, t.total]).toEqual([['Islam', 'Kristen'], { nama: 'Jumlah', l: 1, p: 2, isi: { Islam: 2, Kristen: 1 } }])
+    expect(tabelRekap([{ nama: '1A', siswa: s }], 'usia', '2026-12-22').kolom).toEqual(['9 th', '11 th', 'Belum diisi'])
   })
 })
