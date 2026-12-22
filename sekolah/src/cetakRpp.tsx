@@ -7,9 +7,14 @@ import { getState } from './store'
 import type { Rpp } from './types'
 import { fmtTanggal, namaPegawai } from './util'
 
-/** Teks bebas: baris berawalan "- " atau "1." menjadi butir dengan inden gantung. */
-export function Teks({ v }: { v?: string }) {
+/** Pada LKPD, baris "Judul: Kolom 1 | Kolom 2" dicetak sebagai tabel kosong untuk diisi peserta didik.
+ * Teks bebas: baris berawalan "- " atau "1." menjadi butir dengan inden gantung. */
+export function Teks({ v, tabel }: { v?: string; tabel?: boolean }) {
   return <>{(v ?? '').split('\n').filter((b) => b.trim()).map((b, i) => {
+    if (tabel && b.includes(' | ')) {
+      const [, judul, kolom] = /^(?:([^|:]*):\s)?(.*)$/.exec(b)!, k = kolom.split('|').map((x) => x.trim())
+      return <div key={i}>{judul && <div>{judul}:</div>}<table className="rpp-lk"><tbody><tr>{k.map((x) => <th key={x}>{x}</th>)}</tr>{[0, 1, 2, 3].map((n) => <tr key={n}>{k.map((x) => <td key={x}>&nbsp;</td>)}</tr>)}</tbody></table></div>
+    }
     const m = /^\s*(?:[-•*]|(\d+[.)]))\s+(.*)$/.exec(b)
     return m ? <div key={i} className="rpp-butir"><span>{m[1] ?? '•'}</span><span>{m[2]}</span></div> : <div key={i}>{b}</div>
   })}</>
@@ -25,7 +30,7 @@ export function RppDoc({ r }: { r: Rpp }) {
   const H = (judul: string) => <tr className="kel"><td colSpan={2}>{String.fromCharCode(65 + huruf++)}. {judul}</td></tr>
   const lebar = <colgroup><col style={{ width: '27%' }} /><col /></colgroup>
   const baris = (b: keyof typeof KOLOM) => kolomUntuk(b, r.jenjang).filter((f) => r.isi[f.k]?.trim())
-    .map((f) => <tr key={f.k}><td className="rpp-l">{labelKolom(f, r.kurikulumId)}</td><td>{f.k === 'tujuan' ? <Teks v={r.isi.tujuan.split('\n').filter((x) => x.trim()).map((x, i) => `${i + 1}. ${x.replace(/^\s*(?:[-•*]|\d+[.)])\s+/, '')}`).join('\n')} /> : <Teks v={r.isi[f.k]} />}</td></tr>)
+    .map((f) => <tr key={f.k}><td className="rpp-l">{labelKolom(f, r.kurikulumId)}</td><td>{f.k === 'tujuan' ? <Teks v={r.isi.tujuan.split('\n').filter((x) => x.trim()).map((x, i) => `${i + 1}. ${x.replace(/^\s*(?:[-•*]|\d+[.)])\s+/, '')}`).join('\n')} /> : <Teks v={r.isi[f.k]} tabel={f.k === 'lkpd'} />}</td></tr>)
   const lampiran = baris('lampiran'), lanjut = baris('lanjut')
   const id: [string, ReactNode, string, ReactNode][] = [
     ['Satuan pendidikan', st.sekolah[0]?.nama, 'Tahun pelajaran', r.tahunAjaran],

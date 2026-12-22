@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { INSTRUMEN_BAWAAN, asesmenFinal, bacaRekam, catatRiwayat, deskriptor, idRekam, kelengkapan, predikat, ringkasan, tulisRekam, type Rekam } from '../src/asesmen'
+import { INSTRUMEN_BAWAAN, adaRekam, asesmenFinal, asesmenSiswa, instrumenUntuk, ketentuanAsesmen, bacaRekam, catatRiwayat, deskriptor, idRekam, kelengkapan, predikat, ringkasan, tulisRekam, type Rekam } from '../src/asesmen'
 
 const inst = INSTRUMEN_BAWAAN.find((i) => i.id === 'diagnostik')!
 const rekam = (skor: Record<string, number>, bukti: Record<string, string> = {}, final = false): Rekam => ({ skor, bukti, umum: '', final, riwayat: [] })
@@ -32,10 +32,32 @@ describe('asesmen siswa', () => {
     expect(bacaRekam(a)).toMatchObject({ skor: { literasi: 3 }, final: true, penilai: 'Bu Rina' })
   })
   it('hanya asesmen terkunci yang masuk rapor', () => {
-    const meta = { ta: '2026/2027', sem: 1, rombelId: 'r', instrumenId: inst.id, siswaId: 's1' }
-    const draf = tulisRekam(idRekam('2026/2027', 1, inst.id, 's1'), meta, rekam({ literasi: 3, numerasi: 3, kesiapan: 3 }))
-    const kunci = tulisRekam(idRekam('2026/2027', 1, inst.id, 's2'), { ...meta, siswaId: 's2' }, rekam({ literasi: 3, numerasi: 3, kesiapan: 3 }, {}, true))
+    const meta = { ta: '2026/2027', sem: 1, rombelId: 'r', instrumenId: 'dpl', siswaId: 's1' }
+    const draf = tulisRekam(idRekam('2026/2027', 1, 'dpl', 's1'), meta, rekam({ literasi: 3, numerasi: 3, kesiapan: 3 }))
+    const kunci = tulisRekam(idRekam('2026/2027', 1, 'dpl', 's2'), { ...meta, siswaId: 's2' }, rekam({ literasi: 3, numerasi: 3, kesiapan: 3 }, {}, true))
     expect(asesmenFinal([draf, kunci], '2026/2027', 1, 's1')).toHaveLength(0)
     expect(asesmenFinal([draf, kunci], '2026/2027', 1, 's2')).toHaveLength(1)
+    // Asesmen awal bersifat formatif: tidak masuk rapor walau terkunci.
+    const awal = tulisRekam(idRekam('2026/2027', 1, inst.id, 's2'), { ...meta, instrumenId: inst.id, siswaId: 's2' }, rekam({ literasi: 3, numerasi: 3, kesiapan: 3 }, {}, true))
+    expect(asesmenSiswa([awal], '2026/2027', 1, 's2')).toHaveLength(0)
+  })
+  it('instrumen dan ketentuan mengikuti jenjang, tingkat, dan kurikulum', () => {
+    const u = (jenjang: 'TK' | 'SD' | 'SMP' | 'SMK' | 'PKBM', tingkat: string, kurikulumId = 'merdeka', ada?: (id: string) => boolean) => instrumenUntuk(INSTRUMEN_BAWAAN, { jenjang, tingkat, kurikulumId }, ada).map((i) => i.id)
+    expect(u('TK', 'B')).toEqual(['fondasi'])
+    expect(u('SD', '4')).toEqual(['dpl', 'sikap', 'proyek', 'diagnostik'])
+    expect(u('SMP', '9', 'k13')[0]).toBe('sikap')
+    expect(u('SMK', '10')).not.toContain('pkl')
+    expect(u('SMK', '11')).toContain('pkl'); expect(u('SMK', '11')).not.toContain('ukk'); expect(u('SMK', '12')).toContain('ukk')
+    expect(u('PKBM', 'Keaksaraan Dasar')[0]).toBe('aksara'); expect(u('PKBM', 'Paket B')).not.toContain('aksara')
+    const lama = tulisRekam('x', { ta: 't', sem: 1, rombelId: 'r', instrumenId: 'paud', siswaId: 's' }, rekam({ seni: 3 }))
+    expect(u('TK', 'B', 'merdeka', adaRekam([lama], { id: 'r' }, 1))).toEqual(['fondasi', 'paud'])
+    expect(ketentuanAsesmen({ jenjang: 'TK', tingkat: 'B', kurikulumId: 'merdeka' }).join()).toMatch(/Tidak ada tes/)
+  })
+  it('label perkembangan anak dan hasil kompeten', () => {
+    const f = INSTRUMEN_BAWAAN.find((i) => i.id === 'fondasi')!, k = INSTRUMEN_BAWAAN.find((i) => i.id === 'ukk')!
+    const semua = (i: typeof f, n: number, x = {}) => rekam({ ...Object.fromEntries(i.aspek.map((a) => [a.key, n])), ...x })
+    expect(ringkasan(f, semua(f, 3)).predikat).toBe('Sesuai harapan'); expect(ringkasan(f, semua(f, 1)).baris[0].label).toBe('Mulai muncul')
+    expect(ringkasan(k, semua(k, 3)).predikat).toBe('Kompeten'); expect(ringkasan(k, semua(k, 4, { waktu: 2 })).predikat).toBe('Belum Kompeten')
+    expect(ringkasan(k, rekam({ proses: 4 })).predikat).toBeUndefined()
   })
 })

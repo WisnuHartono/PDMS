@@ -56,7 +56,8 @@ export const KOLOM: Record<'identifikasi' | 'desain' | 'asesmen' | 'lanjut' | 'l
     { k: 'refleksiGuru', l: 'Refleksi pendidik', baris: 2, ket: 'Dilengkapi setelah pembelajaran berlangsung.' },
   ],
   lampiran: [
-    { k: 'lkpd', l: 'Lembar kerja peserta didik (LKPD)', baris: 6 },
+    { k: 'lkpd', l: 'Lembar kerja peserta didik (LKPD)', baris: 6, ket: 'Tulis "Tabel: Kolom 1 | Kolom 2" untuk mencetak tabel isian.' },
+    { k: 'soal', l: 'Instrumen asesmen dan kunci jawaban', baris: 6, tidak: UD },
     { k: 'bacaan', l: 'Bahan bacaan', baris: 4 },
     { k: 'glosarium', l: 'Glosarium', baris: 3 },
     { k: 'pustaka', l: 'Daftar pustaka', baris: 3 },

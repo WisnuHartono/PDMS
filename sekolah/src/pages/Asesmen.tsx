@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { aiSiap, isiNama, panggilAi, promptAsesmen, systemPrompt, variasiHint } from '../ai'
-import { INSTRUMEN_BAWAAN, SKALA, bacaRekam, catatRiwayat, deskriptor, idRekam, kelengkapan, labelSkor, REG_ASESMEN, ringkasan, semuaInstrumen, simpanInstrumen, tulisRekam, type Aspek, type Instrumen, type Rekam } from '../asesmen'
+import { INSTRUMEN_BAWAAN, SKALA, adaRekam, bacaRekam, catatRiwayat, deskriptor, idRekam, instrumenUntuk, kelengkapan, ketentuanAsesmen, labelSkor, REG_ASESMEN, ringkasan, semuaInstrumen, simpanInstrumen, skalaDari, tulisRekam, type Aspek, type Instrumen, type Rekam } from '../asesmen'
 import { put, remove, useCol, useSekolah } from '../store'
 import { useCakupan } from '../security/cakupan'
 import { useSesi } from '../security/sesi'
@@ -18,7 +18,7 @@ export default function Asesmen() {
   const rombelAktif = rombel.filter((r) => r.tahunAjaran === sekolah.tahunAjaranAktif && cak.rombel(r)).sort((a, b) => a.nama.localeCompare(b.nama, 'id', { numeric: true }))
   const [rid, setRid] = useState('')
   const [sem, setSem] = useState<1 | 2>(sekolah.semesterAktif)
-  const [iid, setIid] = useState('sikap')
+  const [iid, setIid] = useState('')
   const [drafts, setDrafts] = useState<Record<string, Rekam>>({})
   const [detail, setDetail] = useState<Siswa | null>(null)
   const [kelola, setKelola] = useState(false)
@@ -26,8 +26,9 @@ export default function Asesmen() {
   const [antrian, setAntrian] = useState<string[]>([])
   const [rubrik, setRubrik] = useState(false)
   const insts = useMemo(() => semuaInstrumen(arsip), [arsip])
-  const inst = insts.find((i) => i.id === iid) ?? insts[0]
   const r = rombelAktif.find((x) => x.id === rid) ?? rombelAktif[0]
+  const pilihan = r ? instrumenUntuk(insts, r, adaRekam(arsip, r, sem)) : []
+  const inst = pilihan.find((i) => i.id === iid) ?? pilihan[0]
   const penilai = sesi?.akun.nama ?? '-'
   const bisaBuka = sesi?.akun.peranId === 'admin' || sesi?.akun.peranId === 'kepsek'
   useEffect(() => setDrafts({}), [r?.id, sem, inst?.id])
@@ -59,7 +60,7 @@ export default function Asesmen() {
     const k = kelengkapan(inst, rekam(sid))
     if (!k.bisaFinal) return toast(k.terisi < k.total ? `Lengkapi dulu semua aspek (${k.terisi}/${k.total}).` : `Isi bukti/catatan untuk skor ekstrem: ${k.butuhBukti.join(', ')}.`)
     await simpanSiswa(sid, { final: true })
-    toast('Asesmen dikunci dan akan masuk rapor')
+    toast(inst.tanpaRapor ? 'Asesmen dikunci. Hasilnya dipakai untuk merancang pembelajaran, tidak masuk rapor.' : 'Asesmen dikunci dan akan masuk rapor')
   }
   const buka = async (sid: string) => {
     if (!bisaBuka) return toast('Hanya Administrator atau Kepala Sekolah yang dapat membuka kunci.')
@@ -86,7 +87,7 @@ export default function Asesmen() {
 
   return (
     <div>
-      <PageHead title="Asesmen Siswa" sub={`${inst.nama} · ${r.nama} · TA ${r.tahunAjaran} Semester ${sem} · hasil terkunci masuk rapor`}>
+      <PageHead title="Asesmen Siswa" sub={`${inst.nama} · ${r.nama} · TA ${r.tahunAjaran} Semester ${sem} · ${inst.tanpaRapor ? 'formatif, tidak masuk rapor' : 'hasil terkunci masuk rapor'}`}>
         <Btn kind="primary" icon="edit" onClick={() => setPilih(true)} disabled={!anggota.length}>Lakukan asesmen</Btn>
         <Btn icon="edit" onClick={() => setKelola(true)}>Kelola instrumen</Btn>
         <Btn icon="kunci" onClick={kunciSemua}>Kunci yang lengkap</Btn>
@@ -94,13 +95,13 @@ export default function Asesmen() {
       </PageHead>
       <div className="filters bar">
         <select value={r.id} onChange={(e) => setRid(e.target.value)} aria-label="Rombel">{rombelAktif.map((x) => <option key={x.id} value={x.id}>{x.nama} ({x.jenjang})</option>)}</select>
-        <select value={inst.id} onChange={(e) => setIid(e.target.value)} aria-label="Instrumen">{insts.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</select>
+        <select value={inst.id} onChange={(e) => setIid(e.target.value)} aria-label="Instrumen">{pilihan.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</select>
         <select value={sem} onChange={(e) => setSem(Number(e.target.value) as 1 | 2)} aria-label="Semester"><option value={1}>Semester 1 (Ganjil)</option><option value={2}>Semester 2 (Genap)</option></select>
         <Btn kind="ghost" icon="help" onClick={() => setRubrik((x) => !x)}>{rubrik ? 'Tutup rubrik' : 'Lihat rubrik & cara menilai'}</Btn>
         <span className="muted small">{terisi}/{anggota.length} diisi · <b>{final}</b> terkunci</span>
       </div>
 
-      {rubrik && <Rubrik inst={inst} />}
+      {rubrik && <Rubrik inst={inst} r={r} />}
 
       <Card title={`${inst.nama}`} actions={<span className="muted small">{inst.ket}</span>}>
         {!anggota.length ? <Empty>Rombel ini belum memiliki anggota.</Empty> : (
@@ -125,7 +126,7 @@ export default function Asesmen() {
                         <td key={a.key} className="c">
                           <select className={`asm-sel sk-${x.skor[a.key] ?? 0}`} value={x.skor[a.key] ?? ''} disabled={x.final} title={x.skor[a.key] ? deskriptor(a, x.skor[a.key] as 1) : a.perilaku}
                             onChange={(e) => setSkor(s.id, a.key, e.target.value ? Number(e.target.value) : undefined)} aria-label={`${s.nama} ${a.label}`}>
-                            <option value="">-</option>{SKALA.map((o) => <option key={o.n} value={o.n}>{o.n}</option>)}
+                            <option value="">-</option>{skalaDari(inst).map((o) => <option key={o.n} value={o.n}>{o.n}</option>)}
                           </select>
                         </td>
                       ))}
@@ -134,7 +135,7 @@ export default function Asesmen() {
                       <td className="c">{x.final ? <span className="pill ok">Terkunci</span> : drafts[s.id] ? <span className="pill warn">Belum disimpan</span> : <span className="pill">{k.terisi}/{k.total}</span>}</td>
                       <td className="row-actions">
                         <Btn kind="ghost" icon="edit" onClick={() => setDetail(s)}>Panduan</Btn>
-                        {x.final ? <Btn kind="ghost" icon="kunci" title="Buka kunci" onClick={() => buka(s.id)} /> : <Btn kind="ghost" icon="validasi" title="Kunci agar masuk rapor" onClick={() => kunci(s.id)}>Kunci</Btn>}
+                        {x.final ? <Btn kind="ghost" icon="kunci" title="Buka kunci" onClick={() => buka(s.id)} /> : <Btn kind="ghost" icon="validasi" title={inst.tanpaRapor ? 'Kunci hasil asesmen' : 'Kunci agar masuk rapor'} onClick={() => kunci(s.id)}>Kunci</Btn>}
                       </td>
                     </tr>
                   )
@@ -143,7 +144,7 @@ export default function Asesmen() {
             </table>
           </div>
         )}
-        <p className="muted small">Skala: {SKALA.map((s) => `${s.n} = ${s.label}`).join(' · ')}. Skor 1 dan 4 wajib disertai bukti/catatan observasi. Setiap perubahan mencatat penilai, tanggal, dan riwayat.</p>
+        <p className="muted small">Skala: {skalaDari(inst).map((s) => `${s.n} = ${s.label}`).join(' · ')}.{inst.kompeten && ' Kompeten bila semua aspek minimal 3.'} Skor 1 dan 4 wajib disertai bukti/catatan observasi. Setiap perubahan mencatat penilai, tanggal, dan riwayat.</p>
       </Card>
 
       {detail && (
@@ -154,7 +155,7 @@ export default function Asesmen() {
           onBerikut={idxDetail >= 0 && idxDetail < daftar.length - 1 ? async () => { if (!rekam(detail.id).final) await simpanSiswa(detail.id); pindah(1) } : undefined} />
       )}
       {pilih && <PilihSiswa rombel={rombelAktif} siswa={siswa} arsip={arsip} insts={insts} awal={{ rid: r.id, iid: inst.id, sem }} onMulai={mulai} onClose={() => setPilih(false)} />}
-      {kelola && <KelolaInstrumen onClose={() => setKelola(false)} onPilih={(id) => { setIid(id); setKelola(false) }} />}
+      {kelola && <KelolaInstrumen onClose={() => setKelola(false)} cocok={pilihan.map((i) => i.id)} onPilih={(id) => { setIid(id); setKelola(false) }} />}
     </div>
   )
 }
@@ -169,7 +170,8 @@ function PilihSiswa({ rombel, siswa, arsip, insts, awal, onMulai, onClose }: { r
   const [sem, setSem] = useState<1 | 2>(awal.sem)
   const [pilih, setPilih] = useState('belum')
   const r = kelompok.find((x) => x.id === rid) ?? kelompok[0]
-  const inst = insts.find((i) => i.id === iid) ?? insts[0]
+  const pilihan = instrumenUntuk(insts, r, adaRekam(arsip, r, sem))
+  const inst = pilihan.find((i) => i.id === iid) ?? pilihan[0]
   const anggota = (r?.siswaIds ?? []).map((i) => siswa.find((s) => s.id === i)).filter((s): s is Siswa => !!s).sort((a, b) => a.nama.localeCompare(b.nama))
   const status = (sid: string) => { const x = bacaRekam(arsip.find((a) => a.id === idRekam(r.tahunAjaran, sem, inst.id, sid))); return { final: x.final, k: kelengkapan(inst, x) } }
   const info = anggota.map((s) => ({ s, ...status(s.id) }))
@@ -183,7 +185,7 @@ function PilihSiswa({ rombel, siswa, arsip, insts, awal, onMulai, onClose }: { r
       <div className="form-grid">
         <Field label="Kelas" span={2}><select value={kelas} onChange={(e) => ganti(e.target.value)}>{kelasList.map((x) => <option key={kunciKelas(x)} value={kunciKelas(x)}>{lab(x)}</option>)}</select></Field>
         <Field label="Kelompok belajar" span={2}><select value={r?.id ?? ''} onChange={(e) => { setRid(e.target.value); setPilih('belum') }}>{kelompok.map((x) => <option key={x.id} value={x.id}>{x.nama} ({x.siswaIds.length} siswa)</option>)}</select></Field>
-        <Field label="Instrumen asesmen" span={2}><select value={inst.id} onChange={(e) => { setIid(e.target.value); setPilih('belum') }}>{insts.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</select></Field>
+        <Field label="Instrumen asesmen" span={2}><select value={inst.id} onChange={(e) => { setIid(e.target.value); setPilih('belum') }}>{pilihan.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</select></Field>
         <Field label="Semester" span={2}><select value={sem} onChange={(e) => { setSem(Number(e.target.value) as 1 | 2); setPilih('belum') }}><option value={1}>Semester 1 (Ganjil)</option><option value={2}>Semester 2 (Genap)</option></select></Field>
         <Field label="Nama siswa" span={4}>
           <select value={pilih} onChange={(e) => setPilih(e.target.value)} disabled={!anggota.length}>
@@ -194,24 +196,26 @@ function PilihSiswa({ rombel, siswa, arsip, insts, awal, onMulai, onClose }: { r
         </Field>
       </div>
       {!anggota.length && <p className="muted small">Kelompok belajar ini belum memiliki anggota.</p>}
-      <p className="muted small">Siswa dinilai satu per satu dengan panduan rubrik tiap aspek. {pilih === 'belum' || pilih === 'semua' ? 'Setelah menyimpan, form langsung pindah ke siswa berikutnya.' : 'Hanya siswa yang dipilih yang dinilai.'} Hasil yang dikunci masuk rapor.</p>
+      <p className="muted small">Siswa dinilai satu per satu dengan panduan rubrik tiap aspek. {pilih === 'belum' || pilih === 'semua' ? 'Setelah menyimpan, form langsung pindah ke siswa berikutnya.' : 'Hanya siswa yang dipilih yang dinilai.'} {inst.tanpaRapor ? 'Asesmen ini formatif dan tidak masuk rapor.' : 'Hasil yang dikunci masuk rapor.'} Pilihan instrumen mengikuti jenjang kelas.</p>
     </Modal>
   )
 }
 
-function Rubrik({ inst }: { inst: Instrumen }) {
+function Rubrik({ inst, r }: { inst: Instrumen; r: Rombel }) {
   return (
     <Card title="Rubrik penilaian" className="mb">
       <ol className="panduan small">
         <li>Amati siswa selama satu semester dalam kegiatan belajar, bukan satu kejadian saja.</li>
         <li>Pilih skor 1–4 yang paling sesuai dengan deskriptor pada tabel. Bila ragu, pilih skor lebih rendah dan catat alasannya.</li>
         <li>Tulis bukti singkat (kejadian, tanggal, hasil karya). Skor 1 dan 4 wajib memiliki bukti.</li>
-        <li>Setelah lengkap, kunci asesmen. Hanya asesmen terkunci yang dicetak di rapor.</li>
+        <li>Setelah lengkap, kunci asesmen. {inst.tanpaRapor ? 'Asesmen awal bersifat formatif dan tidak dicetak di rapor.' : 'Hanya asesmen terkunci yang dicetak di rapor.'}</li>
       </ol>
+      <p className="small"><b>Ketentuan penilaian {r.jenjang}</b></p>
+      <ul className="panduan small">{ketentuanAsesmen(r).map((x) => <li key={x}>{x}</li>)}</ul>
       <div className="table-wrap">
         <table className="tbl asm-rub">
-          <thead><tr><th>Aspek</th>{SKALA.map((s) => <th key={s.n}>{s.n} · {s.label}</th>)}</tr></thead>
-          <tbody>{inst.aspek.map((a) => <tr key={a.key}><td><b>{a.label}</b></td>{SKALA.map((s) => <td key={s.n} className="small">{deskriptor(a, s.n)}</td>)}</tr>)}</tbody>
+          <thead><tr><th>Aspek</th>{skalaDari(inst).map((s) => <th key={s.n}>{s.n} · {s.label}</th>)}</tr></thead>
+          <tbody>{inst.aspek.map((a) => <tr key={a.key}><td><b>{a.label}</b></td>{skalaDari(inst).map((s) => <td key={s.n} className="small">{deskriptor(a, s.n)}</td>)}</tr>)}</tbody>
         </table>
       </div>
     </Card>
@@ -244,7 +248,7 @@ function PanduanSiswa({ siswa, inst, kelas, rekam, onChange, onSimpan, onKunci, 
         <fieldset key={a.key} className="asm-aspek" disabled={kunci}>
           <legend><b>{a.label}</b></legend>
           <div className="asm-level">
-            {SKALA.map((s) => (
+            {skalaDari(inst).map((s) => (
               <label key={s.n} className={`asm-opt sk-${s.n} ${rekam.skor[a.key] === s.n ? 'on' : ''}`}>
                 <input type="radio" name={`${inst.id}-${a.key}`} checked={rekam.skor[a.key] === s.n} onChange={() => onChange((x) => ({ ...x, skor: { ...x.skor, [a.key]: s.n } }))} />
                 <b>{s.n} · {s.label}</b><span>{deskriptor(a, s.n)}</span>
@@ -256,7 +260,7 @@ function PanduanSiswa({ siswa, inst, kelas, rekam, onChange, onSimpan, onKunci, 
         </fieldset>
       ))}
       <div className="form-grid">
-        <Field label="Narasi / catatan umum (tampil di rapor)" span={3}>
+        <Field label={inst.tanpaRapor ? 'Catatan umum (tidak tampil di rapor)' : 'Narasi / catatan umum (tampil di rapor)'} span={3}>
           <textarea rows={3} value={rekam.umum} disabled={kunci} onChange={(e) => onChange((x) => ({ ...x, umum: e.target.value }))} placeholder={ring.narasi || 'Isi skor untuk melihat saran narasi otomatis'} />
         </Field>
       </div>
@@ -267,14 +271,14 @@ function PanduanSiswa({ siswa, inst, kelas, rekam, onChange, onSimpan, onKunci, 
       </div>
       {rekam.riwayat.length > 0 && (
         <details className="asm-riwayat"><summary>Riwayat perubahan ({rekam.riwayat.length})</summary>
-          <ul className="small">{[...rekam.riwayat].reverse().slice(0, 20).map((h, i) => <li key={i}>{new Date(h.t).toLocaleString('id-ID')} · {h.oleh} · {h.aspek}: {h.dari ? labelSkor(h.dari) : '-'} → {h.ke ? labelSkor(h.ke) : '-'}</li>)}</ul>
+          <ul className="small">{[...rekam.riwayat].reverse().slice(0, 20).map((h, i) => <li key={i}>{new Date(h.t).toLocaleString('id-ID')} · {h.oleh} · {h.aspek}: {h.dari ? labelSkor(h.dari, inst) : '-'} → {h.ke ? labelSkor(h.ke, inst) : '-'}</li>)}</ul>
         </details>
       )}
     </Modal>
   )
 }
 
-function KelolaInstrumen({ onClose, onPilih }: { onClose: () => void; onPilih: (id: string) => void }) {
+function KelolaInstrumen({ cocok, onClose, onPilih }: { cocok: string[]; onClose: () => void; onPilih: (id: string) => void }) {
   const arsip = useCol('arsip')
   const sesi = useSesi()
   const kustom = semuaInstrumen(arsip).filter((i) => i.kustom)
@@ -294,7 +298,7 @@ function KelolaInstrumen({ onClose, onPilih }: { onClose: () => void; onPilih: (
       {!edit ? (
         <>
           <h4 className="sec">Instrumen bawaan</h4>
-          <ul className="kur-list">{INSTRUMEN_BAWAAN.map((i) => <li key={i.id}><b>{i.nama}</b> <span className="pill">{i.untuk}</span> <button className="link" onClick={() => onPilih(i.id)}>Pakai</button><br /><span className="muted small">{i.ket} · {i.aspek.length} aspek</span></li>)}</ul>
+          <ul className="kur-list">{INSTRUMEN_BAWAAN.filter((i) => !i.lama || cocok.includes(i.id)).map((i) => <li key={i.id}><b>{i.nama}</b> <span className="pill">{i.untuk}</span> {cocok.includes(i.id) && <button className="link" onClick={() => onPilih(i.id)}>Pakai</button>}<br /><span className="muted small">{i.ket} · {i.aspek.length} aspek</span></li>)}</ul>
           <h4 className="sec">Instrumen buatan sendiri</h4>
           <ul className="kur-list">
             {kustom.map((i) => (

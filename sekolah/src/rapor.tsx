@@ -1,6 +1,6 @@
 // Penyusunan data rapor + dokumen cetak rapor per siswa.
 import { getKurikulum } from './curricula'
-import { asesmenFinal } from './asesmen'
+import { asesmenFinal, skalaDari } from './asesmen'
 import { KopSurat } from './print'
 import { getSekolah, getState } from './store'
 import type { CatatanRapor, Rombel, Siswa } from './types'
@@ -131,12 +131,12 @@ export function RaporDoc({ siswa, rombel, semester }: { siswa: Siswa; rombel: Ro
             </thead>
             <tbody>
               {ringkas.baris.map((b, i) => (
-                <tr key={b.aspek}><td className="c">{i + 1}</td><td>{b.aspek}</td><td className="c">{b.skor} · {b.label}</td><td>{b.deskripsi}{b.bukti ? <i> {intl ? 'Evidence' : 'Bukti'}: {b.bukti}</i> : null}</td></tr>
+                <tr key={b.aspek}><td className="c">{i + 1}</td><td>{b.aspek}</td><td className="c">{inst.skala ? '' : `${b.skor} · `}{b.label}</td><td>{b.deskripsi}{b.bukti ? <i> {intl ? 'Evidence' : 'Bukti'}: {b.bukti}</i> : null}</td></tr>
               ))}
             </tbody>
           </table>
           {rekam.umum && <div className="asm-narasi">{rekam.umum}</div>}
-          <div className="asm-meta">{intl ? 'Scale 1–4: Needs Guidance, Fair, Good, Excellent.' : 'Skala 1–4: Perlu Bimbingan, Cukup, Baik, Sangat Baik.'} {intl ? 'Assessed by' : 'Dinilai oleh'} {rekam.penilai ?? '-'}{rekam.tanggal ? `, ${fmtTanggal(rekam.tanggal)}` : ''}; {intl ? 'locked and verifiable.' : 'data terkunci dan dapat ditelusuri.'}</div>
+          <div className="asm-meta">{intl ? 'Scale 1–4: Needs Guidance, Fair, Good, Excellent.' : `${inst.skala ? 'Tingkat perkembangan' : 'Skala 1–4'}: ${skalaDari(inst).map((x) => x.label).join(', ')}.`} {intl ? 'Assessed by' : 'Dinilai oleh'} {rekam.penilai ?? '-'}{rekam.tanggal ? `, ${fmtTanggal(rekam.tanggal)}` : ''}; {intl ? 'locked and verifiable.' : 'data terkunci dan dapat ditelusuri.'}</div>
         </div>
       ))}
 

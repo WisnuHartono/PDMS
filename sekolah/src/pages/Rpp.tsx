@@ -1,6 +1,7 @@
 // RPP / Modul Ajar: daftar, penyusunan bertahap, persetujuan, pemantauan, dan panduan regulasi.
 import { useMemo, useState, type ReactNode } from 'react'
 import { aiSiap, panggilAi } from '../ai'
+import { BANK_RPP, jadikanRpp, kelasCocok, namaMapelDraf, type DrafRpp } from '../bankRpp'
 import { RppDoc } from '../cetakRpp'
 import { Icon } from '../icons'
 import { fase } from '../rapor'
@@ -12,7 +13,7 @@ import type { Rombel, Rpp, RppPertemuan, RppRubrik, StatusRpp } from '../types'
 import { Btn, Card, Empty, Field, Modal, PageHead, printDoc, Ringkas, Tabs, tanya, toast } from '../ui'
 import { fmtTanggal, namaPegawai, today, uid } from '../util'
 
-type Tab = 'daftar' | 'pantau' | 'panduan'
+type Tab = 'daftar' | 'bank' | 'pantau' | 'panduan'
 const Status = ({ s }: { s: StatusRpp }) => <span className={`pill ${LABEL_STATUS[s][1]}`}>{LABEL_STATUS[s][0]}</span>
 const Persen = ({ n }: { n: number }) => <span className="rpp-persen" title={`Kelengkapan ${n}%`}><i><b style={{ width: `${n}%` }} className={n >= 90 ? 'ok' : n >= 50 ? 'warn' : 'bad'} /></i>{n}%</span>
 
@@ -71,7 +72,7 @@ export default function RppPage() {
         { l: 'Menunggu persetujuan', v: hitung('diajukan'), ket: 'kepala sekolah / kurikulum', icon: 'absensi', nada: hitung('diajukan') ? 'warn' : 'ok' },
         { l: 'Disetujui', v: hitung('disetujui'), ket: setahun.length ? `${Math.round((100 * hitung('disetujui')) / setahun.length)}% dari total` : 'belum ada', icon: 'validasi', nada: 'ok' },
       ]} />
-      <Tabs<Tab> value={tab} onChange={setTab} tabs={[['daftar', `Daftar RPP (${setahun.length})`], ['pantau', 'Pemantauan per Kelas'], ['panduan', 'Panduan & Regulasi']]} />
+      <Tabs<Tab> value={tab} onChange={setTab} tabs={[['daftar', `Daftar RPP (${setahun.length})`], ['bank', `Bank RPP Siap Pakai (${BANK_RPP.length})`], ['pantau', 'Pemantauan per Kelas'], ['panduan', 'Panduan & Regulasi']]} />
 
       {tab === 'daftar' && (
         <Card title="Daftar RPP" actions={<div className="filters">
@@ -82,7 +83,7 @@ export default function RppPage() {
           <select aria-label="Mata pelajaran" value={fMapel} onChange={(e) => setFMapel(e.target.value)}><option value="">Semua mapel</option>{[...new Set(setahun.map((r) => r.mapelId).filter(Boolean))].map((x) => <option key={x} value={x}>{nm(x)}</option>)}</select>
           <select aria-label="Status" value={fStatus} onChange={(e) => setFStatus(e.target.value)}><option value="">Semua status</option>{Object.entries(LABEL_STATUS).map(([k, v]) => <option key={k} value={k}>{v[0]}</option>)}</select>
         </div>}>
-          {!daftar.length ? <Empty icon="rpp">{setahun.length ? 'Tidak ada RPP yang cocok dengan pencarian.' : <>Belum ada RPP. Tekan <b>Buat RPP</b>, isi topik, lalu pakai <b>Isi otomatis</b> untuk mendapat rancangan lengkap yang siap disunting.</>}</Empty> : (
+          {!daftar.length ? <Empty icon="rpp">{setahun.length ? 'Tidak ada RPP yang cocok dengan pencarian.' : <>Belum ada RPP. Buka tab <b>Bank RPP Siap Pakai</b> untuk menambahkan RPP yang sudah lengkap, atau tekan <b>Buat RPP</b>, isi topik, lalu pakai <b>Isi otomatis</b> untuk mendapat rancangan lengkap yang siap disunting.</>}</Empty> : (
             <div className="table-wrap"><table className="tbl">
               <thead><tr><th className="num">No</th><th>Topik</th><th>Kelas</th><th>Penyusun</th><th className="c">Alokasi</th><th>Kelengkapan</th><th className="c">Status</th><th></th></tr></thead>
               <tbody>{daftar.map((r, i) => (
@@ -106,10 +107,60 @@ export default function RppPage() {
           )}
         </Card>
       )}
+      {tab === 'bank' && <Bank kelas={kelas} semua={rombel} rpp={rpp} bolehMapel={cak.mapel} pid={cak.terbatas ? pid : undefined} onBuka={(r) => setEdit(structuredClone(r))} />}
       {tab === 'pantau' && <Pantau kelas={kelas} semua={rombel} rpp={milik.filter((r) => r.tahunAjaran === sekolah.tahunAjaranAktif)} bolehMapel={cak.mapel} nm={nm} ng={ng} onBuat={baru} />}
       {tab === 'panduan' && <Panduan />}
       {edit && <Penyusun key={edit.id} awal={edit} kelas={kelas} bolehUbah={bolehUbah(edit)} pengesah={pengesah} terbatas={cak.terbatas} bolehMapel={cak.mapel} onClose={() => setEdit(null)} />}
     </div>
+  )
+}
+
+function Bank({ kelas, semua, rpp, bolehMapel, pid, onBuka }: { kelas: Rombel[]; semua: Rombel[]; rpp: Rpp[]; bolehMapel: (r: Rombel, m: string) => boolean; pid?: string; onBuka: (r: Rpp) => void }) {
+  const sekolah = useSekolah(), mapel = useCol('mapel')
+  const [q, setQ] = useState(''), [fJ, setFJ] = useState(''), [fM, setFM] = useState(''), [cocokSaja, setCocokSaja] = useState(false), [sibuk, setSibuk] = useState(false)
+  const ta = sekolah.tahunAjaranAktif
+  const semuaDraf = useMemo(() => BANK_RPP.map((d) => {
+    const cocok = kelasCocok(d, kelas, mapel, { ajar: (r) => ajar(r, semua), boleh: bolehMapel, pid })
+    // Kelas yang sudah memiliki RPP dengan topik sama tidak ditambahkan lagi.
+    const baru = cocok.map((g) => ({ ...g, kelas: g.kelas.filter((k) => !rpp.some((r) => r.tahunAjaran === ta && r.topik === d.topik && r.mapelId === g.mapelId && r.rombelIds.includes(k.id))) })).filter((g) => g.kelas.length)
+    return { d, cocok, baru }
+  }), [kelas, semua, rpp, mapel, bolehMapel, pid, ta])
+  const jenjang = [...new Set(BANK_RPP.map((d) => d.jenjang))], cari = q.trim().toLowerCase()
+  const tampil = semuaDraf.filter(({ d, cocok }) => (!fJ || `${d.jenjang}|` === fJ || (d.jenjang === fJ.split('|')[0] && d.tingkat.includes(fJ.split('|')[1]))) && (!fM || namaMapelDraf(d) === fM) && (!cocokSaja || cocok.length) && (!cari || `${d.topik} ${namaMapelDraf(d)} ${d.jenjang} ${d.tingkat}`.toLowerCase().includes(cari)))
+    .sort((a, b) => Number(!!b.baru.length) - Number(!!a.baru.length))
+  const bisa = tampil.filter((x) => x.baru.length)
+  const buat = (x: { d: DrafRpp; baru: typeof semuaDraf[number]['baru'] }) => x.baru.map((g): Rpp => ({ ...jadikanRpp(x.d, { tahunAjaran: ta, ...g }), diubah: new Date().toISOString() }))
+  const pakai = async (x: typeof semuaDraf[number]) => {
+    const r = buat(x); for (const y of r) await put('rpp', y)
+    toast(`RPP "${x.d.topik}" ditambahkan ke daftar`); onBuka(r[0])
+  }
+  const semuanya = async () => {
+    if (!(await tanya(`Tambahkan ${bisa.length} RPP siap pakai ke daftar sebagai draf? RPP yang sudah ada tidak diubah.`, 'Tambahkan'))) return
+    setSibuk(true); let n = 0
+    for (const x of bisa) for (const y of buat(x)) { await put('rpp', y); n++ }
+    setSibuk(false); toast(`${n} RPP ditambahkan sebagai draf`)
+  }
+  return (
+    <Card title="Bank RPP siap pakai" actions={<div className="filters">
+      <input type="search" placeholder="Cari topik atau mapel…" aria-label="Cari di bank RPP" value={q} onChange={(e) => setQ(e.target.value)} />
+      <select aria-label="Jenjang dan tingkat" value={fJ} onChange={(e) => setFJ(e.target.value)}><option value="">Semua jenjang</option>{jenjang.map((j) => <optgroup key={j} label={j}><option value={`${j}|`}>Semua {j}</option>{[...new Set(BANK_RPP.filter((d) => d.jenjang === j).flatMap((d) => d.tingkat))].map((t) => <option key={t} value={`${j}|${t}`}>{j} {t}</option>)}</optgroup>)}</select>
+      <select aria-label="Mapel bank RPP" value={fM} onChange={(e) => setFM(e.target.value)}><option value="">Semua mapel</option>{[...new Set(BANK_RPP.map(namaMapelDraf))].map((x) => <option key={x}>{x}</option>)}</select>
+      <label className="chk"><input type="checkbox" checked={cocokSaja} onChange={(e) => setCocokSaja(e.target.checked)} /> Hanya yang sesuai kelas</label>
+      <Btn kind="primary" icon="plus" disabled={!bisa.length || sibuk} onClick={semuanya}>{sibuk ? 'Menambahkan…' : `Tambahkan semua yang sesuai (${bisa.length})`}</Btn>
+    </div>}>
+      <p className="muted small">Setiap RPP sudah memuat tujuan, langkah per pertemuan, asesmen, kriteria ketercapaian, LKPD, bahan bacaan, dan soal beserta kuncinya (kecuali PAUD). Kolom Capaian Pembelajaran sengaja dikosongkan agar disalin dari naskah resmi. Pendidikan Agama dan Bahasa Daerah belum tersedia karena materinya berbeda menurut agama dan daerah.</p>
+      {!tampil.length ? <Empty icon="rpp">Tidak ada RPP siap pakai yang cocok dengan pilihan ini.</Empty> : (
+        <div className="rpp-bank">{tampil.map((x) => (
+          <article key={x.d.id}>
+            <header><span className="pill">{x.d.jenjang} {x.d.tingkat.join(', ')}</span><span className="muted small">Semester {x.d.semester}</span></header>
+            <h4>{x.d.topik}</h4>
+            <p className="muted small">{namaMapelDraf(x.d)} · {x.d.pertemuan.length} pertemuan · {modelUntuk(x.d.jenjang).find((m) => m.id === x.d.model)?.nama}</p>
+            <p className="small">{x.baru.length ? <>Untuk kelas <b>{x.baru.flatMap((g) => g.kelas.map((k) => k.nama)).join(', ')}</b></> : x.cocok.length ? <span className="pill ok">Sudah ada di daftar</span> : <span className="muted">Belum ada kelas yang sesuai</span>}</p>
+            <footer><Btn icon="rapor" aria-label={`Lihat ${x.d.topik}`} onClick={() => printDoc(<RppDoc r={jadikanRpp(x.d, { tahunAjaran: ta, ...(x.cocok[0] ?? { kelas: [] }) })} />)}>Lihat</Btn><Btn kind="primary" icon="plus" aria-label={`Pakai ${x.d.topik}`} disabled={!x.baru.length || sibuk} onClick={() => pakai(x)}>Pakai</Btn></footer>
+          </article>
+        ))}</div>
+      )}
+    </Card>
   )
 }
 

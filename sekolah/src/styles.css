@@ -1915,6 +1915,11 @@ ul.lampiran { display: grid; gap: 6px; } ul.lampiran:empty { display: none; } ul
 .rpp-persen i { width: 76px; height: 6px; border-radius: 3px; background: var(--line-2); overflow: hidden; }
 .rpp-persen i b { display: block; height: 100%; background: var(--bad); } .rpp-persen i b.warn { background: var(--warn); } .rpp-persen i b.ok { background: var(--ok); }
 .rpp-panduan { display: grid; gap: 12px; }
+.rpp-bank { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-top: 12px; }
+.rpp-bank article { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: #fff; }
+.rpp-bank article header, .rpp-bank article footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.rpp-bank article h4 { margin: 2px 0 0; font-size: 15px; line-height: 1.3; } .rpp-bank article p { margin: 0; }
+.rpp-bank article footer { margin-top: auto; padding-top: 8px; } .rpp-bank article footer .btn { flex: 1; justify-content: center; }
 .rpp-alur { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 20px; margin: 0; padding: 0; list-style-position: inside; }
 .rpp-ket { margin-right: auto; align-self: center; }
 .rpp-susun { display: grid; grid-template-columns: 250px minmax(0, 1fr); height: 100%; }
@@ -1952,6 +1957,7 @@ ul.lampiran { display: grid; gap: 6px; } ul.lampiran:empty { display: none; } ul
 .rpp-id { width: 100%; border-collapse: collapse; margin: 4px 0 12px; } .rpp-id td { padding: 2px 4px 2px 0; vertical-align: top; } .rpp-id td:nth-child(1) { width: 17%; } .rpp-id td:nth-child(3) { width: 29%; font-weight: 600; } .rpp-id td:nth-child(4) { width: 19%; } .rpp-id td:nth-child(2), .rpp-id td:nth-child(5) { width: 1.5%; } .rpp-id td:nth-child(6) { font-weight: 600; }
 .doc.rpp-doc table.nilai { table-layout: fixed; margin: 0 0 10px; } .doc.rpp-doc table.nilai td { padding: 5px 8px; line-height: 1.38; overflow-wrap: anywhere; }
 .doc.rpp-doc table.rpp-t tr.kel td { background: #e2ebe5; font-size: 11pt; padding: 6px 8px; } .rpp-doc .rpp-h { background: #e2ebe5; border: 1px solid #55615b; border-bottom: 0; font-size: 11pt; margin: 0; padding: 6px 8px; break-after: avoid; }
+.doc.rpp-doc table.rpp-lk { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 4px 0 8px; } .doc.rpp-doc table.nilai table.rpp-lk :is(th, td) { border: 1px solid #555; padding: 3px 6px; font-size: 10pt; text-align: left; vertical-align: top; background: none; } .doc.rpp-doc table.nilai table.rpp-lk td { height: 22px; }
 .rpp-doc .rpp-l { font-weight: 600; } .rpp-doc .rpp-l small { display: block; font-weight: 400; font-size: 8.5pt; }
 .rpp-doc .rpp-tahap { width: 19%; } .rpp-doc .rpp-w { width: 12%; } .rpp-doc .rpp-r { font-size: 9.5pt; } .rpp-doc .rpp-r th:first-child { width: 22%; }
 .rpp-butir { display: grid; grid-template-columns: 1.5em minmax(0, 1fr); } .rpp-sah { font-size: 9pt; font-style: italic; margin: 10px 0; } .rpp-doc .ttd-row { margin-bottom: 14px; }
