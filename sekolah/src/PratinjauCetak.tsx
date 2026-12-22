@@ -46,17 +46,19 @@ export function PrintHost() {
   const terapkan = () => {
     const out = halaman.current, root = document.getElementById('print-root')
     if (!out || !root) return
-    out.style.zoom = ''
+    const zLama = zKini.current, atas = root.scrollTop
     const m = zmRef.current
     let z = typeof m === 'number' ? m : 1
     const sh = out.querySelector<HTMLElement>('.pp-sheet')
     if (sh && typeof m !== 'number') {
       const W = parseFloat(sh.style.width), H = parseFloat(sh.style.height), bar = root.querySelector<HTMLElement>('.pp-bar')?.offsetHeight ?? 0
       const zl = (root.clientWidth - 48) / W
-      z = m === 'auto' ? Math.min(1, zl) : m === 'lebar' ? zl : Math.min(zl, (root.clientHeight - bar - 24) / H)
+      z = m === 'auto' ? Math.min(1, zl) : m === 'lebar' ? zl : Math.min(zl, (root.clientHeight - bar - 62) / H)
     }
     z = Math.max(0.25, Math.min(z, 3))
-    out.style.zoom = String(z); zKini.current = z; setPersen(Math.round(z * 100))
+    out.style.zoom = String(z); zKini.current = z
+    if (z !== zLama) root.scrollTop = atas * (z / zLama) // tetap di bagian dokumen yang sama saat zoom berubah
+    setPersen(Math.round(z * 100))
   }
   // Kejelasan tanda air untuk dokumen yang sedang dibuka saja; nilai bawaan diatur di Pengaturan.
   const [ta, setTa] = useState<number>()
@@ -101,7 +103,9 @@ export function PrintHost() {
     const px = (v: string) => { const t = document.createElement('div'); t.style.cssText = `position:absolute;visibility:hidden;width:${v}`; out.appendChild(t); const w = t.getBoundingClientRect().width; t.remove(); return w }
     const rs = () => getComputedStyle(document.documentElement)
     const susun = () => {
-      out.textContent = ''; out.style.zoom = ''
+      // Selama disusun ulang isinya sempat kosong; posisi gulir disimpan agar tidak meloncat ke atas.
+      const root = document.getElementById('print-root'), posisi = root?.scrollTop ?? 0
+      out.textContent = ''; out.style.zoom = '1'
       const docs = Array.from(el.querySelectorAll<HTMLElement>('.doc:not(.label-sheet)'))
       let total = 0
       const lembar: HTMLElement[] = []
@@ -186,13 +190,17 @@ export function PrintHost() {
       })
       lembar.forEach((l) => out.appendChild(l))
       void total
+      out.style.zoom = String(zKini.current)
+      if (root) root.scrollTop = posisi
       terapkanRef.current()
     }
     susun()
     document.fonts?.ready.then(susun).catch(() => undefined)
-    const ro = new ResizeObserver(() => { ro.disconnect(); susun(); observasi() })
-    const observasi = () => el.querySelectorAll('.doc').forEach((d) => ro.observe(d))
-    observasi()
+    // Susun ulang hanya bila ukuran dokumen benar-benar berubah: ResizeObserver selalu terpicu sekali saat mulai mengamati.
+    const ukuran = () => Array.from(el.querySelectorAll<HTMLElement>('.doc')).map((d) => `${d.offsetWidth}x${d.offsetHeight}`).join()
+    let terakhir = ukuran()
+    const ro = new ResizeObserver(() => { if (ukuran() === terakhir) return; susun(); terakhir = ukuran() })
+    el.querySelectorAll('.doc').forEach((d) => ro.observe(d))
     return () => ro.disconnect()
   }, [node])
 
