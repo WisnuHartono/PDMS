@@ -116,7 +116,9 @@ export function susunJadwal(kelas: Rombel[], o: OpsiSusun, ada: Arsip[] = []) {
   const isi = new Map<string, number>() // JP terpakai per kelas per hari
   const taruh = (r: Rombel, mapelId: string, guruId: string | undefined, jp: number): boolean => {
     const mapelHari = (h: string) => hasil.filter((x) => x.rombel === r.id && x.mapel === mapelId && x.hari === h).length
-    const hari = [...o.hari].sort((a, b) => mapelHari(a) - mapelHari(b) || (isi.get(r.id + a) ?? 0) - (isi.get(r.id + b) ?? 0))
+    // JP tunggal mengisi celah paling pagi, sehingga tidak ada jam kosong di tengah hari.
+    const awal = (h: string) => (jp > 1 ? 0 : slot.findIndex((s) => bebas(h, r.id, s) && bebas(h, guruId, s)))
+    const hari = [...o.hari].sort((a, b) => mapelHari(a) - mapelHari(b) || awal(a) - awal(b) || (isi.get(r.id + a) ?? 0) - (isi.get(r.id + b) ?? 0))
     for (const h of hari) for (let i = 0; i + jp <= slot.length; i++) {
       if (slot.slice(i, i + jp - 1).some((s, k) => s.selesai !== slot[i + k + 1].mulai)) continue
       const j = { mulai: slot[i].mulai, selesai: slot[i + jp - 1].selesai }

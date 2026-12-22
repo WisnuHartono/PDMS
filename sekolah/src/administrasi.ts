@@ -216,7 +216,7 @@ const guru: Bidang = {
       fields: [
         { k: 'hari', l: 'Hari', t: 'select', opsi: ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'], wajib: true, daftar: true },
         { k: 'jam', l: 'Jam', ph: 'mis. 07.00–08.10', wajib: true, daftar: true }, { k: 'rombel', l: 'Rombel', t: 'rombel', wajib: true, daftar: true },
-        { k: 'mapel', l: 'Mata pelajaran', t: 'mapel', daftar: true }, { k: 'guru', l: 'Guru', t: 'pegawai', daftar: true },
+        { k: 'mapel', l: 'Mata pelajaran', t: 'mapel', daftar: true }, { k: 'kegiatan', l: 'Kegiatan (bila bukan mata pelajaran)', ph: 'mis. Upacara Bendera', daftar: true }, { k: 'guru', l: 'Guru', t: 'pegawai', daftar: true },
       ],
     }),
     reg({
