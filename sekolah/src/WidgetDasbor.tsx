@@ -7,6 +7,7 @@ import { HARI, hariDari, kiniDanNanti, tulisJam } from './jadwal'
 import { keTab } from './kelas'
 import { rp } from './keuangan'
 import { keBuku } from './pages/Administrasi'
+import { BertemaJadwal } from './temaJadwal'
 import { PapanJadwal, useMenit, useNamaJadwal } from './PapanJadwal'
 import { aturan, telat } from './perpus'
 import { LABEL_STATUS } from './rpp'
@@ -85,7 +86,7 @@ export function KartuJadwal() {
       {!!punya.length && <select aria-label="Jadwal kelas" value={id} onChange={(e) => setPilih(e.target.value)}>{saya.length > 0 && <option value="saya">Jadwal mengajar saya</option>}{punya.map((r) => <option key={r.id} value={r.id}>Kelas {r.nama}</option>)}</select>}
       {bolehBidang('guru') && <button type="button" className="icon-btn" title="Ubah atau cetak jadwal" onClick={() => { keBuku('guru', 'jadwal'); nav.open('administrasi') }}><Icon name="edit" size={16} /></button>}
     </div>}>
-      {!id ? <JadwalKosong /> : <PapanJadwal key={id} jadwal={id === 'saya' ? saya : jadwal.filter((a) => a.data.rombel === id)} ket={(a) => (id === 'saya' ? `Kelas ${n.kelas(a)}` : n.guru(a))} />}
+      {!id ? <JadwalKosong /> : <BertemaJadwal><PapanJadwal key={id} jadwal={id === 'saya' ? saya : jadwal.filter((a) => a.data.rombel === id)} ket={(a) => (id === 'saya' ? `Kelas ${n.kelas(a)}` : n.guru(a))} /></BertemaJadwal>}
     </Card>
   )
 }

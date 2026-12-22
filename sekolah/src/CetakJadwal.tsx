@@ -2,16 +2,15 @@ import type { ReactNode } from 'react'
 import { PapanJadwal } from './PapanJadwal'
 import { KopSurat, TandaTangan, pejabat } from './print'
 import { useSekolah } from './store'
+import type { TemaJadwal } from './temaJadwal'
 import type { Arsip } from './types'
 
-export type TemaJadwal = 'ceria' | 'elegan' | 'hemat'
-export const TEMA_JADWAL: [TemaJadwal, string][] = [['ceria', 'Warna-warni'], ['elegan', 'Elegan'], ['hemat', 'Hemat tinta']]
 
 /** Satu lembar jadwal mendatar: pita judul, papan seminggu, dan tanda tangan. */
 export function CetakJadwal({ tema, judul, jadwal, ket, wali }: { tema: TemaJadwal; judul: string; jadwal: Arsip[]; ket: (a: Arsip) => ReactNode; wali?: { nama: string; nip?: string } }) {
   const s = useSekolah()
   return (
-    <div className={`doc landscape cj-lembar tema-${tema}`}>
+    <div className={`doc landscape cj-lembar tj tj-${tema}`}>
       <KopSurat judul="" />
       <header className="cj-pita">
         <div><small>Jadwal Pembelajaran</small><h1>{judul}</h1></div>

@@ -29,6 +29,7 @@ const P: Record<string, ReactNode> = {
   refresh: <><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></>,
   edit: <><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></>,
   trash: <><path d="M4 7h16M10 11v6M14 11v6" /><path d="M6 7l1 13h10l1-13M9 7V4h6v3" /></>,
+  palet: <><path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-1 1.5-2s0-2.5 1.5-2.5h3a3 3 0 0 0 3-3C21 7 17 3 12 3z" /><path d="M7.5 12h.01M9.500 7.500h.01M14.500 7.500h.01" /></>,
   print: <><path d="M6 9V3h12v6" /><rect x="3" y="9" width="18" height="8" rx="2" /><path d="M6 14h12v7H6z" /></>,
   download: <><path d="M12 4v11M7 10l5 5 5-5" /><path d="M4 20h16" /></>,
   upload: <><path d="M12 20V9M7 14l5-5 5 5" /><path d="M4 4h16" /></>,

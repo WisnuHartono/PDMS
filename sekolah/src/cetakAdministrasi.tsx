@@ -1,7 +1,7 @@
 // Dokumen cetak untuk buku/register administrasi.
 import { fieldTahun, predikatSupervisi, type FieldDef, type RegisterDef } from './administrasi'
 import { KuitansiDoc } from './kuitansi'
-import { alamatLengkap, KopSurat, TandaTangan, pejabat } from './print'
+import { Isian, alamatLengkap, KopSurat, TandaTangan, pejabat } from './print'
 import { getSekolah, getState } from './store'
 import type { Arsip, NilaiArsip } from './types'
 import { fmtTanggal, fmtTanggalHari, namaPegawai, today } from './util'
@@ -298,8 +298,7 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
           <div className="box" style={{ marginTop: 14 }}>
             <div className="box-h">Pertimbangan dan keputusan atasan</div>
             <div className="box-b">
-              <div>Catatan: {f('catatan') || '................................................................'}</div>
-              <div style={{ marginTop: 6 }}>Keputusan: {['Disetujui', 'Ditolak'].map((x) => <span key={x} style={{ marginRight: 18 }}>{d.status === x ? '☑' : '☐'} {x}</span>)}</div>
+              <Isian lebar={90} baris={[['Catatan', f('catatan') || '................................................................'], ['Keputusan', ['Disetujui', 'Ditolak'].map((x) => <span key={x} style={{ marginRight: 18 }}>{d.status === x ? '☑' : '☐'} {x}</span>)]]} />
             </div>
           </div>
           <TandaTangan kiri={{ jabatan: 'Pemohon', nama: p ? namaPegawai(p) : undefined, nip: p?.nip ?? '', atas: '\u00a0' }} kanan={{ ...kepsek(), jabatan: 'Kepala Sekolah' }} tanggal={String(d.mulai ?? today())} />
@@ -313,7 +312,7 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
       return (
         <div className="doc surat">
           <KopSurat jenis="surat" judul="SURAT TUGAS" sub={`Nomor: ${f('nomor')}`} />
-          {d.dasar && <p>Dasar: {String(d.dasar)}.</p>}
+          {d.dasar && <Isian lebar={170} baris={[['Dasar', String(d.dasar)]]} />}
           <p>Kepala {s.nama} menugaskan kepada:</p>
           <table className="ident">
             <tbody>
@@ -322,10 +321,11 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
               <tr><td>Jabatan</td><td><span className="kl">:&nbsp;</span>{p?.jabatan ?? p?.jenis ?? ''}</td></tr>
             </tbody>
           </table>
-          <p>Untuk melaksanakan tugas: <b>{f('kegiatan')}</b></p>
+          <p>Untuk melaksanakan tugas:</p>
           <table className="ident">
             <tbody>
-              <tr><td style={{ width: 170 }}>Tempat</td><td><span className="kl">:&nbsp;</span>{f('tempat') || '-'}</td></tr>
+              <tr><td style={{ width: 170 }}>Kegiatan</td><td><span className="kl">:&nbsp;</span><b>{f('kegiatan')}</b></td></tr>
+              <tr><td>Tempat</td><td><span className="kl">:&nbsp;</span>{f('tempat') || '-'}</td></tr>
               <tr><td>Waktu</td><td><span className="kl">:&nbsp;</span>{waktu}</td></tr>
             </tbody>
           </table>

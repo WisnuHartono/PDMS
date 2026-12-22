@@ -8,7 +8,7 @@ import { KalenderPendidikan } from '../KalenderPendidikan'
 import { LabelBuku } from '../LabelBuku'
 import { Beban, Blanko, Konversi, LabelNama, Ljk, PapanSkor, QrCode, Rekap, Terbilang } from '../AlatLain'
 import { linkWa, teleponOrtu } from '../keuangan'
-import { KopSurat, TandaTangan, pejabat } from '../print'
+import { Isian, KopSurat, TandaTangan, pejabat } from '../print'
 import { boleh, bolehBidang } from '../security/sesi'
 import { useCol, useSekolah } from '../store'
 import type { Siswa } from '../types'
@@ -99,7 +99,7 @@ function Ujian() {
   const no2 = (x: number) => String(x).padStart(2, '0'), ta = `Tahun Ajaran ${sekolah.tahunAjaranAktif}`
   const hadir = () => printDoc(<div className="doc">{ruang.map((r, i) => (
     <div key={r} className={i ? 'hal-baru' : ''}><KopSurat judul="DAFTAR HADIR PESERTA" sub={`${nama} · ${ta}`} />
-      <p>Ruang: <b>{no2(r)}</b> &nbsp; Hari, tanggal: <b>{fmtTanggalHari(tgl)}</b> &nbsp; Mata pelajaran: ..............................<br />Hadir: ........ orang &nbsp; Tidak hadir: ........ orang</p>
+      <Isian baris={[['Ruang', <b>{no2(r)}</b>, 'Hadir', '............ orang'], ['Hari, tanggal', <b>{fmtTanggalHari(tgl)}</b>, 'Tidak hadir', '............ orang'], ['Mata pelajaran', '..............................']]} />
       <table className="nilai al-rapat al-padat"><tbody><tr><th>No</th><th>Nomor Peserta</th><th>Nama</th><th>Kelas</th><th style={{ width: '26%' }}>Tanda Tangan</th></tr>{p.filter((x) => x.ruang === r).map((x) => <tr key={x.nomor}><td className="c">{x.meja}</td><td>{x.nomor}</td><td>{n(x)}</td><td>{x.kelas}</td><td className={x.meja % 2 ? '' : 'c'}>{x.meja}.</td></tr>)}</tbody></table>
       <TandaTangan kiri={{ atas: '\u00a0', jabatan: 'Pengawas 1' }} kanan={{ jabatan: 'Pengawas 2' }} tanggal={tgl} />
     </div>))}</div>)
@@ -135,7 +135,7 @@ function Butir() {
   const kepala = <tr><th>No</th><th>Kunci</th><th>Benar</th><th>Kesukaran</th><th>Daya beda</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>Kosong</th><th>Saran</th></tr>
   const baris = h.butir.map((b) => <tr key={b.no}><td className="c">{b.no}</td><td className="c"><b>{b.kunci}</b></td><td className="c">{b.benar}</td><td>{d2(b.p)} {b.tingkat}</td><td className="c">{d2(b.d)}</td>{'ABCDE'.split('').map((o) => <td key={o} className="c">{o === b.kunci ? <b>{b.pilihan[o]}</b> : b.pilihan[o]}</td>)}<td className="c">{b.kosong}</td><td><span className={`pill ${b.saran === 'Dipakai' ? 'ok' : b.saran === 'Diganti' ? 'bad' : 'warn'}`}>{b.saran}</span></td></tr>)
   const cetak = () => printDoc(<div className="doc"><KopSurat judul="ANALISIS BUTIR SOAL" sub={`${judul}${r ? ` · Kelas ${r.nama}` : ''}`} />
-    <p>Peserta: <b>{data.length}</b> &nbsp; Rata-rata nilai: <b>{Math.round(h.rata / h.butir.length * 100)}</b> &nbsp; Reliabilitas KR-20: <b>{andal}</b></p>
+    <Isian lebar={150} baris={[['Peserta', <b>{data.length} siswa</b>], ['Rata-rata nilai', <b>{Math.round(h.rata / h.butir.length * 100)}</b>], ['Reliabilitas KR-20', <b>{andal}</b>]]} />
     <table className="nilai al-rapat"><tbody>{kepala}{baris}</tbody></table>
     <table className="nilai al-rapat"><tbody><tr><th>No</th><th>Nama</th><th>Benar</th><th>Nilai</th></tr>{data.map((d, i) => <tr key={i}><td className="c">{i + 1}</td><td>{d.nama}</td><td className="c">{h.skor[i]}</td><td className="c">{h.nilai[i]}</td></tr>)}</tbody></table>
     <TandaTangan kiri={pejabat('kepsek')} kanan={{ jabatan: 'Guru Mata Pelajaran' }} /></div>)
@@ -161,7 +161,7 @@ function Hadir() {
     : jenis === 'siswa' ? isi.map((s) => [s.nama, s.noInduk]) : jenis === 'ortu' ? isi.map((s) => [s.wali?.nama || s.ayah?.nama || s.ibu?.nama || '', s.nama]) : Array.from({ length: n }, () => ['', ''])
   const kol2 = { pegawai: 'Jabatan', siswa: 'No. Induk', ortu: 'Orang Tua/Wali dari', kosong: 'Instansi / Jabatan' }[jenis], kelas = jenis === 'siswa' || jenis === 'ortu'
   const cetak = () => printDoc(<div className="doc"><KopSurat judul="DAFTAR HADIR" sub={`${judul}${kelas ? ` · Kelas ${r?.nama}` : ''}`} />
-    <p>Hari, tanggal: <b>{fmtTanggalHari(tgl)}</b><br />Waktu: <b>{waktu || '-'}</b><br />Tempat: <b>{tempat || '-'}</b></p>
+    <Isian baris={[['Hari, tanggal', <b>{fmtTanggalHari(tgl)}</b>], ['Waktu', <b>{waktu || '-'}</b>], ['Tempat', <b>{tempat || '-'}</b>]]} />
     <table className="nilai al-hadir"><tbody><tr><th>No</th><th>Nama</th><th>{kol2}</th><th style={{ width: '28%' }}>Tanda Tangan</th></tr>{baris.map(([a, b], i) => <tr key={i}><td className="c">{i + 1}</td><td>{a}</td><td>{b}</td><td className={i % 2 ? 'c' : ''}>{i + 1}.</td></tr>)}</tbody></table>
     <TandaTangan kanan={pejabat('kepsek')} tanggal={tgl} /></div>)
   return <>
@@ -249,7 +249,7 @@ function Efektif() {
   const j = (k: 'hari' | 'efektif' | 'libur' | 'pekan') => h.reduce((a, b) => a + b[k], 0)
   const kepala = <tr><th>Bulan</th><th>Hari kalender</th><th>Libur di hari sekolah</th><th>Hari efektif</th><th>Pekan efektif</th><th>Keterangan libur</th></tr>
   const baris = <>{h.map((b) => <tr key={b.bulan}><td>{b.bulan}</td><td className="c">{b.hari}</td><td className="c">{b.libur}</td><td className="c"><b>{b.efektif}</b></td><td className="c">{b.pekan}</td><td>{b.ket.join(', ') || '-'}</td></tr>)}<tr><td><b>Jumlah</b></td><td className="c"><b>{j('hari')}</b></td><td className="c"><b>{j('libur')}</b></td><td className="c"><b>{j('efektif')}</b></td><td className="c"><b>{j('pekan')}</b></td><td /></tr></>
-  const cetak = () => printDoc(<div className="doc"><KopSurat judul="PERHITUNGAN HARI DAN PEKAN EFEKTIF" sub={`Semester ${sem} · Tahun Ajaran ${sekolah.tahunAjaranAktif}`} /><p>Rentang: <b>{fmtTanggal(dari)}</b> sampai <b>{fmtTanggal(sampai)}</b>, {sabtu ? '6' : '5'} hari sekolah per pekan.</p><table className="nilai"><tbody>{kepala}{baris}</tbody></table><TandaTangan kanan={pejabat('kepsek')} /></div>)
+  const cetak = () => printDoc(<div className="doc"><KopSurat judul="PERHITUNGAN HARI DAN PEKAN EFEKTIF" sub={`Semester ${sem} · Tahun Ajaran ${sekolah.tahunAjaranAktif}`} /><Isian baris={[['Rentang', <><b>{fmtTanggal(dari)}</b> sampai <b>{fmtTanggal(sampai)}</b></>], ['Hari sekolah', <b>{sabtu ? '6' : '5'} hari per pekan</b>]]} /><table className="nilai"><tbody>{kepala}{baris}</tbody></table><TandaTangan kanan={pejabat('kepsek')} /></div>)
   return <>
     <Atur aksi={<Btn icon="print" kind="primary" onClick={cetak} disabled={!h.length}>Cetak</Btn>}>
       <Field label="Semester"><select value={sem} onChange={(e) => ganti(Number(e.target.value) as 1 | 2)}><option value={1}>1 (Ganjil)</option><option value={2}>2 (Genap)</option></select></Field>

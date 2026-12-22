@@ -7,7 +7,7 @@ import { LabelBukuModal } from '../LabelBuku'
 import { cariKodeBuku } from '../kodeBuku'
 import { linkWa, rp, teleponOrtu } from '../keuangan'
 import { KOLOM_BUKU, aturan, bacaKatalog, dendaTelat, dipinjam, geser, halangan, kodeBerikut, telat, tersedia } from '../perpus'
-import { KopSurat, TandaTangan, pejabat } from '../print'
+import { Isian, KopSurat, TandaTangan, pejabat } from '../print'
 import { boleh } from '../security/sesi'
 import { getState, put, putMany, remove, useCol, useSekolah } from '../store'
 import { bacaBerkas } from '../templateData'
@@ -257,7 +257,7 @@ function Laporan({ orang }: { orang: Map<string, Anggota> }) {
   const populer = [...pinjam.filter((p) => p.tanggal.startsWith(bln)).reduce((m, p) => m.set(p.bukuId, (m.get(p.bukuId) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]).slice(0, 5)
   const [y, m] = bln.split('-'), periode = new Date(Number(y), Number(m) - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
   const excel = () => download(`laporan-perpustakaan-${bln}.xlsx`, new Blob([buatXlsx([{ nama: 'Peminjaman', kolom: ['No', 'Peminjam', 'Keterangan', 'Buku', 'Tanggal Pinjam', 'Harus Kembali', 'Tanggal Kembali', 'Status', 'Denda', 'Denda Lunas'], rupiah: [8], baris: list.map((p, i) => [i + 1, nama(p), orang.get(p.orangId)?.ket, judul.get(p.bukuId), p.tanggal, p.tempo, p.kembali, st(p), p.denda, p.denda ? (p.dendaLunas ? 'Ya' : 'Belum') : undefined]) }]) as BlobPart], { type: MIME_XLSX }))
-  const cetak = () => printDoc(<div className="doc landscape"><KopSurat judul="LAPORAN PERPUSTAKAAN" sub={periode} /><p>Jumlah transaksi: <b>{list.length}</b>. Denda pengembalian bulan ini: <b>{rp(denda)}</b>.</p>
+  const cetak = () => printDoc(<div className="doc landscape"><KopSurat judul="LAPORAN PERPUSTAKAAN" sub={periode} /><Isian lebar={210} baris={[['Jumlah transaksi', <b>{list.length}</b>], ['Denda pengembalian bulan ini', <b>{rp(denda)}</b>]]} />
     <table className="nilai"><thead><tr><th>No</th><th>Peminjam</th><th>Buku</th><th>Pinjam</th><th>Harus kembali</th><th>Kembali</th><th>Status</th><th>Denda</th></tr></thead><tbody>{list.map((p, i) => <tr key={p.id}><td className="c">{i + 1}</td><td>{nama(p)}</td><td>{judul.get(p.bukuId)}</td><td>{fmtTanggal(p.tanggal)}</td><td>{fmtTanggal(p.tempo)}</td><td>{p.kembali ? fmtTanggal(p.kembali) : '-'}</td><td>{st(p)}</td><td className="r">{p.denda ? rp(p.denda) : '-'}</td></tr>)}</tbody></table>
     <TandaTangan kiri={pejabat('kepsek')} kanan={{ jabatan: 'Petugas Perpustakaan' }} /></div>)
   return (

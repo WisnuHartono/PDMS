@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { semuaBentrok, susunMingguan } from './jadwal'
 import { PapanJadwal, SorotJadwal, useNamaJadwal } from './PapanJadwal'
 import { ContohJadwal } from './ContohJadwal'
-import { CetakJadwal, TEMA_JADWAL, type TemaJadwal } from './CetakJadwal'
+import { CetakJadwal } from './CetakJadwal'
+import { BertemaJadwal, GaleriTema, TEMA_JADWAL, useTemaJadwal } from './temaJadwal'
 import { SusunJadwal } from './SusunJadwal'
 import { getSesi } from './security/sesi'
 import { useCol, useSekolah } from './store'
@@ -20,7 +21,7 @@ export function JadwalMingguan({ jadwal, onUbah, onTambah }: { jadwal: Arsip[]; 
   const guru = pegawai.filter((p) => (p.aktif && p.jenis === 'Guru') || aktif.some((a) => a.data.guru === p.id)).sort((a, b) => a.nama.localeCompare(b.nama))
   const saya = getSesi()?.akun.pegawaiId
   const [mode, setMode] = useState<'rombel' | 'guru'>(saya && aktif.some((a) => a.data.guru === saya) ? 'guru' : 'rombel')
-  const [pilih, setPilih] = useState<string>(), [susun, setSusun] = useState(false), [contoh, setContoh] = useState(false), [tema, setTema] = useState<TemaJadwal>('ceria')
+  const [pilih, setPilih] = useState<string>(), [susun, setSusun] = useState(false), [contoh, setContoh] = useState(false), [galeri, setGaleri] = useState(false), tema = useTemaJadwal()
   const opsi = mode === 'rombel' ? kelas.map((r) => [r.id, r.nama]) : guru.map((g) => [g.id, namaPegawai(g)])
   const id = opsi.some(([k]) => k === pilih) ? pilih! : mode === 'guru' && opsi.some(([k]) => k === saya) ? saya! : opsi[0]?.[0]
   const judul = opsi.find(([k]) => k === id)?.[1] ?? ''
@@ -55,14 +56,15 @@ export function JadwalMingguan({ jadwal, onUbah, onTambah }: { jadwal: Arsip[]; 
           <select aria-label={mode === 'rombel' ? 'Pilih kelas' : 'Pilih guru'} value={id ?? ''} onChange={(e) => setPilih(e.target.value)}>{opsi.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
           <Btn icon="ai" onClick={() => setSusun(true)}>Susun otomatis</Btn>
           <Btn icon="alKaldik" onClick={() => setContoh(true)}>Contoh jadwal</Btn>
-          <select aria-label="Desain cetak" value={tema} onChange={(e) => setTema(e.target.value as TemaJadwal)}>{TEMA_JADWAL.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+          <Btn icon="palet" aria-expanded={galeri} onClick={() => setGaleri(!galeri)}>Tema: {TEMA_JADWAL.find(([k]) => k === tema)![1]}</Btn>
           <Btn icon="print" onClick={() => printDoc(lembar(id!, judul))} disabled={!baris.length}>Cetak jadwal</Btn>
           {berisi.length > 1 && <Btn icon="print" onClick={() => printDoc(<>{berisi.map(([k, l]) => lembar(k, l))}</>)}>Cetak semua</Btn>}
         </div>
       }>
+        {galeri && <GaleriTema />}
         {!baris.length ? <Empty>Belum ada jadwal untuk {judul || 'pilihan ini'}. Klik <b>Contoh jadwal</b> untuk memakai jadwal siap pakai sesuai tingkatnya, <b>Susun otomatis</b> untuk membuatnya dari pembagian mengajar, atau <b>Tambah</b> untuk mengisi satu per satu.</Empty> : (
-          <><SorotJadwal jadwal={aktif.filter((a) => a.data[mode] === id)} ket={ket} />
-          <PapanJadwal key={id} jadwal={aktif.filter((a) => a.data[mode] === id)} ket={ket} kena={kena} onUbah={onUbah} onTambah={(hari, jam) => onTambah({ hari, jam, [mode]: id })} /></>
+          <BertemaJadwal><SorotJadwal jadwal={aktif.filter((a) => a.data[mode] === id)} ket={ket} />
+          <PapanJadwal key={id} jadwal={aktif.filter((a) => a.data[mode] === id)} ket={ket} kena={kena} onUbah={onUbah} onTambah={(hari, jam) => onTambah({ hari, jam, [mode]: id })} /></BertemaJadwal>
         )}
         {takTerbaca.length > 0 && <p className="small">Belum tampil karena hari atau jamnya belum lengkap: {takTerbaca.map((a, i) => <span key={a.id}>{i ? ', ' : ''}<button className="link" onClick={() => onUbah(a)}>{nMapel(a)} ({a.data.jam || 'jam kosong'})</button></span>)}. Tulis jam seperti 07.00–08.10.</p>}
       </Card>

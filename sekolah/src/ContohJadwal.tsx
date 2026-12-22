@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { PapanJadwal } from './PapanJadwal'
-import { CetakJadwal, TEMA_JADWAL, type TemaJadwal } from './CetakJadwal'
+import { CetakJadwal } from './CetakJadwal'
+import { BertemaJadwal, TEMA_JADWAL, setTemaJadwal, useTemaJadwal, type TemaJadwal } from './temaJadwal'
 import { TINGKAT_CONTOH, cariMapel, catatanContoh, contohJadwal, sebagaiArsip } from './polaJadwal'
 import { getState, putMany, remove, useCol } from './store'
 import { JENJANG, type Arsip, type Jenjang, type Rombel } from './types'
@@ -13,7 +14,7 @@ const labelTingkat = (j: Jenjang, t: string, singkat?: boolean) => (j === 'PKBM'
 export function ContohJadwal({ kelas, jadwal, onTutup }: { kelas: Rombel[]; jadwal: Arsip[]; onTutup: (rombelId?: string) => void }) {
   const mapel = useCol('mapel'), pegawai = useCol('pegawai')
   const [j, setJ] = useState<Jenjang>(kelas[0]?.jenjang ?? 'SD'), [t, setT] = useState(kelas[0]?.tingkat ?? '1')
-  const [tidak, setTidak] = useState<string[]>([]), [tema, setTema] = useState<TemaJadwal>('ceria'), [sibuk, setSibuk] = useState(false)
+  const [tidak, setTidak] = useState<string[]>([]), tema = useTemaJadwal(), [sibuk, setSibuk] = useState(false)
   const contoh = useMemo(() => sebagaiArsip(contohJadwal({ id: 'contoh', jenjang: j, tingkat: t }).isi), [j, t])
   const cocok = kelas.filter((r) => !r.indukId && r.jenjang === j && r.tingkat === t), dipakai = cocok.filter((r) => !tidak.includes(r.id))
   const punya = (id: string) => jadwal.filter((a) => a.data.rombel === id)
@@ -46,7 +47,7 @@ export function ContohJadwal({ kelas, jadwal, onTutup }: { kelas: Rombel[]; jadw
   return (
     <Modal title="Contoh jadwal pembelajaran" besar onClose={() => onTutup()} footer={<>
       <div className="cj-kelas">{!cocok.length ? <span className="muted">Belum ada {nama} pada tahun ajaran ini.</span> : <><b>Pakai untuk</b>{cocok.map((r) => <label key={r.id}><input type="checkbox" checked={!tidak.includes(r.id)} onChange={() => setTidak(tidak.includes(r.id) ? tidak.filter((x) => x !== r.id) : [...tidak, r.id])} /> {r.nama}{punya(r.id).length ? <small> (ganti jadwal lama)</small> : ''}</label>)}</>}</div>
-      <select aria-label="Desain cetak" value={tema} onChange={(e) => setTema(e.target.value as TemaJadwal)}>{TEMA_JADWAL.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+      <select aria-label="Tema jadwal" value={tema} onChange={(e) => setTemaJadwal(e.target.value as TemaJadwal)}>{TEMA_JADWAL.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
       <Btn icon="print" onClick={() => printDoc(<CetakJadwal tema={tema} judul={nama} jadwal={contoh} ket={() => ''} />)}>Cetak contoh</Btn>
       <Btn kind="primary" icon="cek" disabled={!dipakai.length || sibuk} onClick={() => void pakai()}>{sibuk ? 'Menyimpan…' : 'Pakai jadwal ini'}</Btn>
     </>}>
@@ -56,7 +57,7 @@ export function ContohJadwal({ kelas, jadwal, onTutup }: { kelas: Rombel[]; jadw
           <div role="group" aria-label="Tingkat">{TINGKAT_CONTOH[j].map((x) => <button key={x} aria-pressed={x === t} onClick={() => { setT(x); setTidak([]) }}>{labelTingkat(j, x, true)}</button>)}</div>
         </div>
         <p className="muted">{catatanContoh(j, t)} Mapel dan guru yang sudah ada di aplikasi dipasangkan otomatis; semuanya dapat diubah setelah dipakai.</p>
-        <PapanJadwal key={j + t} jadwal={contoh} ket={() => ''} />
+        <BertemaJadwal><PapanJadwal key={j + t} jadwal={contoh} ket={() => ''} /></BertemaJadwal>
       </div>
     </Modal>
   )

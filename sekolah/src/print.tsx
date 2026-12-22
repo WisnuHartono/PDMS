@@ -161,3 +161,13 @@ export function RekapBulanan({ orang, lembar, tahun, bulan, kolomStatus }: { ora
     </div>
   )
 }
+
+/** Isian "label : nilai" pada dokumen cetak, titik duanya sejajar. Tiap baris berisi satu atau dua pasang. */
+export function Isian({ baris, lebar = 130 }: { baris: [string, ReactNode, string?, ReactNode?][]; lebar?: number }) {
+  const nilai = (v: ReactNode) => <td><span className="kl">:&nbsp;</span>{v}</td>
+  return (
+    <table className={`ident${baris.some((b) => b[2]) ? ' ident-2' : ''}`}><tbody>{baris.map(([l, v, l2, v2]) => (
+      <tr key={l}><td style={{ width: lebar }}>{l}</td>{nilai(v)}{l2 && <><td style={{ width: lebar }}>{l2}</td>{nilai(v2)}</>}</tr>
+    ))}</tbody></table>
+  )
+}
