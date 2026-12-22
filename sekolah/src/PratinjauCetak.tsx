@@ -106,8 +106,8 @@ function susunLembar(el: HTMLElement, out: HTMLElement) {
       for (let i = 0; i < 20; i++) { const kena = teks.filter((q) => q.a < e - 0.5 && q.b > e + 0.5 && q.b - q.a < 200); if (!kena.length) break; e = Math.min(...kena.map((q) => q.a)) }
       return e > limit - 200 ? e : limit
     }
-    // Bagian .hal-baru selalu dimulai di lembar baru.
-    const mulaiBaru = Array.from(d.querySelectorAll<HTMLElement>('.hal-baru')).map((x) => x.getBoundingClientRect().top - dTop)
+    // Bagian .hal-baru selalu dimulai di lembar baru; `akhir` = batas bawah isi sebelumnya, tanpa jarak kosong di antaranya.
+    const mulaiBaru = Array.from(d.querySelectorAll<HTMLElement>('.hal-baru')).map((x) => { const v = x.getBoundingClientRect().top - dTop; return { v, akhir: x.previousElementSibling ? x.previousElementSibling.getBoundingClientRect().bottom - dTop : v } })
     const halamanDoc: { s: number; e: number; hdr?: (typeof tabel)[number] }[] = []
     let a = 0
     while (a < tinggi - 1) {
@@ -117,8 +117,10 @@ function susunLembar(el: HTMLElement, out: HTMLElement) {
       const limit = a + kap
       let e = tinggi
       if (tinggi > limit + 1) { const muat = batas.filter((v) => v > a + 20 && v <= limit + 0.5); e = muat.length ? muat[muat.length - 1] : sebelumTeks(limit) }
-      e = Math.min(e, ...mulaiBaru.filter((v) => v > a + 1))
-      halamanDoc.push({ s: a, e, hdr }); a = e
+      const baru = mulaiBaru.find((x) => x.v > a + 1)
+      if (baru) e = Math.min(e, baru.v)
+      halamanDoc.push({ s: a, e, hdr })
+      a = baru && e >= baru.akhir - 0.5 ? baru.v : e // sisa jarak kosong tidak dijadikan lembar tersendiri
     }
     const n = halamanDoc.length
     // Dokumen dicetak setinggi halaman penuh agar latar di halaman terakhir tidak terpotong mengikuti isi (2 mm cadangan agar tidak muncul halaman kosong).
