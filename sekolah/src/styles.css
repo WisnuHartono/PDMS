@@ -180,7 +180,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(15, 122, 140
 .empty { padding: 28px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius); background: #fafcfd; }
 .empty.small { padding: 16px; border: 0; background: transparent; }
 
-.table-wrap { overflow: auto; }
+.table-wrap { overflow: auto; max-height: calc(100vh - 230px); min-height: 160px; overscroll-behavior: auto; }
 .tbl { width: 100%; border-collapse: collapse; }
 .tbl th { text-align: left; font-weight: 600; font-size: 12.5px; color: #4b5d6e; background: #f5f8fb; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; position: sticky; top: 0; }
 .tbl td { padding: 6px 8px; border-bottom: 1px solid var(--line-2); vertical-align: middle; }
@@ -392,7 +392,7 @@ body.pratinjau { overflow: hidden; }
   body { background: #fff; }
   .doc { page-break-after: always; box-shadow: none; }
   .doc.landscape { page: landscape; }
-  #print-root .table-wrap { overflow: visible; }
+  #print-root .table-wrap { overflow: visible; max-height: none; }
   table.rekap th, table.rekap td { border-color: #000; }
 }
 @page landscape { size: A4 landscape; }
