@@ -1,3 +1,4 @@
+import { LembarKertas } from '../PratinjauCetak'
 import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import { alamatLengkap, KopSurat, TandaTangan, pejabat } from '../print'
 import { getState, useCol } from '../store'
@@ -120,7 +121,7 @@ export default function BukuIndukPegawai() {
       </div>
       {!list.length ? <Empty>Belum ada data guru atau pegawai.</Empty> : tab === 'register' ? (
         <Card title={`${list.length} entri buku induk GTK`}><RegisterPegawai list={list} onPick={(id) => { setSel(id); setTab('lembar') }} /></Card>
-      ) : p ? <Card title={`Lembar Buku Induk · ${namaPegawai(p)}`}><div className="doc-preview"><LembarIndukPegawai p={p} /></div></Card> : null}
+      ) : p ? <Card title={`Lembar Buku Induk · ${namaPegawai(p)}`}><LembarKertas><LembarIndukPegawai p={p} /></LembarKertas></Card> : null}
     </>
   )
 }

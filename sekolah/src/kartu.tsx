@@ -5,7 +5,8 @@ import { kodeKartu } from './kartuAbsen'
 import { Icon } from './icons'
 import { petaKelas } from './kelas'
 import { kertasDari } from './kertas'
-import { contohMotif, gambarLatar, MOTIF, pekatBawaan, TATA, WARNA } from './latarKartu'
+import { contohMotif, gambarLatar, pekatBawaan, TATA, ujungGradasi, WARNA } from './latarKartu'
+import { MOTIF, PALET } from './motifNusantara'
 import { alamatLengkap, pejabat } from './print'
 import { useCakupan } from './security/cakupan'
 import { boleh } from './security/sesi'
@@ -17,7 +18,7 @@ import { fmtTanggal, fotoKecil, namaPegawai } from './util'
 type Jenis = 'siswa' | 'pegawai'
 export interface DataKartu { id: string; jenis: Jenis; nama: string; sub: string; grup: string; foto?: string; baris: [string, string][] }
 
-export const KARTU_DEFAULT: KartuSetting = { arah: 'potret', siswa: 'hijau', pegawai: 'biru', belakang: true, tata: 'bersih', latar: 'kawung' }
+export const KARTU_DEFAULT: KartuSetting = { arah: 'potret', siswa: 'hijau', pegawai: 'biru', belakang: true, tata: 'bersih', latar: 'megamendung', palet: 'asli', gradasi: 'senada' }
 const KETENTUAN = [
   'Kartu ini wajib dibawa selama berada di lingkungan sekolah.',
   'Tunjukkan kartu untuk absensi dan layanan perpustakaan.',
@@ -49,7 +50,7 @@ function Kepala({ s, judul }: { s: Sekolah; judul: string }) {
 export function KartuDepan({ d, s, k, qr }: { d: DataKartu; s: Sekolah; k: KartuSetting; qr?: string }) {
   const w = WARNA[k[d.jenis]] ?? WARNA.hijau
   return (
-    <div className={`krt ${k.arah} tt-${k.tata ?? 'bersih'}`} style={{ '--kt': w.tua, '--km': w.muda, '--ka': w.aksen } as CSSProperties}>
+    <div className={`krt ${k.arah} tt-${k.tata ?? 'bersih'}`} style={{ '--kt': w.tua, '--km': w.muda, '--ka': w.aksen, '--kg': ujungGradasi(w, k.gradasi) } as CSSProperties}>
       <div className="krt-latar krt-lt-depan" />
       <Kepala s={s} judul={d.jenis === 'siswa' ? 'KARTU PELAJAR' : 'KARTU IDENTITAS PEGAWAI'} />
       <div className="krt-foto">{d.foto ? <img src={d.foto} alt="" /> : <span>{inisial(d.nama)}</span>}</div>
@@ -65,7 +66,7 @@ export function KartuBelakang({ jenis, s, k }: { jenis: Jenis; s: Sekolah; k: Ka
   const kep = pejabat('kepsek')
   const isi = k.ketentuan?.trim() ? k.ketentuan.split('\n').map((x) => x.trim()).filter(Boolean) : KETENTUAN
   return (
-    <div className={`krt blk ${k.arah}`} style={{ '--kt': w.tua, '--km': w.muda, '--ka': w.aksen } as CSSProperties}>
+    <div className={`krt blk ${k.arah}`} style={{ '--kt': w.tua, '--km': w.muda, '--ka': w.aksen, '--kg': ujungGradasi(w, k.gradasi) } as CSSProperties}>
       <div className="krt-latar krt-lt-belakang" />
       <div className="krt-pita">KETENTUAN</div>
       <ol style={{ fontSize: isi.join('').length > 330 ? '4.9pt' : '5.7pt' }}>{isi.map((x) => <li key={x}>{x}</li>)}</ol>
@@ -120,7 +121,7 @@ export function KartuIdentitas({ jenis, awal, onClose }: { jenis: Jenis; awal?: 
     if (!f.type.startsWith('image/')) return toast('Berkas latar harus berupa gambar')
     try { set({ latar: 'gambar', pekat: undefined, gambar: await fotoKecil(f, 1300, k.arah === 'lanskap' ? 86 / 54 : 54 / 86) }) } catch { toast('Gambar tidak bisa dibaca') }
   }
-  const w = WARNA[k[jenis]] ?? WARNA.hijau, latar = k.latar ?? 'kawung'
+  const w = WARNA[k[jenis]] ?? WARNA.hijau, latar = k.latar ?? 'megamendung'
   const alih = (id: string, on: boolean) => { setPilih((p) => { const n = new Set(p); if (on) n.add(id); else n.delete(id); return n }); if (on) setLihat(id) }
   const tanpaFoto = terpilih.filter((d) => !d.foto).length
   const perLembar = muatSelembar(kertasDari(s), k)
@@ -136,9 +137,9 @@ export function KartuIdentitas({ jenis, awal, onClose }: { jenis: Jenis; awal?: 
   }
 
   return (
-    <Modal wide title={jenis === 'siswa' ? 'Kartu Pelajar' : 'Kartu Identitas Guru & Pegawai'} onClose={onClose} footer={<><Btn onClick={onClose}>Tutup</Btn><Btn kind="primary" icon="print" onClick={() => void cetak()} disabled={!terpilih.length || sibuk}>{sibuk ? 'Menyiapkan…' : `Cetak ${terpilih.length} kartu`}</Btn></>}>
-      <div className="lbl-set">
-        <div>
+    <Modal besar title={jenis === 'siswa' ? 'Kartu Pelajar' : 'Kartu Identitas Guru & Pegawai'} onClose={onClose} footer={<><Btn onClick={onClose}>Tutup</Btn><Btn kind="primary" icon="print" onClick={() => void cetak()} disabled={!terpilih.length || sibuk}>{sibuk ? 'Menyiapkan…' : `Cetak ${terpilih.length} kartu`}</Btn></>}>
+      <div className="krt-atur">
+        <section className="krt-panel">
           <h4 className="sec">Pilih {jenis === 'siswa' ? 'siswa' : 'pegawai'} ({terpilih.length}/{semua.length})</h4>
           <div className="filters bar">
             <input aria-label="Cari nama" placeholder="Cari nama" value={cari} onChange={(e) => setCari(e.target.value)} />
@@ -156,27 +157,34 @@ export function KartuIdentitas({ jenis, awal, onClose }: { jenis: Jenis; awal?: 
             {!tampil.length && <p className="muted" style={{ padding: 10 }}>Tidak ada nama yang cocok.</p>}
           </div>
           {tanpaFoto > 0 && <p className="small">{tanpaFoto} orang terpilih belum memiliki foto, sehingga kartunya menampilkan inisial nama. Foto diisi pada formulir data.</p>}
-        </div>
-        <div>
+        </section>
+        <section className="krt-panel krt-lihat">
+          <h4 className="sec">Pratinjau</h4>
+          <div className={`krt-prev ${k.arah}`}><style>{gaya}</style>{prev ? <><KartuDepan d={prev} s={s} k={k} qr={qr?.id === prev.id ? qr.u : undefined} />{k.belakang && <KartuBelakang jenis={jenis} s={s} k={k} />}</> : <span className="muted small">Pilih nama untuk melihat kartu.</span>}</div>
+          <p className="muted small">Ukuran standar kartu ATM (54 × 86 mm), {perLembar} kartu per lembar {kertasDari(s).nama}. Saat mencetak pilih skala 100% dan aktifkan "Grafik latar belakang". QR pada kartu dipakai untuk absensi dan perpustakaan.</p>
+        </section>
+        <section className="krt-panel krt-desain">
           <h4 className="sec">Desain kartu</h4>
+          <div className="krt-gulir">
           <div className="form-grid g3">
             <label className="field"><span className="field-l">Tata letak</span><select value={k.tata ?? 'bersih'} onChange={(e) => set({ tata: e.target.value as KartuSetting['tata'] })}>{Object.entries(TATA).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
             <label className="field"><span className="field-l">Bentuk</span><select value={k.arah} onChange={(e) => set({ arah: e.target.value as KartuSetting['arah'] })}><option value="potret">Tegak</option><option value="lanskap">Mendatar</option></select></label>
             <label className="field"><span className="field-l">Warna</span><select value={k[jenis]} onChange={(e) => set({ [jenis]: e.target.value })}>{Object.entries(WARNA).map(([v, w]) => <option key={v} value={v}>{w.nama}</option>)}</select></label>
+            <label className="field"><span className="field-l">Degradasi warna</span><select value={k.gradasi ?? 'senada'} onChange={(e) => set({ gradasi: e.target.value })}><option value="tanpa">Tanpa</option><option value="senada">Senada</option>{Object.entries(WARNA).filter(([v]) => v !== k[jenis]).map(([v, x]) => <option key={v} value={v}>ke {x.nama}</option>)}</select></label>
+            <label className="field"><span className="field-l">Warna batik</span><select value={k.palet ?? 'asli'} onChange={(e) => set({ palet: e.target.value, pekat: undefined })}><option value="asli">Khas daerah</option><option value="senada">Senada kartu</option>{Object.entries(PALET).map(([v, x]) => <option key={v} value={v}>{x.nama}</option>)}</select></label>
           </div>
-          <div className={`krt-prev ${k.arah}`}><style>{gaya}</style>{prev ? <><KartuDepan d={prev} s={s} k={k} qr={qr?.id === prev.id ? qr.u : undefined} />{k.belakang && <KartuBelakang jenis={jenis} s={s} k={k} />}</> : <span className="muted small">Pilih nama untuk melihat kartu.</span>}</div>
           <div className="krt-pilih" role="radiogroup" aria-label="Latar kartu">
             {[['polos', 'Polos', 'Tanpa motif'], ...Object.entries(MOTIF).map(([v, m]) => [v, m.nama, m.asal])].map(([v, n, a]) => (
-              <button key={v} type="button" role="radio" aria-checked={latar === v} onClick={() => set({ latar: v, pekat: undefined })}><i style={{ backgroundImage: contohMotif(v, w) }} /><b>{n}</b><small>{a}</small></button>
+              <button key={v} type="button" role="radio" aria-checked={latar === v} onClick={() => set({ latar: v, pekat: undefined })}><i style={{ backgroundImage: contohMotif(v, k.palet, w) }} /><b>{n}</b><small>{a}</small></button>
             ))}
             <label className={latar === 'gambar' ? 'on' : ''}><i style={{ backgroundImage: k.gambar && `url(${k.gambar})` }}>{!k.gambar && <Icon name="upload" size={18} />}</i><b>Gambar sendiri</b><small>{k.gambar ? 'Klik untuk mengganti' : 'JPG atau PNG'}</small>
               <input type="file" accept="image/*" aria-label="Gambar latar sendiri" onClick={(e) => { if (k.gambar && latar !== 'gambar') { e.preventDefault(); set({ latar: 'gambar', pekat: undefined }) } }} onChange={(e) => { void pilihGambar(e.target.files?.[0]); e.target.value = '' }} /></label>
           </div>
-          {latar !== 'polos' && <label className="krt-pekat"><span>Kejelasan latar</span><input type="range" min={5} max={latar === 'gambar' ? 100 : 60} value={k.pekat ?? pekatBawaan(latar)} onChange={(e) => set({ pekat: +e.target.value })} /><output>{k.pekat ?? pekatBawaan(latar)}%</output></label>}
+          {latar !== 'polos' && <label className="krt-pekat"><span>Kejelasan latar</span><input type="range" min={5} max={100} value={k.pekat ?? pekatBawaan(k)} onChange={(e) => set({ pekat: +e.target.value })} /><output>{k.pekat ?? pekatBawaan(k)}%</output></label>}
           <label className="chk"><input type="checkbox" checked={k.belakang} onChange={(e) => set({ belakang: e.target.checked })} /> Cetak sisi belakang di sebelah sisi depan (lipat di tengah, lalu laminasi)</label>
           {k.belakang && <label className="field"><span className="field-l">Ketentuan di sisi belakang (satu per baris)</span><textarea rows={4} maxLength={500} value={k.ketentuan ?? KETENTUAN.join('\n')} onChange={(e) => set({ ketentuan: e.target.value })} /></label>}
-          <p className="muted small">Ukuran standar kartu ATM (54 × 86 mm), {perLembar} kartu per lembar {kertasDari(s).nama}. Saat mencetak pilih skala 100% dan aktifkan "Grafik latar belakang". QR pada kartu dipakai untuk absensi dan perpustakaan.</p>
-        </div>
+          </div>
+        </section>
       </div>
     </Modal>
   )

@@ -33,12 +33,136 @@ export function htmlDokumen(isi: string, judul: string, word = false) {
   return `${head}<title>${judul.replace(/</g, '&lt;')}</title><style>${cssDokumen()}\n:root{--ta-opasitas:${getComputedStyle(document.getElementById('print-root') ?? document.documentElement).getPropertyValue('--ta-opasitas') || 0};--kw:${getComputedStyle(document.documentElement).getPropertyValue('--kw') || '210mm'};--kh:${getComputedStyle(document.documentElement).getPropertyValue('--kh') || '297mm'};--kw-l:${getComputedStyle(document.documentElement).getPropertyValue('--kw-l') || '297mm'};--kh-l:${getComputedStyle(document.documentElement).getPropertyValue('--kh-l') || '210mm'}}\n#print-root{display:block;position:static;background:#fff}.pp-body{padding:0}.doc{margin:0 auto 12px}</style></head><body><div id="print-root"><div class="pp-body">${isi}</div></div></body></html>`
 }
 
+/**
+ * Memperbesar/memperkecil lembar dengan transform, bukan CSS zoom: zoom menata ulang teks sehingga tinggi baris bergeser
+ * dari batas halaman yang sudah dihitung dan baris tabel terbelah. Pembungkusnya menjaga ruang gulir sesuai ukuran tampilan.
+ */
+function skalakan(out: HTMLElement, z: number) {
+  out.querySelectorAll<HTMLElement>('.pp-kertas').forEach((k) => {
+    const sh = k.firstElementChild as HTMLElement
+    k.style.width = `${parseFloat(sh.style.width) * z}px`; k.style.height = `${parseFloat(sh.style.height) * z}px`
+    sh.style.transform = z === 1 ? '' : `scale(${z})`
+  })
+}
+
+/** Memotong semua .doc di `el` menjadi lembar kertas di `out`, tepat di batas baris/paragraf. */
+function susunLembar(el: HTMLElement, out: HTMLElement) {
+  out.textContent = ''
+  const px = (v: string) => { const t = document.createElement('div'); t.style.cssText = `position:absolute;visibility:hidden;width:${v}`; out.appendChild(t); const w = t.getBoundingClientRect().width; t.remove(); return w }
+  const rs = () => getComputedStyle(document.documentElement)
+  const docs = Array.from(el.querySelectorAll<HTMLElement>('.doc:not(.label-sheet)'))
+  const lembar: HTMLElement[] = []
+  docs.forEach((d) => {
+    const land = d.classList.contains('landscape')
+    const W = px(rs().getPropertyValue(land ? '--kw-l' : '--kw') || (land ? '297mm' : '210mm'))
+    const H = px(rs().getPropertyValue(land ? '--kh-l' : '--kh') || (land ? '210mm' : '297mm'))
+    const mx = px(`${land ? MARGIN.lanskap.x : MARGIN.potret.x}mm`), my = px(`${land ? MARGIN.lanskap.y : MARGIN.potret.y}mm`), myb = px(`${land ? MARGIN.lanskap.b : MARGIN.potret.b}mm`)
+    const cw = W - 2 * mx - px('.3mm'), C = H - my - myb
+    d.classList.add('pp-sumber'); d.style.width = `${cw}px`
+    // Baris judul kolom (semua sel <th>) dijadikan <thead> agar diulang otomatis di halaman berikutnya (cetak & pratinjau)
+    d.querySelectorAll('table').forEach((t) => {
+      if (t.tHead) return
+      const tr = t.rows[0]
+      if (tr && tr.cells.length && Array.from(tr.cells).every((c) => c.tagName === 'TH') && t.rows.length > 1) t.createTHead().appendChild(tr)
+    })
+    // Tabel yang lebih lebar dari kertas dikecilkan agar kolom kanan tidak terpotong (berlaku juga saat dicetak).
+    d.querySelectorAll('table').forEach((t) => {
+      if (t.parentElement?.closest('table')) return
+      t.style.zoom = ''
+      const ruang = (t.parentElement ?? d).clientWidth
+      // Huruf tidak mengecil persis sebanding, jadi diukur ulang sampai muat.
+      for (let i = 0, z = 1; i < 4 && ruang > 0; i++) {
+        const lebar = t.getBoundingClientRect().width
+        if (lebar <= ruang + 1) break
+        z = Math.floor(z * (ruang / lebar) * 1000) / 1000
+        t.style.zoom = String(z)
+      }
+    })
+    const tinggi = d.offsetHeight
+    const dTop = d.getBoundingClientRect().top
+    // Blok yang tidak boleh terbelah (tabel berdampingan, kotak catatan, tanda tangan) dipindah utuh ke halaman berikutnya,
+    // kecuali lebih tinggi dari satu halaman.
+    const atom = Array.from(d.querySelectorAll<HTMLElement>('.two, .box, .ttd-row')).filter((e) => e.getBoundingClientRect().height <= C)
+    const batas = Array.from(d.querySelectorAll<HTMLElement>('tr, p, li, .box, .ttd-row, .two, .kvn, .kvg, .induk-top, .asm-rapor, img, table')).filter((e) => !e.classList.contains('kel') && !atom.some((a) => a !== e && a.contains(e))).map((e) => e.getBoundingClientRect().bottom - dTop).filter((v) => v > 0).sort((x, y) => x - y)
+    const tabel = Array.from(d.querySelectorAll<HTMLTableElement>('table')).filter((t) => t.tHead).map((t) => { const r = t.getBoundingClientRect(); return { t, top: r.top - dTop, bottom: r.bottom - dTop, h: t.tHead!.getBoundingClientRect().height } })
+    // Baris/paragraf yang lebih tinggi dari satu halaman terpaksa dibelah: potong di sela baris teks, bukan di tengah huruf.
+    const sebelumTeks = (limit: number) => {
+      const w = document.createTreeWalker(d, NodeFilter.SHOW_TEXT), rg = document.createRange(), teks: { a: number; b: number }[] = []
+      while (w.nextNode()) { rg.selectNodeContents(w.currentNode); for (const q of Array.from(rg.getClientRects())) teks.push({ a: q.top - dTop, b: q.bottom - dTop }) }
+      let e = limit
+      for (let i = 0; i < 20; i++) { const kena = teks.filter((q) => q.a < e - 0.5 && q.b > e + 0.5 && q.b - q.a < 200); if (!kena.length) break; e = Math.min(...kena.map((q) => q.a)) }
+      return e > limit - 200 ? e : limit
+    }
+    const halamanDoc: { s: number; e: number; hdr?: (typeof tabel)[number] }[] = []
+    let a = 0
+    while (a < tinggi - 1) {
+      // halaman dimulai di tengah tabel: sisakan ruang untuk judul kolom yang diulang
+      const hdr = a > 0 ? tabel.filter((x) => x.top < a - 1 && x.bottom > a + 1).pop() : undefined
+      const kap = C - (hdr?.h ?? 0)
+      const limit = a + kap
+      let e = tinggi
+      if (tinggi > limit + 1) { const muat = batas.filter((v) => v > a + 20 && v <= limit + 0.5); e = muat.length ? muat[muat.length - 1] : sebelumTeks(limit) }
+      halamanDoc.push({ s: a, e, hdr }); a = e
+    }
+    const n = halamanDoc.length
+    halamanDoc.forEach(({ s: s0, e: e0, hdr }, i) => {
+      const lb = document.createElement('div')
+      lb.className = `pp-sheet${land ? ' landscape' : ''}`
+      lb.style.cssText = `width:${W}px;height:${H}px;padding:${my}px ${mx}px ${myb}px`
+      const hh = hdr?.h ?? 0
+      const win = document.createElement('div'); win.className = 'pp-win'; const garis = tabel.some((x) => x.top < e0 && x.bottom > e0 + 1) ? 0.5 : 0; win.style.height = `${e0 - s0 + hh + garis}px` // +0,5px: garis bawah baris terakhir
+      const kl = document.createElement('div'); kl.className = 'pp-klon'; kl.style.cssText = `top:${hh - s0}px;width:${cw}px`
+      const c = d.cloneNode(true) as HTMLElement
+      c.classList.remove('pp-sumber'); c.style.cssText = 'width:100%;min-height:0;padding:0;margin:0;box-shadow:none'
+      kl.appendChild(c); win.appendChild(kl); lb.appendChild(win)
+      if (hdr) {
+        // salinan judul kolom tabel yang terpotong, di bagian atas halaman
+        const wrap = d.cloneNode(false) as HTMLElement
+        wrap.classList.remove('pp-sumber'); wrap.style.cssText = 'position:absolute;left:0;top:0;width:100%;min-height:0;padding:0;margin:0;box-shadow:none;background:#fff;z-index:2'
+        const tb = hdr.t.cloneNode(false) as HTMLTableElement
+        tb.style.width = `${hdr.t.getBoundingClientRect().width}px`; tb.style.marginLeft = `${hdr.t.getBoundingClientRect().left - d.getBoundingClientRect().left}px`; tb.style.marginTop = '0'; tb.style.marginBottom = '0' // margin bawah ikut berlatar putih dan menutupi baris pertama
+        const th = hdr.t.tHead!.cloneNode(true) as HTMLTableSectionElement
+        Array.from(hdr.t.tHead!.rows[0].cells).forEach((cell, k) => { (th.rows[0].cells[k] as HTMLElement).style.width = `${cell.getBoundingClientRect().width}px` })
+        tb.appendChild(th); wrap.appendChild(tb); win.appendChild(wrap)
+        // tinggi judul kolom hasil salinan diukur langsung agar baris pertama tidak terpotong
+        out.appendChild(lb); lb.style.visibility = 'hidden'
+        const nyata = tb.getBoundingClientRect().height
+        lb.remove(); lb.style.visibility = ''
+        if (nyata && Math.abs(nyata - hh) > 0.5) { kl.style.top = `${nyata - s0}px`; win.style.height = `${e0 - s0 + nyata + garis}px` }
+      }
+      // garis penutup + footer: identitas dokumen di kiri, nomor halaman di kanan
+      const no = document.createElement('div'); no.className = 'pp-no'; no.style.cssText = `left:${mx}px;right:${mx}px;bottom:${land ? MARGIN.lanskap.b - 6 : MARGIN.potret.b - 8}mm`
+      const kiri = document.createElement('span'); kiri.textContent = d.dataset.footer ?? ''
+      const kanan = document.createElement('span'); kanan.textContent = `Halaman ${i + 1} dari ${n}`
+      no.append(kiri, kanan)
+      lb.appendChild(no); lembar.push(lb)
+    })
+  })
+  lembar.forEach((l) => { const k = document.createElement('div'); k.className = 'pp-kertas'; k.appendChild(l); out.appendChild(k) })
+}
+
+/** Dokumen di dalam halaman aplikasi, ditampilkan per lembar kertas persis seperti hasil cetak. */
+export function LembarKertas({ children }: { children: ReactNode }) {
+  const asal = useRef<HTMLDivElement>(null), salinan = useRef<HTMLDivElement>(null), out = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const o = out.current!, wadah = o.parentElement!
+    let batal = false
+    const skala = () => { const sh = o.querySelector<HTMLElement>('.pp-sheet'); if (sh) skalakan(o, Math.max(0.25, Math.min(1, (wadah.clientWidth - 24) / parseFloat(sh.style.width)))) }
+    // Disusun dari salinan, karena penyusunan memindahkan baris judul tabel yang dikelola React.
+    const susun = () => { if (batal) return; salinan.current!.innerHTML = asal.current!.innerHTML; susunLembar(salinan.current!, o); salinan.current!.textContent = ''; skala() }
+    susun(); document.fonts?.ready.then(susun).catch(() => undefined)
+    const ro = new ResizeObserver(skala); ro.observe(wadah)
+    return () => { batal = true; ro.disconnect() }
+  })
+  return <div className="doc-preview"><div ref={asal} className="pp-asal" aria-hidden>{children}</div><div ref={salinan} className="pp-asal" aria-hidden /><div ref={out} className="pp-halaman" /></div>
+}
+
 export function PrintHost() {
   const [node, setNode] = useState<ReactNode>(null)
   const [sibuk, setSibuk] = useState(false)
   const body = useRef<HTMLDivElement>(null)
   const halaman = useRef<HTMLDivElement>(null)
-  // Zoom pratinjau: angka (1 = 100%), 'auto' = 100% atau lebih kecil bila jendela sempit, atau 'lebar' / 'halaman' = muat ke layar. Memakai CSS zoom agar scrollbar mengikuti ukuran tampilan.
+  // Zoom pratinjau: angka (1 = 100%), 'auto' = 100% atau lebih kecil bila jendela sempit, atau 'lebar' / 'halaman' = muat ke layar. Lihat skalakan().
   const [zm, setZm] = useState<'auto' | 'lebar' | 'halaman' | number>('auto')
   const [persen, setPersen] = useState(100)
   const zKini = useRef(1)
@@ -56,7 +180,7 @@ export function PrintHost() {
       z = m === 'auto' ? Math.min(1, zl) : m === 'lebar' ? zl : Math.min(zl, (root.clientHeight - bar - 62) / H)
     }
     z = Math.max(0.25, Math.min(z, 3))
-    out.style.zoom = String(z); zKini.current = z
+    skalakan(out, z); zKini.current = z
     if (z !== zLama) root.scrollTop = atas * (z / zLama) // tetap di bagian dokumen yang sama saat zoom berubah
     setPersen(Math.round(z * 100))
   }
@@ -97,105 +221,11 @@ export function PrintHost() {
   useEffect(() => {
     const el = body.current, out = halaman.current
     if (!node || !el || !out) return
-    const px = (v: string) => { const t = document.createElement('div'); t.style.cssText = `position:absolute;visibility:hidden;width:${v}`; out.appendChild(t); const w = t.getBoundingClientRect().width; t.remove(); return w }
-    const rs = () => getComputedStyle(document.documentElement)
     const susun = () => {
       // Selama disusun ulang isinya sempat kosong; posisi gulir disimpan agar tidak meloncat ke atas.
       const root = document.getElementById('print-root'), posisi = root?.scrollTop ?? 0
-      out.textContent = ''; out.style.zoom = '1'
-      const docs = Array.from(el.querySelectorAll<HTMLElement>('.doc:not(.label-sheet)'))
-      let total = 0
-      const lembar: HTMLElement[] = []
-      docs.forEach((d) => {
-        const land = d.classList.contains('landscape')
-        const W = px(rs().getPropertyValue(land ? '--kw-l' : '--kw') || (land ? '297mm' : '210mm'))
-        const H = px(rs().getPropertyValue(land ? '--kh-l' : '--kh') || (land ? '210mm' : '297mm'))
-        const mx = px(`${land ? MARGIN.lanskap.x : MARGIN.potret.x}mm`), my = px(`${land ? MARGIN.lanskap.y : MARGIN.potret.y}mm`), myb = px(`${land ? MARGIN.lanskap.b : MARGIN.potret.b}mm`)
-        const cw = W - 2 * mx, C = H - my - myb
-        d.classList.add('pp-sumber'); d.style.width = `${cw}px`
-        // Baris judul kolom (semua sel <th>) dijadikan <thead> agar diulang otomatis di halaman berikutnya (cetak & pratinjau)
-        d.querySelectorAll('table').forEach((t) => {
-          if (t.tHead) return
-          const tr = t.rows[0]
-          if (tr && tr.cells.length && Array.from(tr.cells).every((c) => c.tagName === 'TH') && t.rows.length > 1) t.createTHead().appendChild(tr)
-        })
-        // Tabel yang lebih lebar dari kertas dikecilkan agar kolom kanan tidak terpotong (berlaku juga saat dicetak).
-        d.querySelectorAll('table').forEach((t) => {
-          if (t.parentElement?.closest('table')) return
-          t.style.zoom = ''
-          const ruang = (t.parentElement ?? d).clientWidth
-          // Huruf tidak mengecil persis sebanding, jadi diukur ulang sampai muat.
-          for (let i = 0, z = 1; i < 4 && ruang > 0; i++) {
-            const lebar = t.getBoundingClientRect().width
-            if (lebar <= ruang + 1) break
-            z = Math.floor(z * (ruang / lebar) * 1000) / 1000
-            t.style.zoom = String(z)
-          }
-        })
-        const tinggi = d.offsetHeight
-        const dTop = d.getBoundingClientRect().top
-        // Blok yang tidak boleh terbelah (tabel berdampingan, kotak catatan, tanda tangan) dipindah utuh ke halaman berikutnya,
-        // kecuali lebih tinggi dari satu halaman.
-        const atom = Array.from(d.querySelectorAll<HTMLElement>('.two, .box, .ttd-row')).filter((e) => e.getBoundingClientRect().height <= C)
-        const batas = Array.from(d.querySelectorAll<HTMLElement>('tr, p, li, .box, .ttd-row, .two, .kvn, .kvg, .induk-top, .asm-rapor, img, table')).filter((e) => !e.classList.contains('kel') && !atom.some((a) => a !== e && a.contains(e))).map((e) => e.getBoundingClientRect().bottom - dTop).filter((v) => v > 0).sort((x, y) => x - y)
-        const tabel = Array.from(d.querySelectorAll<HTMLTableElement>('table')).filter((t) => t.tHead).map((t) => { const r = t.getBoundingClientRect(); return { t, top: r.top - dTop, bottom: r.bottom - dTop, h: t.tHead!.getBoundingClientRect().height } })
-        // Baris/paragraf yang lebih tinggi dari satu halaman terpaksa dibelah: potong di sela baris teks, bukan di tengah huruf.
-        const sebelumTeks = (limit: number) => {
-          const w = document.createTreeWalker(d, NodeFilter.SHOW_TEXT), rg = document.createRange(), teks: { a: number; b: number }[] = []
-          while (w.nextNode()) { rg.selectNodeContents(w.currentNode); for (const q of Array.from(rg.getClientRects())) teks.push({ a: q.top - dTop, b: q.bottom - dTop }) }
-          let e = limit
-          for (let i = 0; i < 20; i++) { const kena = teks.filter((q) => q.a < e - 0.5 && q.b > e + 0.5 && q.b - q.a < 200); if (!kena.length) break; e = Math.min(...kena.map((q) => q.a)) }
-          return e > limit - 200 ? e : limit
-        }
-        const halamanDoc: { s: number; e: number; hdr?: (typeof tabel)[number] }[] = []
-        let a = 0
-        while (a < tinggi - 1) {
-          // halaman dimulai di tengah tabel: sisakan ruang untuk judul kolom yang diulang
-          const hdr = a > 0 ? tabel.filter((x) => x.top < a - 1 && x.bottom > a + 1).pop() : undefined
-          const kap = C - (hdr?.h ?? 0)
-          const limit = a + kap
-          let e = tinggi
-          if (tinggi > limit + 1) { const muat = batas.filter((v) => v > a + 20 && v <= limit + 0.5); e = muat.length ? muat[muat.length - 1] : sebelumTeks(limit) }
-          halamanDoc.push({ s: a, e, hdr }); a = e
-        }
-        const n = halamanDoc.length
-        halamanDoc.forEach(({ s: s0, e: e0, hdr }, i) => {
-          const lb = document.createElement('div')
-          lb.className = `pp-sheet${land ? ' landscape' : ''}`
-          lb.style.cssText = `width:${W}px;height:${H}px;padding:${my}px ${mx}px ${myb}px`
-          const hh = hdr?.h ?? 0
-          const win = document.createElement('div'); win.className = 'pp-win'; const garis = tabel.some((x) => x.top < e0 && x.bottom > e0 + 1) ? 0.5 : 0; win.style.height = `${e0 - s0 + hh + garis}px` // +0,5px: garis bawah baris terakhir
-          const kl = document.createElement('div'); kl.className = 'pp-klon'; kl.style.cssText = `top:${hh - s0}px;width:${cw}px`
-          const c = d.cloneNode(true) as HTMLElement
-          c.classList.remove('pp-sumber'); c.style.cssText = 'width:100%;min-height:0;padding:0;margin:0;box-shadow:none'
-          kl.appendChild(c); win.appendChild(kl); lb.appendChild(win)
-          if (hdr) {
-            // salinan judul kolom tabel yang terpotong, di bagian atas halaman
-            const wrap = d.cloneNode(false) as HTMLElement
-            wrap.classList.remove('pp-sumber'); wrap.style.cssText = 'position:absolute;left:0;top:0;width:100%;min-height:0;padding:0;margin:0;box-shadow:none;background:#fff;z-index:2'
-            const tb = hdr.t.cloneNode(false) as HTMLTableElement
-            tb.style.width = `${hdr.t.getBoundingClientRect().width}px`; tb.style.marginLeft = `${hdr.t.getBoundingClientRect().left - d.getBoundingClientRect().left}px`; tb.style.marginTop = '0'; tb.style.marginBottom = '0' // margin bawah ikut berlatar putih dan menutupi baris pertama
-            const th = hdr.t.tHead!.cloneNode(true) as HTMLTableSectionElement
-            Array.from(hdr.t.tHead!.rows[0].cells).forEach((cell, k) => { (th.rows[0].cells[k] as HTMLElement).style.width = `${cell.getBoundingClientRect().width}px` })
-            tb.appendChild(th); wrap.appendChild(tb); win.appendChild(wrap)
-            // tinggi judul kolom hasil salinan diukur langsung agar baris pertama tidak terpotong
-            out.appendChild(lb); lb.style.visibility = 'hidden'
-            const nyata = tb.getBoundingClientRect().height
-            lb.remove(); lb.style.visibility = ''
-            if (nyata && Math.abs(nyata - hh) > 0.5) { kl.style.top = `${nyata - s0}px`; win.style.height = `${e0 - s0 + nyata + garis}px` }
-          }
-          // garis penutup + footer: identitas dokumen di kiri, nomor halaman di kanan
-          const no = document.createElement('div'); no.className = 'pp-no'; no.style.cssText = `left:${mx}px;right:${mx}px;bottom:${land ? MARGIN.lanskap.b - 6 : MARGIN.potret.b - 8}mm`
-          const kiri = document.createElement('span'); kiri.textContent = d.dataset.footer ?? ''
-          const kanan = document.createElement('span'); kanan.textContent = `Halaman ${i + 1} dari ${n}`
-          no.append(kiri, kanan)
-          lb.appendChild(no); lembar.push(lb)
-        })
-        total += n
-      })
-      lembar.forEach((l) => out.appendChild(l))
-      void total
-      out.style.zoom = String(zKini.current)
+      susunLembar(el, out)
+      skalakan(out, zKini.current)
       if (root) root.scrollTop = posisi
       terapkanRef.current()
     }

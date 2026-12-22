@@ -453,7 +453,7 @@ export interface Pinjam {
   id: string; bukuId: string; peminjam: 'siswa' | 'pegawai'; orangId: string; tanggal: string; tempo: string
   kembali?: string; denda?: number; dendaLunas?: boolean; hilang?: boolean; ket?: string
 }
-export interface KartuSetting { arah: 'potret' | 'lanskap'; siswa: string; pegawai: string; belakang: boolean; ketentuan?: string; tata?: 'bersih' | 'bingkai' | 'gelombang'; latar?: string; gambar?: string; pekat?: number }
+export interface KartuSetting { arah: 'potret' | 'lanskap'; siswa: string; pegawai: string; belakang: boolean; ketentuan?: string; tata?: 'bersih' | 'bingkai' | 'gelombang'; latar?: string; palet?: string; gradasi?: string; gambar?: string; pekat?: number }
 export interface PerpusSetting { lamaHari?: number; dendaPerHari?: number; maksBuku?: number }
 
 export interface Collections {

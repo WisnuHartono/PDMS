@@ -1,5 +1,6 @@
 import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import { getKurikulum } from '../curricula'
+import { LembarKertas } from '../PratinjauCetak'
 import { KopSurat, TandaTangan, pejabat } from '../print'
 import { useCakupan } from '../security/cakupan'
 import { getState, useCol } from '../store'
@@ -58,7 +59,7 @@ function BukuIndukSiswa() {
           <Register list={list} onPick={(id) => { setSel(id); setTab('lembar') }} />
         </Card>
       ) : s ? (
-        <Card title={`Lembar Buku Induk · ${s.nama}`}><div className="doc-preview"><LembarInduk s={s} /></div></Card>
+        <Card title={`Lembar Buku Induk · ${s.nama}`}><LembarKertas><LembarInduk s={s} /></LembarKertas></Card>
       ) : null}
       {edit && <SiswaForm initial={edit} onClose={() => setEdit(null)} />}
     </div>
