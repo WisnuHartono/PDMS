@@ -1,3 +1,4 @@
+import { MOTIF, svgLatar, WARNA } from '../src/latarKartu'
 import { bidangPotong } from '../src/util'
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -108,5 +109,15 @@ describe('pas foto 3x4', () => {
       expect(b.x >= 0 && b.y >= 0 && b.x + b.w <= w && b.y + b.h <= h).toBe(true)
     }
     expect(bidangPotong(300, 400, 3 / 4)).toEqual({ x: 0, y: 0, w: 300, h: 400 })
+  })
+})
+
+describe('latar kartu', () => {
+  it('semua motif, tata letak, bentuk, dan sisi menghasilkan SVG yang utuh', () => {
+    for (const latar of ['polos', 'gambar', ...Object.keys(MOTIF)]) for (const tata of ['bersih', 'bingkai', 'gelombang'] as const) for (const arah of ['potret', 'lanskap'] as const) for (const sisi of ['depan', 'belakang'] as const) {
+      const v = svgLatar({ arah, tata, latar, siswa: 'hijau', pegawai: 'biru', belakang: true }, WARNA.hijau, sisi)
+      expect(v).not.toMatch(/undefined|NaN/)
+      expect(v.includes('<pattern')).toBe(latar in MOTIF)
+    }
   })
 })
