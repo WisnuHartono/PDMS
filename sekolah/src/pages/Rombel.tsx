@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { KURIKULUM, getKurikulum, kurikulumDefault } from '../curricula'
-import { KenaikanKelas } from '../Kenaikan'
+import { KenaikanKelas } from '../PanelKenaikan'
 import { put, remove, useCol, useSekolah } from '../store'
 import { JENJANG, TINGKAT_PER_JENJANG, type Jenjang, type JenisRombel, type Pembelajaran, type Rombel } from '../types'
 import { Btn, Card, Empty, Field, Inp, Modal, PageHead, Ringkas, Sel, Tabs, tanya, toast } from '../ui'
