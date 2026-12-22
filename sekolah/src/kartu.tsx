@@ -1,11 +1,11 @@
 // Kartu identitas sekolah (ukuran CR80, 86 x 54 mm) untuk siswa, guru, dan karyawan. QR pada kartu dipakai untuk absensi dan perpustakaan.
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { qrUrl } from './barcode'
 import { kodeKartu } from './kartuAbsen'
 import { Icon } from './icons'
 import { petaKelas } from './kelas'
 import { kertasDari } from './kertas'
-import { contohMotif, gambarLatar, pekatBawaan, TATA, ujungGradasi, WARNA } from './latarKartu'
+import { contohMotif, gambarLatar, paletMotif, pekatBawaan, TATA, ujungGradasi, WARNA } from './latarKartu'
 import { MOTIF, PALET } from './motifNusantara'
 import { alamatLengkap, pejabat } from './print'
 import { useCakupan } from './security/cakupan'
@@ -96,6 +96,28 @@ export function muatSelembar(kertas: { w: number; h: number }, k: Pick<KartuSett
   return Math.max(1, Math.floor((kertas.w - 16 + 3) / (l + 3))) * Math.max(1, Math.floor((kertas.h - 16 + 3) / (t + 3)))
 }
 
+/** Pratinjau diperbesar sampai memenuhi panel; kartu depan dan belakang berdampingan atau bersusun, mana yang lebih besar. */
+function Muat({ lebar, tinggi, n, children }: { lebar: number; tinggi: number; n: number; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [u, setU] = useState({ z: 1, baris: true })
+  useEffect(() => {
+    const el = ref.current!, mm = 96 / 25.4, sela = 2.2
+    const ukur = () => {
+      const W = el.clientWidth - 20, H = (window.innerWidth > 900 ? el.clientHeight : window.innerHeight * 0.6) - 20
+      const hitung = (kol: number, brs: number) => Math.min(W / ((kol * lebar + (kol - 1) * sela) * mm), H / ((brs * tinggi + (brs - 1) * sela) * mm))
+      const a = hitung(n, 1), b = hitung(1, n)
+      setU({ z: Math.max(0.3, Math.min(2.6, Math.max(a, b))), baris: a >= b })
+    }
+    ukur(); const ro = new ResizeObserver(ukur); ro.observe(el); window.addEventListener('resize', ukur)
+    return () => { ro.disconnect(); window.removeEventListener('resize', ukur) }
+  }, [lebar, tinggi, n])
+  const kol = u.baris ? n : 1, brs = u.baris ? 1 : n
+  return <div className="krt-prev" ref={ref}><div style={{ width: `${(kol * lebar + (kol - 1) * 2.2) * u.z}mm`, height: `${(brs * tinggi + (brs - 1) * 2.2) * u.z}mm` }}><div className="krt-skala" style={{ flexDirection: u.baris ? 'row' : 'column', transform: `scale(${u.z})` }}>{children}</div></div></div>
+}
+
+/** Pemilih warna: disimpan saat dialog warna ditutup, bukan di setiap geseran. */
+const Warna = ({ label, v, simpan }: { label: string; v: string; simpan: (v: string) => void }) => <label className="krt-warna"><input type="color" key={v} defaultValue={v} aria-label={label} ref={(e) => { if (e) e.onchange = () => simpan(e.value) }} /><span>{label}</span></label>
+
 export function KartuIdentitas({ jenis, awal, onClose }: { jenis: Jenis; awal?: string; onClose: () => void }) {
   const s = useSekolah(), cak = useCakupan()
   const siswa = useCol('siswa'), pegawai = useCol('pegawai'), rombel = useCol('rombel')
@@ -160,8 +182,8 @@ export function KartuIdentitas({ jenis, awal, onClose }: { jenis: Jenis; awal?: 
         </section>
         <section className="krt-panel krt-lihat">
           <h4 className="sec">Pratinjau</h4>
-          <div className={`krt-prev ${k.arah}`}><style>{gaya}</style>{prev ? <><KartuDepan d={prev} s={s} k={k} qr={qr?.id === prev.id ? qr.u : undefined} />{k.belakang && <KartuBelakang jenis={jenis} s={s} k={k} />}</> : <span className="muted small">Pilih nama untuk melihat kartu.</span>}</div>
-          <p className="muted small">Ukuran standar kartu ATM (54 × 86 mm), {perLembar} kartu per lembar {kertasDari(s).nama}. Saat mencetak pilih skala 100% dan aktifkan "Grafik latar belakang". QR pada kartu dipakai untuk absensi dan perpustakaan.</p>
+          <style>{gaya}</style>
+          {prev ? <Muat lebar={k.arah === 'lanskap' ? 86 : 54} tinggi={k.arah === 'lanskap' ? 54 : 86} n={k.belakang ? 2 : 1}><KartuDepan d={prev} s={s} k={k} qr={qr?.id === prev.id ? qr.u : undefined} />{k.belakang && <KartuBelakang jenis={jenis} s={s} k={k} />}</Muat> : <div className="krt-prev"><span className="muted small">Pilih nama untuk melihat kartu.</span></div>}
         </section>
         <section className="krt-panel krt-desain">
           <h4 className="sec">Desain kartu</h4>
@@ -171,11 +193,13 @@ export function KartuIdentitas({ jenis, awal, onClose }: { jenis: Jenis; awal?: 
             <label className="field"><span className="field-l">Bentuk</span><select value={k.arah} onChange={(e) => set({ arah: e.target.value as KartuSetting['arah'] })}><option value="potret">Tegak</option><option value="lanskap">Mendatar</option></select></label>
             <label className="field"><span className="field-l">Warna</span><select value={k[jenis]} onChange={(e) => set({ [jenis]: e.target.value })}>{Object.entries(WARNA).map(([v, w]) => <option key={v} value={v}>{w.nama}</option>)}</select></label>
             <label className="field"><span className="field-l">Degradasi warna</span><select value={k.gradasi ?? 'senada'} onChange={(e) => set({ gradasi: e.target.value })}><option value="tanpa">Tanpa</option><option value="senada">Senada</option>{Object.entries(WARNA).filter(([v]) => v !== k[jenis]).map(([v, x]) => <option key={v} value={v}>ke {x.nama}</option>)}</select></label>
-            <label className="field"><span className="field-l">Warna batik</span><select value={k.palet ?? 'asli'} onChange={(e) => set({ palet: e.target.value, pekat: undefined })}><option value="asli">Khas daerah</option><option value="senada">Senada kartu</option>{Object.entries(PALET).map(([v, x]) => <option key={v} value={v}>{x.nama}</option>)}</select></label>
+            <label className="field"><span className="field-l">Warna batik</span><select value={k.palet ?? 'asli'} onChange={(e) => { const v = e.target.value, q = paletMotif(latar, k, w); set({ palet: v, pekat: undefined, ...(v === 'satu' && !k.warnaSatu && { warnaSatu: w.muda }), ...(v === 'bebas' && { warnaBebas: [q.A, q.B, q.C, q.D] }) }) }}><option value="asli">Khas daerah</option><option value="senada">Satu warna, senada kartu</option><option value="satu">Satu warna, pilih sendiri</option><option value="bebas">Beberapa warna, pilih sendiri</option>{Object.entries(PALET).map(([v, x]) => <option key={v} value={v}>{x.nama}</option>)}</select></label>
           </div>
+          {k.palet === 'satu' && <div className="krt-warna2"><Warna label="Warna batik" v={k.warnaSatu ?? w.muda} simpan={(v) => set({ warnaSatu: v })} /></div>}
+          {k.palet === 'bebas' && k.warnaBebas && <div className="krt-warna2">{['Utama', 'Kedua', 'Terang', 'Dasar'].map((l, i) => <Warna key={l} label={l} v={k.warnaBebas![i]} simpan={(v) => set({ warnaBebas: k.warnaBebas!.map((x, j) => (j === i ? v : x)) })} />)}</div>}
           <div className="krt-pilih" role="radiogroup" aria-label="Latar kartu">
             {[['polos', 'Polos', 'Tanpa motif'], ...Object.entries(MOTIF).map(([v, m]) => [v, m.nama, m.asal])].map(([v, n, a]) => (
-              <button key={v} type="button" role="radio" aria-checked={latar === v} onClick={() => set({ latar: v, pekat: undefined })}><i style={{ backgroundImage: contohMotif(v, k.palet, w) }} /><b>{n}</b><small>{a}</small></button>
+              <button key={v} type="button" role="radio" aria-checked={latar === v} onClick={() => set({ latar: v, pekat: undefined })}><i style={{ backgroundImage: contohMotif(v, k, w) }} /><b>{n}</b><small>{a}</small></button>
             ))}
             <label className={latar === 'gambar' ? 'on' : ''}><i style={{ backgroundImage: k.gambar && `url(${k.gambar})` }}>{!k.gambar && <Icon name="upload" size={18} />}</i><b>Gambar sendiri</b><small>{k.gambar ? 'Klik untuk mengganti' : 'JPG atau PNG'}</small>
               <input type="file" accept="image/*" aria-label="Gambar latar sendiri" onClick={(e) => { if (k.gambar && latar !== 'gambar') { e.preventDefault(); set({ latar: 'gambar', pekat: undefined }) } }} onChange={(e) => { void pilihGambar(e.target.files?.[0]); e.target.value = '' }} /></label>
@@ -183,6 +207,7 @@ export function KartuIdentitas({ jenis, awal, onClose }: { jenis: Jenis; awal?: 
           {latar !== 'polos' && <label className="krt-pekat"><span>Kejelasan latar</span><input type="range" min={5} max={100} value={k.pekat ?? pekatBawaan(k)} onChange={(e) => set({ pekat: +e.target.value })} /><output>{k.pekat ?? pekatBawaan(k)}%</output></label>}
           <label className="chk"><input type="checkbox" checked={k.belakang} onChange={(e) => set({ belakang: e.target.checked })} /> Cetak sisi belakang di sebelah sisi depan (lipat di tengah, lalu laminasi)</label>
           {k.belakang && <label className="field"><span className="field-l">Ketentuan di sisi belakang (satu per baris)</span><textarea rows={4} maxLength={500} value={k.ketentuan ?? KETENTUAN.join('\n')} onChange={(e) => set({ ketentuan: e.target.value })} /></label>}
+          <p className="muted small">Ukuran standar kartu ATM (54 × 86 mm), {perLembar} kartu per lembar {kertasDari(s).nama}. Saat mencetak pilih skala 100% dan aktifkan "Grafik latar belakang". QR pada kartu dipakai untuk absensi dan perpustakaan.</p>
           </div>
         </section>
       </div>

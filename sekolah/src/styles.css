@@ -1867,15 +1867,21 @@ ul.lampiran { display: grid; gap: 6px; } ul.lampiran:empty { display: none; } ul
 .krt-pilih input { position: absolute; inset: 0; width: 100%; height: 100% !important; max-width: none; opacity: 0; cursor: pointer; }
 .krt-pekat { display: flex; align-items: center; gap: 10px; font-size: 13px; } .krt-pekat input { flex: 1; min-width: 0; padding: 0; } .krt-pekat output { width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
 
-.krt-prev { gap: 2.2mm; padding: 12px 4px; margin: 12px 0; } .krt-prev.lanskap .krt { zoom: .78; }
 .modal .krt-pekat + .chk, .krt-pilih + .chk { margin: 12px 0; }
 /* pengaturan kartu: tiga kartu terpisah, masing-masing dengan guliran sendiri sehingga pratinjau tidak menutupi pilihan desain */
-.krt-atur { display: grid; grid-template-columns: minmax(220px, 290px) auto minmax(0, 1fr); gap: 12px; height: 100%; padding: 12px; background: color-mix(in srgb, var(--accent) 5%, var(--panel)); }
+.krt-atur { display: grid; grid-template-columns: minmax(200px, 270px) minmax(0, 1.2fr) minmax(280px, 1fr); gap: 12px; height: 100%; padding: 12px; background: color-mix(in srgb, var(--accent) 5%, var(--panel)); }
 .krt-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 12px 14px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 1px 3px rgba(20, 45, 32, .07); }
 .modal .krt-panel > h4.sec { flex: none; margin: 0 0 12px; } .krt-panel > p { flex: none; margin: 10px 0 0; line-height: 1.45; }
 .krt-panel .filters { flex: none; margin: 0 0 10px; } .krt-panel .filters { display: grid; grid-template-columns: 1fr 1fr; } .krt-panel .filters > * { width: auto; min-width: 0; justify-content: center; } .krt-panel .krt-list { flex: 1 1 auto; min-height: 0; max-height: none; }
-.krt-lihat { width: 460px; overflow: auto; } .krt-lihat .krt-prev { margin: 0; padding: 14px 6px; }
+.krt-lihat .krt-prev { flex: 1; min-height: 0; flex-wrap: nowrap; align-items: center; margin: 0; padding: 0; overflow: hidden; } .krt-prev > div { flex: none; } .krt-skala { display: flex; gap: 2.2mm; width: max-content; transform-origin: 0 0; }
 .krt-gulir { flex: 1; min-height: 0; overflow: auto; margin: 0 -14px -12px; padding: 2px 14px 14px; }
-@media screen and (max-width: 1100px) and (min-width: 901px) { .krt-lihat { width: 240px; } .krt-lihat .krt-prev.lanskap .krt { zoom: .62; } }
-@media screen and (max-width: 900px) { .krt-atur { display: flex; flex-direction: column; overflow: auto; } .krt-lihat { width: auto; } .krt-panel .krt-list { flex: none; max-height: 220px; } .krt-panel { flex: none; overflow: visible; } .krt-gulir { overflow: visible; } .krt-pilih { max-height: 330px; overflow: auto; padding: 3px; margin-inline: -3px; } }
+@media screen and (max-width: 900px) { .krt-atur { display: flex; flex-direction: column; overflow: auto; } .krt-lihat .krt-prev { flex: none; padding: 10px 0; } .krt-panel .krt-list { flex: none; max-height: 220px; } .krt-panel { flex: none; overflow: visible; } .krt-gulir { overflow: visible; } .krt-pilih { max-height: 330px; overflow: auto; padding: 3px; margin-inline: -3px; } }
 @media print { html, body { background: #fff !important; } }
+.krt-warna2 { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 12px; } .krt-warna { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.krt-warna input[type=color] { width: 38px; height: 30px; padding: 2px; border: 1px solid var(--line); border-radius: 7px; background: #fff; cursor: pointer; }
+/* tulisan kartu dipertegas agar terbaca di atas motif atau gambar */
+.krt .krt-data span { color: #33423a; font-weight: 600; font-size: 4.8pt; } .krt .krt-data b { color: #0d1712; }
+.krt.tt-bersih .krt-nama em, .krt.tt-bingkai .krt-nama em { color: color-mix(in srgb, var(--kt) 60%, var(--km)); }
+.krt.tt-bersih .krt-kepala span, .krt.tt-bingkai .krt-kepala span, .krt.potret .krt-kepala span { color: color-mix(in srgb, var(--ka) 70%, #fff); font-weight: 700; font-size: 5.6pt; }
+.krt.blk ol { color: #0d1712; font-weight: 500; }
+.krt.lanskap:not(.tt-bersih):not(.tt-bingkai) .krt-kepala span { color: color-mix(in srgb, var(--kt) 70%, var(--km)); font-weight: 700; }

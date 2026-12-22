@@ -18,38 +18,42 @@ export const TATA = { bersih: 'Bersih', bingkai: 'Bingkai', gelombang: 'Gelomban
 const pola = (id: string, m: Motif, p: Palet) => `<pattern id="${id}" width="${m.w}" height="${m.h}" patternUnits="userSpaceOnUse"${m.putar ? ` patternTransform="rotate(${m.putar})"` : ''}>${isiWarna(m.isi, p)}</pattern>`
 const lereng = (id: string, a: string, b: string) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`
 
-/** Warna motif: 'asli' memakai warna khas daerahnya, 'senada' mengikuti warna kartu, selain itu nama palet. */
-export const paletMotif = (kunci: string, palet: string | undefined, w: WarnaKartu): Palet =>
-  palet === 'senada' ? { nama: '', A: w.muda, B: campur(w.muda, '#ffffff', 0.35), C: campur(w.muda, '#ffffff', 0.82), D: '#ffffff', D2: '#ffffff' } : PALET[palet ?? ''] ?? PALET[MOTIF[kunci]?.palet] ?? PALET.sogan
+/** Warna motif: 'asli' khas daerahnya, 'senada' satu warna mengikuti kartu, 'satu' satu warna pilihan, 'bebas' empat warna pilihan, selain itu nama palet. */
+export function paletMotif(kunci: string, k: Pick<KartuSetting, 'palet' | 'warnaSatu' | 'warnaBebas'>, w: WarnaKartu): Palet {
+  if (k.palet === 'senada' || k.palet === 'satu') { const x = (k.palet === 'satu' && k.warnaSatu) || w.muda; return { nama: '', A: x, B: campur(x, '#ffffff', 0.35), C: campur(x, '#ffffff', 0.88), D: '#ffffff', D2: '#ffffff' } }
+  if (k.palet === 'bebas' && k.warnaBebas?.length === 4) { const [A, B, C, D] = k.warnaBebas; return { nama: '', A, B, C, D, D2: campur(D, A, 0.18) } }
+  return PALET[k.palet ?? ''] ?? PALET[MOTIF[kunci]?.palet] ?? PALET.sogan
+}
 /** Warna ujung degradasi pada bidang berwarna kartu. */
 export const ujungGradasi = (w: WarnaKartu, gradasi?: string) => (gradasi === 'tanpa' ? w.tua : WARNA[gradasi ?? ''] ? campur(WARNA[gradasi!].tua, WARNA[gradasi!].muda, 0.4) : campur(w.tua, w.muda, 0.7))
 
 /** Contoh kecil motif untuk tombol pilihan. */
-export function contohMotif(kunci: string, palet: string | undefined, w: WarnaKartu): string | undefined {
+export function contohMotif(kunci: string, k: Pick<KartuSetting, 'palet' | 'warnaSatu' | 'warnaBebas'>, w: WarnaKartu): string | undefined {
   const m = MOTIF[kunci]
   if (!m) return undefined
-  const p = paletMotif(kunci, palet, w)
+  const p = paletMotif(kunci, k, w)
   return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 17" width="300" height="170"><defs>${pola('a', m, p)}${lereng('d', p.D, p.D2)}</defs><rect width="30" height="17" fill="url(#d)"/><rect width="30" height="17" fill="url(#a)"/></svg>`)}")`
 }
 
-export const pekatBawaan = (k: Pick<KartuSetting, 'latar' | 'palet'>) => (k.latar === 'gambar' ? 35 : k.palet === 'senada' ? 22 : 45)
+export const pekatBawaan = (k: Pick<KartuSetting, 'latar' | 'palet'>) => (k.latar === 'gambar' ? 55 : k.palet === 'senada' || k.palet === 'satu' ? 40 : 55)
 
 /** Bidang gambar kartu sebagai SVG. `bening` dipakai bila gambar sendiri sudah dilukis di bawahnya. */
 export function svgLatar(k: KartuSetting, w: WarnaKartu, sisi: 'depan' | 'belakang', bening = false): string {
   const datar = k.arah === 'lanskap', [L, T] = datar ? [86, 54] : [54, 86]
   const tata = k.tata ?? 'bersih', kunci = k.latar ?? 'megamendung', m = MOTIF[kunci], p = (k.pekat ?? pekatBawaan(k)) / 100
-  const pal = paletMotif(kunci, k.palet, w), ujung = ujungGradasi(w, k.gradasi)
+  const pal = paletMotif(kunci, k, w), ujung = ujungGradasi(w, k.gradasi)
   const semua = `<rect width="${L}" height="${T}"`
   const batik = (kuat: number) => (m ? `<g opacity="${Math.min(1, kuat)}">${semua} fill="url(#d)"/>${semua} fill="url(#t)"/></g>` : '')
-  const warnai = (bentuk: string) => `<${bentuk} fill="url(#g)"/>${m ? `<${bentuk} fill="url(#p)" opacity="${0.1 + p * 0.25}"/>` : ''}`
+  const warnai = (bentuk: string) => `<${bentuk} fill="url(#g)"/>${m ? `<${bentuk} fill="url(#p)" opacity="${0.04 + p * 0.1}"/>` : ''}`
   let isi = bening ? '' : `${semua} fill="#fff"/>`
   if (sisi === 'depan' && tata === 'bingkai') {
     const x = 3, y = datar ? 14 : 27, tinggi = T - y - 3
     isi += `${semua} fill="url(#g)"${bening ? ' opacity=".35"' : ''}/>` + batik(0.35 + p)
       + `<rect width="${L}" height="${datar ? 15 : 19}" fill="url(#s)"/><rect x="${x}" y="${y}" width="${L - 2 * x}" height="${tinggi}" rx="2.6" fill="#fff"/><rect x="${x + 0.8}" y="${y + 0.8}" width="${L - 2 * x - 1.6}" height="${tinggi - 1.6}" rx="2" fill="none" stroke="${w.aksen}" stroke-width=".3"/>`
   } else {
-    // selubung putih di belakang tulisan agar tetap terbaca
-    isi += batik(sisi === 'depan' ? p : p * 0.6) + (m || bening ? `${semua} fill="url(#v)"/>` : '')
+    // bidang putih di belakang tulisan: motif tetap penuh di sekelilingnya, tulisan tetap tajam
+    const [x, y, l, t0] = sisi === 'belakang' ? (datar ? [1.5, 9.6, 83, 33.4] : [2, 10, 50, 62]) : tata === 'bersih' ? (datar ? [30.4, 14.9, 53.6, 35.6] : [2, 49.2, 50, 33.4]) : datar ? [34.8, 1.8, 49.4, 50.2] : [2, 45.6, 50, 36.6]
+    isi += batik(sisi === 'depan' ? p : p * 0.7) + (m || bening ? `<rect x="${x}" y="${y}" width="${l}" height="${t0}" rx="1.8" fill="#fff" fill-opacity="${sisi === 'depan' ? 0.93 : 0.88}" stroke="${w.muda}" stroke-opacity=".35" stroke-width=".2"/>` : '')
     if (sisi === 'depan' && tata === 'bersih') {
       const t = datar ? 12.5 : 14.5
       isi += warnai(`rect width="${L}" height="${t}"`) + `<rect y="${t}" width="${L}" height=".7" fill="${w.aksen}"/><rect y="${T - 1.9}" width="${L}" height="1.9" fill="url(#g)"/><rect y="${T - 1.9}" width="${L * 0.28}" height="1.9" fill="${w.aksen}"/>`
@@ -60,11 +64,9 @@ export function svgLatar(k: KartuSetting, w: WarnaKartu, sisi: 'depan' | 'belaka
         + (datar ? `<path d="M86 54V47C80 50 72 54 60 54Z" fill="${w.aksen}"/>` : `<path d="M0 86V83.4H54V86Z" fill="${w.tua}"/><path d="M54 86V79C49 83 42 86 33 86Z" fill="${w.aksen}"/>`)
     }
   }
-  const selubung = sisi === 'belakang' ? [[0, 0.6], [1, 0.6]] : datar ? [[0, 0], [0.33, 0], [0.4, 0.72], [1, 0.72]] : [[0, 0], [0.5, 0], [0.58, 0.72], [1, 0.72]]
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L} ${T}" width="${L * 20}" height="${T * 20}"><defs>`
     + lereng('g', w.tua, ujung) + lereng('d', pal.D, pal.D2)
     + `<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${w.tua}" stop-opacity=".95"/><stop offset=".62" stop-color="${campur(w.tua, ujung, 0.5)}" stop-opacity=".85"/><stop offset="1" stop-color="${ujung}" stop-opacity="0"/></linearGradient>`
-    + `<linearGradient id="v" x1="0" y1="0" x2="${datar ? 1 : 0}" y2="${datar ? 0 : 1}">${selubung.map(([o, a]) => `<stop offset="${o}" stop-color="#fff" stop-opacity="${a}"/>`).join('')}</linearGradient>`
     + (m ? pola('t', m, pal) + pola('p', m, { nama: '', A: '#ffffff', B: campur(w.muda, '#ffffff', 0.6), C: campur(w.tua, w.muda, 0.5), D: w.tua, D2: w.tua }) : '') + `</defs>${isi}</svg>`
 }
 
@@ -73,7 +75,7 @@ const simpanan = new Map<string, Promise<string>>()
 /** Gambar latar siap cetak (sekitar 500 dpi) sebagai data URL. */
 export function gambarLatar(k: KartuSetting, w: WarnaKartu, sisi: 'depan' | 'belakang'): Promise<string> {
   const pakai = k.latar === 'gambar' && k.gambar
-  const kunci = [k.arah, k.tata, k.latar, k.pekat, k.palet, k.gradasi, w.tua, sisi, pakai || ''].join('|')
+  const kunci = [k.arah, k.tata, k.latar, k.pekat, k.palet, k.warnaSatu, k.warnaBebas, k.gradasi, w.tua, sisi, pakai || ''].join('|')
   const ada = simpanan.get(kunci)
   if (ada) return ada
   const hasil = (async () => {

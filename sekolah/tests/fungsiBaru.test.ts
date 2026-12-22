@@ -1,4 +1,4 @@
-import { svgLatar, WARNA } from '../src/latarKartu'
+import { svgLatar, WARNA, paletMotif } from '../src/latarKartu'
 import { MOTIF, PALET } from '../src/motifNusantara'
 import { bidangPotong } from '../src/util'
 import 'fake-indexeddb/auto'
@@ -121,5 +121,9 @@ describe('latar kartu', () => {
       expect(v.includes('<pattern')).toBe(latar in MOTIF)
     }
     for (const m of Object.values(MOTIF)) expect(PALET[m.palet]).toBeTruthy()
+    const w = Object.values(WARNA)[0]
+    expect(paletMotif('parang', { palet: 'satu', warnaSatu: '#8e24aa' }, w).A).toBe('#8e24aa')
+    expect(paletMotif('parang', { palet: 'bebas', warnaBebas: ['#111111', '#222222', '#333333', '#444444'] }, w)).toMatchObject({ A: '#111111', D: '#444444' })
+    expect(paletMotif('parang', { palet: 'bebas' }, w)).toBe(PALET.sogan) // warna belum dipilih: kembali ke khas daerah
   })
 })
