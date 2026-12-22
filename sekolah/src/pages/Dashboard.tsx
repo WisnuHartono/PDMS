@@ -1,9 +1,13 @@
 import { useCakupan } from '../security/cakupan'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { boleh, useSesi } from '../security/sesi'
-import { Bars, Donut, LineChart, Meter, MultiDonut } from '../charts'
-import { keTab } from '../kelas'
-import { daftarTunggakan } from '../keuangan'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { boleh, bolehBidang, useSesi } from '../security/sesi'
+import { Donut, LineChart, Meter, MultiDonut } from '../charts'
+import { keTab, petaKelas } from '../kelas'
+import { LEBAR, NAMA_LEBAR, WIDGET, acaraPada, bacaTata, daftarAcara, hariSekolah, isiBaris, ringkasKeuangan, rpRingkas, siswaPerhatian, tataBawaan, tersedia, type Kotak, type Lebar } from '../dasbor'
+import { semuaBentrok } from '../jadwal'
+import { AngkaUtama, KartuAgenda, KartuJadwal, KartuJadwalKini, KartuKeuangan, KartuPerhatian, KartuPerpus, KartuRpp, KartuTugas, Selisih, type Tugas } from '../WidgetDasbor'
+import { keBuku } from './Administrasi'
+import { ringkasPengingat, rp } from '../keuangan'
 import { Icon } from '../icons'
 import { getState, useCol, useSekolah } from '../store'
 import { Avatar, Btn, Card, useNav, type PageId } from '../ui'
@@ -42,26 +46,8 @@ const AKSI: { id: PageId; label: string; ket: string; icon: string; warna: strin
 
 const sapaan = () => { const j = new Date().getHours(); return j < 11 ? 'Selamat pagi' : j < 15 ? 'Selamat siang' : j < 18 ? 'Selamat sore' : 'Selamat malam' }
 
-const WIDGETS: [string, string][] = [
-  ['profil', 'Profil & Informasi Sekolah'],
-  ['ringkasan', 'Ringkasan Sekolah'],
-  ['hadirSiswa', 'Kehadiran Siswa'],
-  ['tren', 'Tren Kehadiran Siswa'],
-  ['perKelas', 'Kehadiran per Kelas'],
-  ['hadirPegawai', 'Kehadiran Guru & Pegawai'],
-  ['jenjang', 'Peserta Didik per Jenjang'],
-  ['nilai', 'Kelengkapan Nilai'],
-  ['ultah', 'Ulang Tahun Bulan Ini'],
-  ['sarpras', 'Prasarana (kondisi & pengajuan)'],
-  ['kurikulum', 'Implementasi Kurikulum'],
-  ['validasi', 'Status Validasi Data'],
-]
-
+const URUTAN = { merah: 0, kuning: 1, biru: 2 }
 const WARNA: Record<StatusHadir, string> = { H: 'var(--ok)', S: 'var(--warn)', I: 'var(--info)', A: 'var(--bad)', T: 'var(--orange)', C: 'var(--muted)', DL: 'var(--violet)' }
-
-function loadHidden(): string[] {
-  try { return JSON.parse(localStorage.getItem('simas.hiddenWidgets') ?? '[]') } catch { return [] }
-}
 
 /** Hari ini, atau tanggal absensi terakhir bila hari ini belum ada data (mis. hari libur). */
 function tanggalAwal() {
@@ -111,26 +97,16 @@ export default function Dashboard() {
   const absensi = useCol('absensi')
   const nilai = useCol('nilai')
   const [tgl, setTgl] = useState(tanggalAwal)
-  const [hidden, setHidden] = useState<string[]>(loadHidden)
-  const [menu, setMenu] = useState(false)
-  const [, setTick] = useState(0)
   const temuan = useValidasi()
   const cak = useCakupan()
   const sesi = useSesi()
-
-  const toggle = (id: string) => {
-    const next = hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id]
-    setHidden(next)
-    try { localStorage.setItem('simas.hiddenWidgets', JSON.stringify(next)) } catch { /* abaikan */ }
-  }
-  const show = (id: string) => !hidden.includes(id)
 
   const aktif = siswa.filter((s) => s.status === 'Aktif')
   const guru = pegawai.filter((p) => p.aktif && p.jenis === 'Guru')
   const tendik = pegawai.filter((p) => p.aktif && p.jenis !== 'Guru')
   const rombelAktif = rombel.filter((r) => r.tahunAjaran === sekolah.tahunAjaranAktif)
 
-  const absenSiswaHari = useMemo(() => absensi.filter((a) => a.jenis === 'siswa' && a.tanggal === tgl), [absensi, tgl])
+  const absenSiswaHari = useMemo(() => absensi.filter((a) => a.jenis === 'siswa' && a.tanggal === tgl && (!cak.terbatas || rombel.some((r) => r.id === a.rombelId && cak.rombel(r)))), [absensi, tgl, cak, rombel])
   const hitung = (lembar: Absensi[]) => {
     const c: Record<StatusHadir, number> = { H: 0, S: 0, I: 0, A: 0, T: 0, C: 0, DL: 0 }
     for (const a of lembar) for (const x of Object.values(a.data)) c[x.status]++
@@ -172,141 +148,82 @@ export default function Dashboard() {
   const L = aktif.filter((s) => s.jk === 'L').length
   const P = aktif.length - L
 
-  const nilaiKurang = rombelAktif.filter((r) => {
-    const mp = mapel.filter((m) => m.jenjang.includes(r.jenjang)).length
-    const isi = nilai.filter((n) => n.rombelId === r.id && n.tahunAjaran === sekolah.tahunAjaranAktif && n.semester === sekolah.semesterAktif && Object.keys(n.data).length > 0).length
-    return mp > 0 && isi < mp
+  const rombelku = rombelAktif.filter(cak.rombel)
+  const nilaiKurang = rombelku.filter((r) => {
+    const mp = mapel.filter((m) => m.jenjang.includes(r.jenjang) && cak.mapel(r, m.id))
+    return mp.some((m) => !nilai.some((n) => n.rombelId === r.id && n.mapelId === m.id && n.tahunAjaran === sekolah.tahunAjaranAktif && n.semester === sekolah.semesterAktif && Object.keys(n.data).length > 0))
   }).length
-  const belumDiabsen = tgl === today() ? Math.max(0, rombelAktif.length - absenSiswaHari.length) : 0
-  const tagihan = useCol('tagihan'), bayar = useCol('pembayaran')
-  const menunggak = useMemo(() => (boleh('keuangan') ? daftarTunggakan(tagihan, bayar, today()).length : 0), [tagihan, bayar])
+  const arsip = useCol('arsip'), rpp = useCol('rpp'), pinjam = useCol('pinjam'), jenisBayar = useCol('jenisBayar'), tagihan = useCol('tagihan'), bayar = useCol('pembayaran')
+  const acara = useMemo(() => daftarAcara(arsip), [arsip])
+  const kini = today(), masuk = hariSekolah(kini, acara, arsip.some((a) => a.register === 'jadwal' && a.data.hari === 'Sabtu') || !arsip.some((a) => a.register === 'jadwal'))
+  const libur = acaraPada(acara, kini).find((a) => a.libur)
   const ultahHariIni = ultah.filter((u) => parseIso(u.tgl).getDate() === new Date().getDate()).length
+  const uang = boleh('keuangan')
+  const ingat = useMemo(() => (uang ? ringkasPengingat(tagihan, bayar, jenisBayar, kini) : undefined), [uang, tagihan, bayar, jenisBayar, kini])
+  const pid = sesi?.akun.pegawaiId, pengesah = sesi?.peran.id === 'admin' || sesi?.peran.id === 'kepsek' || (!!pid && pid === sekolah.wakaKurikulumId)
+  const rppku = rpp.filter((r) => r.tahunAjaran === sekolah.tahunAjaranAktif && (pengesah || !cak.terbatas || r.guruId === pid))
+  const bentrok = useMemo(() => { const id = new Set(rombel.filter((r) => r.tahunAjaran === sekolah.tahunAjaranAktif).map((r) => r.id)); return semuaBentrok(arsip.filter((a) => a.register === 'jadwal' && id.has(String(a.data.rombel))), rombel).length }, [arsip, rombel, sekolah.tahunAjaranAktif])
+  const perhatian = useMemo(() => siswaPerhatian({
+    rombel: rombel.filter((r) => r.tahunAjaran === sekolah.tahunAjaranAktif && cak.rombel(r)), absensi: boleh('absensiSiswa') ? absensi : [], nilai: boleh('nilai') || boleh('rapor') ? nilai : [], mapel,
+    semester: sekolah.semesterAktif, tunggak: ingat?.tunggak ?? [], hariIni: kini, bolehMapel: cak.mapel,
+  }), [rombel, absensi, nilai, mapel, sekolah, ingat, kini, cak])
 
-  return (
-    <div className="dash">
-      <section className="hero">
-        <GambarPapan />
-        <div className="hero-top">
-          <div>
-            <h2>{sapaan()}, {sesi?.akun.nama.split(' ')[0] ?? 'Pengguna'}</h2>
-            <p>{sekolah.nama} · TA {sekolah.tahunAjaranAktif} Semester {sekolah.semesterAktif === 1 ? 'Ganjil' : 'Genap'} · {fmtTanggalHari(today())}</p>
+  const ke = (p: PageId, tab?: string) => () => { nav.open(p); if (tab) keTab(p, tab) }
+  const belumDiabsen = rombelku.filter((r) => !absensi.some((a) => a.jenis === 'siswa' && a.tanggal === kini && a.rombelId === r.id)).length
+  const pegHariIni = absensi.find((a) => a.jenis === 'pegawai' && a.tanggal === kini)
+  const semuaTugas: (Tugas | false | undefined)[] = [
+    masuk && boleh('absensiSiswa') && { k: 'abs', n: belumDiabsen, teks: 'Kelas belum diabsen', ket: 'Isi kehadiran siswa hari ini', ikon: 'absensi', level: 'merah', buka: ke('absensiSiswa', 'harian') },
+    masuk && boleh('absensiPegawai') && { k: 'absp', n: pegAktif.filter((p) => !pegHariIni?.data[p.id]).length, teks: 'Pegawai belum diabsen', ket: 'Kehadiran guru dan pegawai hari ini', ikon: 'absenPegawai', level: 'kuning', buka: ke('absensiPegawai') },
+    boleh('nilai') && { k: 'nilai', n: nilaiKurang, teks: 'Kelas dengan nilai belum lengkap', ket: `Semester ${sekolah.semesterAktif === 1 ? 'ganjil' : 'genap'}`, ikon: 'nilai', level: 'kuning', buka: ke('nilai') },
+    boleh('rpp') && pengesah && { k: 'rppa', n: rppku.filter((r) => r.status === 'diajukan').length, teks: 'RPP menunggu persetujuan', ket: 'Periksa lalu setujui atau minta revisi', ikon: 'rpp', level: 'kuning', buka: ke('rpp') },
+    boleh('rpp') && { k: 'rppr', n: rppku.filter((r) => r.status === 'revisi' && (!pengesah || r.guruId === pid)).length, teks: 'RPP perlu direvisi', ket: 'Ada catatan dari pemeriksa', ikon: 'rpp', level: 'merah', buka: ke('rpp') },
+    ingat && { k: 'tunggak', n: ingat.tunggak.length, teks: 'Siswa menunggak', ket: `Total ${rp(ingat.tunggak.reduce((a, t) => a + t.total, 0))}`, ikon: 'uang', level: 'merah', buka: ke('keuangan', 'tunggak') },
+    ingat && { k: 'segera', n: ingat.segera.siswa, teks: 'Tagihan segera jatuh tempo', ket: `Dalam 3 hari, total ${rp(ingat.segera.total)}`, ikon: 'uang', level: 'biru', buka: ke('keuangan') },
+    ingat && { k: 'buat', n: ingat.belumDibuat.length, teks: 'Tagihan bulan ini belum dibuat', ket: ingat.belumDibuat.join(', '), ikon: 'uang', level: 'kuning', buka: ke('keuangan', 'jenis') },
+    boleh('perpus') && { k: 'buku', n: pinjam.filter((p) => !p.kembali && p.tempo < kini).length, teks: 'Buku terlambat kembali', ket: 'Hubungi peminjam', ikon: 'mapel', level: 'kuning', buka: ke('perpus') },
+    bolehBidang('guru') && !cak.terbatas && { k: 'bentrok', n: bentrok, teks: 'Jadwal bentrok', ket: 'Guru atau kelas pada jam yang sama', ikon: 'absensi', level: 'merah', buka: () => { keBuku('guru', 'jadwal'); nav.open('administrasi') } },
+    boleh('prasarana') && { k: 'sarpras', n: pengajuan.filter((p) => p.status === 'Disetujui' && !p.tarikData).length, teks: 'Pengajuan prasarana disetujui', ket: 'Perlu direalisasikan', ikon: 'prasarana', level: 'biru', buka: ke('prasarana') },
+    boleh('validasi') && { k: 'valid', n: nInv, teks: 'Data belum valid', ket: katInv.join(', '), ikon: 'validasi', level: 'kuning', buka: ke('validasi') },
+  ]
+  const tugas = semuaTugas.filter((t): t is Tugas => !!t && t.n > 0).sort((a, b) => URUTAN[a.level] - URUTAN[b.level])
+
+  // ---------- Angka utama ----------
+  const persenHadir = (t?: string) => { if (!t) return undefined; const c = hitung(absensi.filter((a) => a.jenis === 'siswa' && a.tanggal === t && rombelku.some((r) => r.id === a.rombelId))), n = Object.values(c).reduce((a, b) => a + b, 0); return n ? Math.round(((c.H + c.T) / n) * 100) : undefined }
+  const tglAbsen = [...new Set(absensi.filter((a) => a.jenis === 'siswa' && a.tanggal <= tgl).map((a) => a.tanggal))].sort()
+  const hIni = persenHadir(tgl), hLalu = persenHadir(tglAbsen.filter((t) => t < tgl).pop())
+  const baru = aktif.filter((s) => s.tanggalMasuk?.startsWith(kini.slice(0, 7))).length
+  const ku = useMemo(() => (uang && tagihan.length ? ringkasKeuangan(tagihan, bayar, kini) : undefined), [uang, tagihan, bayar, kini])
+  const buka = (h: PageId) => (boleh(h) ? h : 'dashboard')
+  const utama = [
+    { k: buka('siswa'), label: 'Peserta didik aktif', nilai: <Angka n={aktif.length} />, ket: <Selisih v={baru || undefined} satuan="" ket={baru ? 'siswa baru bulan ini' : `${L} laki-laki, ${P} perempuan`} />, ikon: 'siswa', h: 152 },
+    { k: buka('pegawai'), label: 'Guru', nilai: <Angka n={guru.length} />, ket: <small>{tendik.length} tenaga kependidikan</small>, ikon: 'guru', h: 215 },
+    { k: buka('rombel'), label: 'Rombel', nilai: <Angka n={rombelAktif.length} />, ket: <small>Rata-rata {rombelAktif.length ? Math.round(rombelAktif.reduce((a, r) => a + r.siswaIds.length, 0) / rombelAktif.length) : 0} siswa per kelas</small>, ikon: 'rombel', h: 268 },
+    { k: buka('absensiSiswa'), label: tgl === kini ? 'Kehadiran hari ini' : `Kehadiran ${fmtTanggal(tgl)}`, nilai: hIni === undefined ? '-' : <><Angka n={hIni} />%</>, ket: <Selisih v={hIni !== undefined && hLalu !== undefined ? hIni - hLalu : undefined} satuan=" poin" ket={hIni === undefined ? 'Belum diabsen' : hLalu === undefined ? 'hadir' : 'dari hari sebelumnya'} />, ikon: 'absensi', h: 32 },
+    ...(ku ? [{ k: 'keuangan' as PageId, label: 'Diterima bulan ini', nilai: `Rp ${rpRingkas(ku.bulanIni)}`, ket: <Selisih v={ku.bulanLalu ? Math.round(((ku.bulanIni - ku.bulanLalu) / ku.bulanLalu) * 100) : undefined} ket={ku.bulanLalu ? 'dari bulan lalu' : `${ku.tunggak.length} siswa menunggak`} />, ikon: 'uang', h: 350 }] : []),
+  ]
+
+  // ---------- Isi widget ----------
+  const isi: Record<string, () => ReactNode> = {
+    tugas: () => <KartuTugas tugas={tugas} />,
+    jadwalKini: () => <KartuJadwalKini acara={acara} />,
+    jadwal: () => <KartuJadwal />,
+    agenda: () => <KartuAgenda acara={acara} />,
+    keuangan: () => <KartuKeuangan />,
+    perhatian: () => <KartuPerhatian data={perhatian} kelas={petaKelas(rombel, sekolah.tahunAjaranAktif)} buka={(p) => { if (p.alpa && boleh('absensiSiswa')) ke('absensiSiswa', 'rekap')(); else if (p.kurang.length && boleh('nilai')) ke('nilai')(); else if (p.tunggak) ke('keuangan', 'tunggak')() }} />,
+    rpp: () => <KartuRpp rpp={rppku} />,
+    perpus: () => <KartuPerpus />,
+    ringkasan: () => (
+      <Card title="Komposisi Peserta Didik">
+        <div className="summary">
+          <div className="summary-donut">
+            <MultiDonut parts={[{ v: L, color: 'var(--accent)', label: 'L' }, { v: P, color: 'var(--pink)', label: 'P' }]} />
+            <div className="legend"><span><i style={{ background: 'var(--accent)' }} />Laki-laki <b>{L}</b></span><span><i style={{ background: 'var(--pink)' }} />Perempuan <b>{P}</b></span></div>
           </div>
-          <div className="hero-chips">
-            {belumDiabsen > 0 && boleh('absensiSiswa') && <button className="hchip kuning" onClick={() => nav.open('absensiSiswa')}><b>{belumDiabsen}</b> rombel belum diabsen</button>}
-            {nilaiKurang > 0 && boleh('nilai') && <button className="hchip kuning" onClick={() => nav.open('nilai')}><b>{nilaiKurang}</b> rombel nilai belum lengkap</button>}
-            {menunggak > 0 && <button className="hchip merah" onClick={() => { nav.open('keuangan'); keTab('keuangan', 'tunggak') }}><b>{menunggak}</b> siswa belum membayar</button>}
-            {nInv > 0 ? <button className="hchip merah" onClick={() => nav.open('validasi')}><b>{nInv}</b> data invalid</button> : <button className="hchip hijau" onClick={() => nav.open('validasi')}>Data valid</button>}
-            {ultahHariIni > 0 && <span className="hchip">🎂 <b>{ultahHariIni}</b> berulang tahun hari ini</span>}
-          </div>
+          <ul className="progress-list" style={{ flex: 1 }}>{perJenjang.map((x) => <li key={x.label}><div><b>{x.label}</b><em>{x.v} siswa</em></div><Meter pct={(x.v / (aktif.length || 1)) * 100} color="var(--accent)" /></li>)}</ul>
         </div>
-      </section>
-      <div className="aksi-cepat">
-        {AKSI.filter((a) => boleh(a.id)).map((a, i) => (
-          <button key={a.id} className="aksi" style={{ animationDelay: `${i * 50}ms` }} onClick={() => nav.open(a.id)}>
-            <span className="aksi-ico" style={{ background: a.warna }}><Icon name={a.icon} size={18} /></span>
-            <span><b>{a.label}</b><small>{a.ket}</small></span>
-          </button>
-        ))}
-      </div>
-      <div className="toolbar">
-        <div className="dropdown">
-          <Btn icon="plus" kind="primary" onClick={() => setMenu((m) => !m)}>Widget</Btn>
-          {menu && (
-            <div className="dropdown-menu" onMouseLeave={() => setMenu(false)}>
-              {WIDGETS.map(([id, l]) => (
-                <label key={id}><input type="checkbox" checked={show(id)} onChange={() => toggle(id)} /> {l}</label>
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="datenav">
-          <button className="icon-btn" onClick={() => setTgl(geserHari(tgl, -1))} aria-label="Hari sebelumnya"><Icon name="chevL" size={16} /></button>
-          <input aria-label="Tanggal ringkasan" type="date" value={tgl} onChange={(e) => e.target.value && setTgl(e.target.value)} />
-          <button className="icon-btn" onClick={() => setTgl(geserHari(tgl, 1))} aria-label="Hari berikutnya"><Icon name="chevR" size={16} /></button>
-          <span className="muted">{fmtTanggalHari(tgl)}</span>
-        </div>
-      </div>
-
-      {show('profil') && (() => {
-        const p = (id?: string) => namaPegawai(pegawai.find((x) => x.id === id)) || undefined
-        const tgl = (t?: string) => (t ? fmtTanggal(t) : undefined)
-        const gabung = (...a: (string | undefined | false)[]) => a.filter(Boolean).join(' · ') || undefined
-        const kelompok: [string, string, [string, string | undefined][]][] = [
-          ['Identitas', 'school', [
-            ['NPSN', sekolah.npsn], ['NSS', sekolah.nss], ['Jenjang', sekolah.jenjang.join(', ')], ['Status', gabung(sekolah.statusSekolah, sekolah.statusOperasional)],
-            ['Kepemilikan', sekolah.statusKepemilikan], ['Yayasan', sekolah.yayasan], ['Penyelenggaraan', sekolah.waktuPenyelenggaraan],
-          ]],
-          ['Legalitas & Akreditasi', 'validasi', [
-            ['Akreditasi', gabung(sekolah.akreditasi, sekolah.akreditasiBerlaku && `berlaku s.d. ${sekolah.akreditasiBerlaku}`)], ['SK akreditasi', gabung(sekolah.skAkreditasi, tgl(sekolah.tglAkreditasi))],
-            ['SK pendirian', gabung(sekolah.skPendirian, tgl(sekolah.tglSkPendirian))], ['Izin operasional', gabung(sekolah.skIzinOperasional, tgl(sekolah.tglSkIzinOperasional))],
-          ]],
-          ['Alamat & Kontak', 'map', [
-            ['Alamat', alamatLengkap(sekolah) || undefined], ['Telp / faks', gabung(sekolah.telepon, sekolah.fax)], ['Email', sekolah.email], ['Laman', sekolah.website],
-            ['Koordinat', gabung(sekolah.lintang, sekolah.bujur)],
-          ]],
-          ['Pejabat Sekolah', 'pegawai', [
-            ['Kepsek', p(sekolah.kepalaSekolahId)], ['Waka kurikulum', p(sekolah.wakaKurikulumId)], ['Bendahara', p(sekolah.bendaharaId)],
-            ['Kepala TU', p(sekolah.kaTuId)], ['Operator', p(sekolah.operatorId)], ['Ketua komite', sekolah.ketuaKomite],
-          ]],
-          ['Tahun Ajaran & Data', 'rombel', [
-            ['Tahun ajaran', `${sekolah.tahunAjaranAktif} · Smt ${sekolah.semesterAktif}`], ['Siswa aktif', String(aktif.length)], ['Guru / tendik', `${guru.length} / ${tendik.length}`],
-            ['Rombel', String(rombelAktif.length)], ['Luas tanah', sekolah.luasTanahMilik ? `${sekolah.luasTanahMilik} m²` : undefined],
-            ['Listrik / internet', gabung(sekolah.sumberListrik && `${sekolah.sumberListrik}${sekolah.dayaListrik ? ` ${sekolah.dayaListrik} VA` : ''}`, sekolah.aksesInternet)],
-          ]],
-        ]
-        const kosong = kelompok.reduce((n, [, , br]) => n + br.filter(([, v]) => !v).length, 0)
-        return (
-          <Card title="Profil & Informasi Sekolah" className="mb" actions={boleh('pengaturan') ? <button className="icon-btn" title="Ubah di Pengaturan" onClick={() => nav.open('pengaturan')}><Icon name="edit" size={16} /></button> : undefined}>
-            <div className="profil-sk">
-              <div className="profil-id">
-                <LogoSekolah logo={sekolah.logo} t={{ ...tampilanDari(sekolah), logoUkuran: 68, logoLatar: 'putih', logoBingkai: true }} />
-                <div>
-                  <b>{sekolah.nama}</b>
-                  <span>{gabung(sekolah.npsn && `NPSN ${sekolah.npsn}`, sekolah.statusSekolah, sekolah.akreditasi && `Akreditasi ${sekolah.akreditasi}`) ?? ' '}</span>
-                  {sekolah.statusOperasional && <span className={`pill ${sekolah.statusOperasional === 'Aktif' ? 'ok' : 'warn'}`}>{sekolah.statusOperasional}</span>}
-                </div>
-              </div>
-              <div className="profil-grup">
-                {kelompok.map(([judul, , baris]) => {
-                  // Minimal 4 baris per kelompok: yang belum diisi ditandai, bukan dibiarkan kosong.
-                  const terisi = baris.filter(([, v]) => v)
-                  const isi = [...terisi, ...baris.filter(([, v]) => !v).slice(0, Math.max(0, 4 - terisi.length))]
-                  return isi.length ? (
-                    <section key={judul}>
-                      <h5>{judul}</h5>
-                      <dl>{isi.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v ?? <span className="belum">Belum diisi</span>}</dd></div>)}</dl>
-                    </section>
-                  ) : null
-                })}
-              </div>
-            </div>
-            {kosong > 0 && boleh('pengaturan') && <button className="profil-lengkapi" onClick={() => nav.open('pengaturan')}>{kosong} isian profil belum diisi · Lengkapi di Pengaturan →</button>}
-          </Card>
-        )
-      })()}
-
-      <div className="grid-3">
-        {show('ringkasan') && (
-          <Card title="Ringkasan Sekolah" onRefresh={() => setTick((t) => t + 1)}>
-            <div className="summary">
-              <div className="summary-donut">
-                <MultiDonut parts={[{ v: L, color: 'var(--accent)', label: 'L' }, { v: P, color: 'var(--pink)', label: 'P' }]} />
-                <div className="legend">
-                  <span><i style={{ background: 'var(--accent)' }} />Laki-laki <b>{L}</b></span>
-                  <span><i style={{ background: 'var(--pink)' }} />Perempuan <b>{P}</b></span>
-                </div>
-              </div>
-              <div className="kpis">
-                <button className="kpi" onClick={() => nav.open('siswa')}><span>Peserta Didik Aktif</span><b><Angka n={aktif.length} /></b></button>
-                <button className="kpi" onClick={() => nav.open('pegawai')}><span>Guru</span><b><Angka n={guru.length} /></b></button>
-                <button className="kpi" onClick={() => nav.open('pegawai')}><span>Tenaga Kependidikan</span><b><Angka n={tendik.length} /></b></button>
-                <button className="kpi" onClick={() => nav.open('rombel')}><span>Rombel {sekolah.tahunAjaranAktif}</span><b><Angka n={rombelAktif.length} /></b></button>
-              </div>
-            </div>
-          </Card>
-        )}
-
-        {show('hadirSiswa') && (
+      </Card>
+    ),
+    hadirSiswa: () => (
           <Card title="Kehadiran Siswa" actions={<button className="icon-btn" title="Isi absensi" onClick={() => nav.open('absensiSiswa')}><Icon name="edit" size={16} /></button>}>
             {totalTercatat === 0 ? (
               <div className="empty small">Belum ada absensi siswa pada tanggal ini.<br /><Btn kind="ghost" onClick={() => nav.open('absensiSiswa')}>Isi absensi</Btn></div>
@@ -320,26 +237,22 @@ export default function Dashboard() {
                 </ul>
               </div>
             )}
-            <p className="foot muted">{absenSiswaHari.length} dari {rombelAktif.length} rombel sudah diabsen</p>
+            <p className="foot muted">{absenSiswaHari.length} dari {rombelku.length} rombel sudah diabsen</p>
           </Card>
-        )}
-
-        {show('tren') && (
+    ),
+    tren: () => (
           <Card title="Tren Kehadiran Siswa">
             <div className="muted right small">7 hari sekolah terakhir (% hadir)</div>
             {tren.length ? <LineChart points={tren} max={100} suffix="%" /> : <div className="empty small">Belum ada data.</div>}
           </Card>
-        )}
-      </div>
-
-      <div className="grid-2">
-        {show('perKelas') && (
+    ),
+    perKelas: () => (
           <Card title={`Kehadiran per Kelas`}>
             <div className="muted right small">{fmtTanggalHari(tgl)}</div>
             <table className="mini">
               <thead><tr><th>Rombel</th><th>Wali Kelas</th><th className="num">Hadir</th><th className="num">S/I/A</th><th style={{ width: '35%' }}></th></tr></thead>
               <tbody>
-                {rombelAktif.map((r) => {
+                {rombelku.map((r) => {
                   const a = absenSiswaHari.find((x) => x.rombelId === r.id)
                   const c = hitung(a ? [a] : [])
                   const tot = r.siswaIds.length || 1
@@ -354,13 +267,12 @@ export default function Dashboard() {
                     </tr>
                   )
                 })}
-                {!rombelAktif.length && <tr><td colSpan={5} className="muted">Belum ada rombel pada tahun ajaran aktif.</td></tr>}
+                {!rombelku.length && <tr><td colSpan={5} className="muted">Belum ada rombel pada tahun ajaran aktif.</td></tr>}
               </tbody>
             </table>
           </Card>
-        )}
-
-        {show('hadirPegawai') && (
+    ),
+    hadirPegawai: () => (
           <Card title="Kehadiran Guru & Pegawai" actions={<button className="icon-btn" title="Isi absensi" onClick={() => nav.open('absensiPegawai')}><Icon name="edit" size={16} /></button>}>
             <div className="stat-row">
               <div><span>Hadir</span><b className="ok-t">{cp.H + cp.T}</b></div>
@@ -379,22 +291,13 @@ export default function Dashboard() {
               <p className="small muted">Belum absen: {belumAbsen.slice(0, 6).map((p) => p.nama).join(', ')}{belumAbsen.length > 6 ? `, +${belumAbsen.length - 6} lainnya` : ''}</p>
             )}
           </Card>
-        )}
-      </div>
-
-      <div className="grid-3">
-        {show('jenjang') && (
-          <Card title="Peserta Didik per Jenjang">
-            <Bars data={perJenjang.map((x, i) => ({ ...x, color: ['var(--accent)', 'var(--info)', 'var(--ok)', 'var(--orange)', 'var(--violet)', 'var(--pink)'][i % 6] }))} />
-          </Card>
-        )}
-
-        {show('nilai') && (
+    ),
+    nilai: () => (
           <Card title={`Kelengkapan Nilai Smt ${sekolah.semesterAktif}`} actions={<button className="icon-btn" title="Penilaian" onClick={() => nav.open('nilai')}><Icon name="edit" size={16} /></button>}>
             <ul className="progress-list">
-              {rombelAktif.map((r) => {
-                const mp = mapel.filter((m) => m.jenjang.includes(r.jenjang))
-                const isi = nilai.filter((n) => n.rombelId === r.id && n.tahunAjaran === sekolah.tahunAjaranAktif && n.semester === sekolah.semesterAktif && Object.keys(n.data).length > 0).length
+              {rombelku.map((r) => {
+                const mp = mapel.filter((m) => m.jenjang.includes(r.jenjang) && cak.mapel(r, m.id))
+                const isi = nilai.filter((n) => mp.some((m) => m.id === n.mapelId) && n.rombelId === r.id && n.tahunAjaran === sekolah.tahunAjaranAktif && n.semester === sekolah.semesterAktif && Object.keys(n.data).length > 0).length
                 const pct = mp.length ? (isi / mp.length) * 100 : 0
                 return (
                   <li key={r.id}>
@@ -405,9 +308,8 @@ export default function Dashboard() {
               })}
             </ul>
           </Card>
-        )}
-
-        {show('ultah') && (
+    ),
+    ultah: () => (
           <Card title={`Ulang Tahun ${BULAN[bulanIni]}`}>
             <ul className="people">
               {ultah.slice(0, 8).map((u) => (
@@ -416,12 +318,9 @@ export default function Dashboard() {
               {!ultah.length && <li className="muted">Tidak ada yang berulang tahun bulan ini.</li>}
             </ul>
           </Card>
-        )}
-      </div>
-      {(show('kurikulum') || show('validasi')) && (
-        <div className="grid-2">
-          {show('kurikulum') && (
-            <Card title={`Implementasi Kurikulum ${sekolah.tahunAjaranAktif}`} actions={<button className="icon-btn" title="Rombel" onClick={() => nav.open('rombel')}><Icon name="edit" size={16} /></button>}>
+    ),
+    kurikulum: () => (
+          <Card title={`Implementasi Kurikulum ${sekolah.tahunAjaranAktif}`} actions={<button className="icon-btn" title="Rombel" onClick={() => nav.open('rombel')}><Icon name="edit" size={16} /></button>}>
               <div className="muted right small">Dihitung otomatis dari data rombel</div>
               <table className="mini">
                 <thead><tr><th>Kurikulum</th><th>Jenjang</th><th className="num">Rombel</th><th className="num">Peserta Didik</th><th style={{ width: '30%' }}></th></tr></thead>
@@ -439,9 +338,9 @@ export default function Dashboard() {
                 </tbody>
               </table>
             </Card>
-          )}
-          {show('validasi') && (
-            <Card title="Status Validasi Data" actions={<button className="icon-btn" title="Validasi data" onClick={() => nav.open('validasi')}><Icon name="validasi" size={16} /></button>}>
+    ),
+    validasi: () => (
+          <Card title="Status Validasi Data" actions={<button className="icon-btn" title="Validasi data" onClick={() => nav.open('validasi')}><Icon name="validasi" size={16} /></button>}>
               <div className="stat-row">
                 <div><span>Invalid</span><b className="bad-t">{nInv}</b></div>
                 <div><span>Peringatan</span><b className="warn-t">{nWarn}</b></div>
@@ -451,11 +350,9 @@ export default function Dashboard() {
               <p className="small muted">Validasi terakhir: {sekolah.validasiTerakhir ? new Date(sekolah.validasiTerakhir).toLocaleString('id-ID') : 'belum pernah'}</p>
               <Btn kind="ghost" onClick={() => nav.open('validasi')}>Buka Validasi Data</Btn>
             </Card>
-          )}
-        </div>
-      )}
-      {show('sarpras') && (
-        <div className="grid-3">
+    ),
+    sarpras: () => (
+          <div className="ws-tiga">
           {([['Kondisi Ruang', ruang], ['Kondisi Bangunan', bangunan]] as const).map(([judul, list]) => (
             <Card key={judul} title={judul} actions={<button className="icon-btn" title="Prasarana" onClick={() => nav.open('prasarana')}><Icon name="edit" size={16} /></button>}>
               <ul className="progress-list">
@@ -485,7 +382,136 @@ export default function Dashboard() {
             })()}
           </Card>
         </div>
+    ),
+    profil: () => {
+        const p = (id?: string) => namaPegawai(pegawai.find((x) => x.id === id)) || undefined
+        const tgl = (t?: string) => (t ? fmtTanggal(t) : undefined)
+        const gabung = (...a: (string | undefined | false)[]) => a.filter(Boolean).join(' · ') || undefined
+        const kelompok: [string, string, [string, string | undefined][]][] = [
+          ['Identitas', 'school', [
+            ['NPSN', sekolah.npsn], ['NSS', sekolah.nss], ['Jenjang', sekolah.jenjang.join(', ')], ['Status', gabung(sekolah.statusSekolah, sekolah.statusOperasional)],
+            ['Kepemilikan', sekolah.statusKepemilikan], ['Yayasan', sekolah.yayasan], ['Penyelenggaraan', sekolah.waktuPenyelenggaraan],
+          ]],
+          ['Legalitas & Akreditasi', 'validasi', [
+            ['Akreditasi', gabung(sekolah.akreditasi, sekolah.akreditasiBerlaku && `berlaku s.d. ${sekolah.akreditasiBerlaku}`)], ['SK akreditasi', gabung(sekolah.skAkreditasi, tgl(sekolah.tglAkreditasi))],
+            ['SK pendirian', gabung(sekolah.skPendirian, tgl(sekolah.tglSkPendirian))], ['Izin operasional', gabung(sekolah.skIzinOperasional, tgl(sekolah.tglSkIzinOperasional))],
+          ]],
+          ['Alamat & Kontak', 'map', [
+            ['Alamat', alamatLengkap(sekolah) || undefined], ['Telp / faks', gabung(sekolah.telepon, sekolah.fax)], ['Email', sekolah.email], ['Laman', sekolah.website],
+            ['Koordinat', gabung(sekolah.lintang, sekolah.bujur)],
+          ]],
+          ['Pejabat Sekolah', 'pegawai', [
+            ['Kepsek', p(sekolah.kepalaSekolahId)], ['Waka kurikulum', p(sekolah.wakaKurikulumId)], ['Bendahara', p(sekolah.bendaharaId)],
+            ['Kepala TU', p(sekolah.kaTuId)], ['Operator', p(sekolah.operatorId)], ['Ketua komite', sekolah.ketuaKomite],
+          ]],
+          ['Tahun Ajaran & Data', 'rombel', [
+            ['Tahun ajaran', `${sekolah.tahunAjaranAktif} · Smt ${sekolah.semesterAktif}`], ['Siswa aktif', String(aktif.length)], ['Guru / tendik', `${guru.length} / ${tendik.length}`],
+            ['Rombel', String(rombelAktif.length)], ['Luas tanah', sekolah.luasTanahMilik ? `${sekolah.luasTanahMilik} m²` : undefined],
+            ['Listrik / internet', gabung(sekolah.sumberListrik && `${sekolah.sumberListrik}${sekolah.dayaListrik ? ` ${sekolah.dayaListrik} VA` : ''}`, sekolah.aksesInternet)],
+          ]],
+        ]
+        const kosong = kelompok.reduce((n, [, , br]) => n + br.filter(([, v]) => !v).length, 0)
+        return (
+          <Card title="Profil & Informasi Sekolah" actions={boleh('pengaturan') ? <button className="icon-btn" title="Ubah di Pengaturan" onClick={() => nav.open('pengaturan')}><Icon name="edit" size={16} /></button> : undefined}>
+            <div className="profil-sk">
+              <div className="profil-id">
+                <LogoSekolah logo={sekolah.logo} t={{ ...tampilanDari(sekolah), logoUkuran: 68, logoLatar: 'putih', logoBingkai: true }} />
+                <div>
+                  <b>{sekolah.nama}</b>
+                  <span>{gabung(sekolah.npsn && `NPSN ${sekolah.npsn}`, sekolah.statusSekolah, sekolah.akreditasi && `Akreditasi ${sekolah.akreditasi}`) ?? ' '}</span>
+                  {sekolah.statusOperasional && <span className={`pill ${sekolah.statusOperasional === 'Aktif' ? 'ok' : 'warn'}`}>{sekolah.statusOperasional}</span>}
+                </div>
+              </div>
+              <div className="profil-ringkas">{([['Alamat', alamatLengkap(sekolah)], ['Kontak', gabung(sekolah.telepon, sekolah.email)], ['Kepala sekolah', p(sekolah.kepalaSekolahId)]] as const).map(([k, v]) => <div key={k}><span>{k}</span><b>{v || 'Belum diisi'}</b></div>)}</div>
+              {rinci && <div className="profil-grup">
+                {kelompok.map(([judul, , baris]) => {
+                  // Minimal 4 baris per kelompok: yang belum diisi ditandai, bukan dibiarkan kosong.
+                  const terisi = baris.filter(([, v]) => v)
+                  const isi = [...terisi, ...baris.filter(([, v]) => !v).slice(0, Math.max(0, 4 - terisi.length))]
+                  return isi.length ? (
+                    <section key={judul}>
+                      <h5>{judul}</h5>
+                      <dl>{isi.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v ?? <span className="belum">Belum diisi</span>}</dd></div>)}</dl>
+                    </section>
+                  ) : null
+                })}
+              </div>}
+            </div>
+            <div className="al-aksi"><button type="button" className="link small" aria-expanded={rinci} onClick={() => setRinci(!rinci)}>{rinci ? 'Sembunyikan rincian' : 'Lihat profil lengkap'}</button>
+            {kosong > 0 && boleh('pengaturan') && <button className="profil-lengkapi" onClick={() => nav.open('pengaturan')}>{kosong} isian profil belum diisi · Lengkapi di Pengaturan →</button>}</div>
+          </Card>
+        )
+    },
+  }
+
+  // ---------- Susunan ----------
+  const kunci = `simas.dasbor.${sesi?.akun.id ?? ''}`, peranId = sesi?.akun.peranId ?? 'admin'
+  const [tata, setTata] = useState<Kotak[]>(() => { let t: string | null = null; try { t = localStorage.getItem(kunci) } catch { /* abaikan */ } return bacaTata(t, peranId, boleh) })
+  const [atur, setAtur] = useState(false), [seret, setSeret] = useState<string>(), [rinci, setRinci] = useState(false)
+  const simpan = (t: Kotak[] | null) => { setTata(t ?? tataBawaan(peranId, boleh)); try { if (t) localStorage.setItem(kunci, JSON.stringify(t)); else localStorage.removeItem(kunci) } catch { /* abaikan */ } }
+  const pindah = (id: string, tujuan: number) => { const t = tata.filter((k) => k.id !== id), k = tata.find((x) => x.id === id); if (k) { t.splice(Math.max(0, tujuan), 0, k); simpan(t) } }
+  const lebar = isiBaris(tata), belum = Object.keys(WIDGET).filter((id) => tersedia(id, boleh) && !tata.some((k) => k.id === id))
+
+  return (
+    <div className="dash">
+      <section className="hero">
+        <GambarPapan />
+        <div className="hero-top">
+          <div>
+            <h2>{sapaan()}, {sesi?.akun.nama.split(' ')[0] ?? 'Pengguna'}</h2>
+            <p>{sekolah.nama} · TA {sekolah.tahunAjaranAktif} Semester {sekolah.semesterAktif === 1 ? 'Ganjil' : 'Genap'} · {fmtTanggalHari(kini)}</p>
+          </div>
+          <div className="hero-chips">
+            <span className={`hchip ${tugas.length ? 'kuning' : 'hijau'}`}>{tugas.length ? <><b>{tugas.length}</b> hal perlu dikerjakan</> : 'Semua pekerjaan beres'}</span>
+            {libur && <span className="hchip merah">Libur: {libur.nama}</span>}
+            {ultahHariIni > 0 && <span className="hchip">🎂 <b>{ultahHariIni}</b> berulang tahun hari ini</span>}
+          </div>
+        </div>
+      </section>
+      <AngkaUtama data={utama} />
+      <div className="aksi-cepat">
+        {AKSI.filter((a) => boleh(a.id)).map((a, i) => (
+          <button key={a.id} className="aksi" style={{ animationDelay: `${i * 50}ms` }} onClick={() => nav.open(a.id)}>
+            <span className="aksi-ico" style={{ background: a.warna }}><Icon name={a.icon} size={18} /></span>
+            <span><b>{a.label}</b><small>{a.ket}</small></span>
+          </button>
+        ))}
+      </div>
+      <div className="toolbar">
+        <div className="filters">
+          <Btn icon={atur ? 'cek' : 'pengaturan'} kind={atur ? 'primary' : 'default'} aria-pressed={atur} onClick={() => setAtur(!atur)}>{atur ? 'Selesai mengatur' : 'Atur tampilan'}</Btn>
+          {atur && <Btn icon="refresh" onClick={() => simpan(null)}>Kembalikan bawaan</Btn>}
+        </div>
+        <div className="datenav">
+          <button className="icon-btn" onClick={() => setTgl(geserHari(tgl, -1))} aria-label="Hari sebelumnya"><Icon name="chevL" size={16} /></button>
+          <input aria-label="Tanggal kehadiran" type="date" value={tgl} onChange={(e) => e.target.value && setTgl(e.target.value)} />
+          <button className="icon-btn" onClick={() => setTgl(geserHari(tgl, 1))} aria-label="Hari berikutnya"><Icon name="chevR" size={16} /></button>
+          <span className="muted">{fmtTanggalHari(tgl)}</span>
+        </div>
+      </div>
+      {atur && (
+        <div className="ws-atur">
+          <p>Seret kartu ke tempat baru, atau pakai tombol panah. Lebar kartu terakhir di tiap baris menyesuaikan agar tidak ada ruang kosong. Susunan ini tersimpan untuk akun Anda di perangkat ini.</p>
+          {belum.length > 0 && <div><b>Tambahkan:</b>{belum.map((id) => <button key={id} type="button" className="chip" onClick={() => simpan([...tata, { id, w: id === 'jadwal' || id === 'sarpras' || id === 'profil' ? 6 : 2 }])}>+ {WIDGET[id].nama}</button>)}</div>}
+        </div>
       )}
+      <div className={`ws${atur ? ' atur' : ''}`}>
+        {tata.map((k, i) => (
+          <div key={k.id} className={`ws-kotak w${lebar[i]}${seret === k.id ? ' seret' : ''}`} draggable={atur} onDragStart={(e) => { setSeret(k.id); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', k.id) }} onDragEnd={() => setSeret(undefined)}
+            onDragOver={(e) => { if (seret) e.preventDefault() }} onDrop={(e) => { e.preventDefault(); if (seret && seret !== k.id) pindah(seret, i); setSeret(undefined) }}>
+            {atur && (
+              <div className="ws-alat">
+                <b>⠿ {WIDGET[k.id].nama}</b>
+                <button type="button" className="icon-btn" aria-label={`Majukan ${WIDGET[k.id].nama}`} disabled={!i} onClick={() => pindah(k.id, i - 1)}><Icon name="chevL" size={14} /></button>
+                <button type="button" className="icon-btn" aria-label={`Mundurkan ${WIDGET[k.id].nama}`} disabled={i === tata.length - 1} onClick={() => pindah(k.id, i + 1)}><Icon name="chevR" size={14} /></button>
+                <select aria-label={`Lebar ${WIDGET[k.id].nama}`} value={k.w} onChange={(e) => simpan(tata.map((x) => (x.id === k.id ? { ...x, w: Number(e.target.value) as Lebar } : x)))}>{LEBAR.map((w) => <option key={w} value={w}>{NAMA_LEBAR[w]}</option>)}</select>
+                <button type="button" className="icon-btn" aria-label={`Sembunyikan ${WIDGET[k.id].nama}`} onClick={() => simpan(tata.filter((x) => x.id !== k.id))}><Icon name="close" size={14} /></button>
+              </div>
+            )}
+            {isi[k.id]()}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

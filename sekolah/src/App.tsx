@@ -40,11 +40,13 @@ export const MENU: MenuItem[] = [
   { id: 'administrasi', label: 'Administrasi Sekolah', icon: 'administrasi', group: 'Administrasi' },
   { id: 'prasarana', label: 'Prasarana (Sarpras)', icon: 'prasarana', group: 'Administrasi' },
   { id: 'keuangan', label: 'Keuangan & SPP', icon: 'uang', group: 'Administrasi' },
+  { id: 'alat', label: 'Alat Bantu', icon: 'alat', group: 'Administrasi' },
   { id: 'validasi', label: 'Validasi Data', icon: 'validasi', group: 'Sistem' },
   { id: 'pengaturan', label: 'Pengaturan', icon: 'pengaturan', group: 'Sistem' },
   { id: 'akun', label: 'Akun & Keamanan', icon: 'kunci', group: 'Sistem' },
 ]
 
+const Alat = lazy(() => import('./pages/Alat'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const SiswaPage = lazy(() => import('./pages/Siswa'))
 const PegawaiPage = lazy(() => import('./pages/Pegawai'))
@@ -66,6 +68,7 @@ const Administrasi = lazy(() => import('./pages/Administrasi'))
 
 const PAGES: Record<PageId, () => ReactNode> = {
   dashboard: () => <Dashboard />,
+  alat: () => <Alat />,
   siswa: () => <SiswaPage />,
   pegawai: () => <PegawaiPage />,
   induk: () => <BukuInduk />,

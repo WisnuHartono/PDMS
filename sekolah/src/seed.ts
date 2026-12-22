@@ -1,6 +1,7 @@
 // Data contoh agar aplikasi bisa langsung dicoba. Dipanggil dari menu Pengaturan atau saat database kosong.
 import { kurikulumDefault } from './curricula'
 import { fase } from './rapor'
+import { HARI, susunJadwal } from './jadwal'
 import { MENIT_JP, pertemuanKosong, susunOtomatis } from './rpp'
 import { defaultTahunAjaran, getState, put, resetAll } from './store'
 import type { Absensi, CatatanHadir, LembarNilai, Mapel, Pegawai, Rombel, Siswa, StatusHadir } from './types'
@@ -248,6 +249,11 @@ async function seedAdministrasi() {
     put('arsip', { id: uid(), register, data, dibuat: new Date(now.getTime() + i++).toISOString() })
   const tk = st.rombel.find((r) => r.jenjang === 'TK')
   const anakTK = tk ? tk.siswaIds : []
+  // Jadwal pelajaran contoh dari pembagian mengajar tiap kelas
+  for (const r of st.rombel) {
+    const kecil = r.jenjang === 'TK', jp = (r.pembelajaran ?? []).reduce((a, p) => a + p.jp, 0)
+    for (const d of susunJadwal([r], { mulai: kecil ? 450 : 420, menitJp: kecil ? 30 : MENIT_JP[r.jenjang], jpHari: Math.ceil(jp / 5), hari: HARI.slice(0, 5), istirahat: [{ setelahJp: kecil ? 1 : 4, menit: 20 }] }).hasil) await add('jadwal', d)
+  }
   const siswaSD = st.siswa.filter((x) => x.jenjang === 'SD').map((x) => x.id)
 
   // 06 Keuangan

@@ -35,6 +35,8 @@ function rapatkan(items: { key: string; span: number; node: (span: number) => Re
 type Lokasi = { bidang?: string; reg?: string }
 /** Posisi terakhir di Administrasi, dipulihkan saat pengguna menekan "Kembali" dari modul terkait. */
 let lokKembali: Lokasi | null = null
+/** Panggil sebelum nav.open('administrasi') untuk langsung membuka satu buku. */
+export const keBuku = (bidang: string, reg: string) => { lokKembali = { bidang, reg } }
 
 function BackBar({ onBack, ke, children }: { onBack: () => void; ke: string; children: ReactNode }) {
   useEffect(() => {

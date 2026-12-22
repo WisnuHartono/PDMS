@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
-import { HARI, semuaBentrok, susunMingguan } from './jadwal'
+import { semuaBentrok, susunMingguan } from './jadwal'
+import { PapanJadwal } from './PapanJadwal'
+import { SusunJadwal } from './SusunJadwal'
 import { KopSurat, TandaTangan, pejabat } from './print'
 import { getSesi } from './security/sesi'
 import { useCol, useSekolah } from './store'
@@ -17,7 +19,7 @@ export function JadwalMingguan({ jadwal, onUbah, onTambah }: { jadwal: Arsip[]; 
   const guru = pegawai.filter((p) => (p.aktif && p.jenis === 'Guru') || aktif.some((a) => a.data.guru === p.id)).sort((a, b) => a.nama.localeCompare(b.nama))
   const saya = getSesi()?.akun.pegawaiId
   const [mode, setMode] = useState<'rombel' | 'guru'>(saya && aktif.some((a) => a.data.guru === saya) ? 'guru' : 'rombel')
-  const [pilih, setPilih] = useState<string>()
+  const [pilih, setPilih] = useState<string>(), [susun, setSusun] = useState(false)
   const opsi = mode === 'rombel' ? kelas.map((r) => [r.id, r.nama]) : guru.map((g) => [g.id, namaPegawai(g)])
   const id = opsi.some(([k]) => k === pilih) ? pilih! : mode === 'guru' && opsi.some(([k]) => k === saya) ? saya! : opsi[0]?.[0]
   const judul = opsi.find(([k]) => k === id)?.[1] ?? ''
@@ -33,16 +35,14 @@ export function JadwalMingguan({ jadwal, onUbah, onTambah }: { jadwal: Arsip[]; 
   const cetak = () => printDoc(
     <div className="doc landscape">
       <KopSurat judul="JADWAL PELAJARAN" sub={`${mode === 'rombel' ? 'Kelas' : 'Guru'} ${judul} · Tahun Ajaran ${ta}`} />
-      <table className="nilai jd-cetak">
-        <thead><tr><th>Jam</th>{HARI.map((h) => <th key={h}>{h}</th>)}</tr></thead>
-        <tbody>{baris.map((b) => <tr key={b.jam}><td className="c">{b.jam}</td>{HARI.map((h) => <td key={h}>{b.sel[h]?.map((a) => <div key={a.id}><b>{nMapel(a)}</b><br />{ket(a)}</div>)}</td>)}</tr>)}</tbody>
-      </table>
+      <PapanJadwal cetak jadwal={aktif.filter((a) => a.data[mode] === id)} ket={ket} />
       <TandaTangan kanan={pejabat('kepsek')} />
     </div>,
   )
   if (!kelas.length) return <Empty>Belum ada rombel pada tahun ajaran aktif.</Empty>
   return (
     <>
+      {susun && <SusunJadwal kelas={kelas} jadwal={aktif} onTutup={() => setSusun(false)} />}
       {bentrok.length > 0 && (
         <div className="notice warn mb" role="alert">
           <b>{bentrok.length} jadwal bentrok</b>
@@ -55,25 +55,12 @@ export function JadwalMingguan({ jadwal, onUbah, onTambah }: { jadwal: Arsip[]; 
         <div className="filters">
           <select aria-label="Tampilkan menurut" value={mode} onChange={(e) => { setMode(e.target.value as typeof mode); setPilih(undefined) }}><option value="rombel">Per kelas</option><option value="guru">Per guru</option></select>
           <select aria-label={mode === 'rombel' ? 'Pilih kelas' : 'Pilih guru'} value={id ?? ''} onChange={(e) => setPilih(e.target.value)}>{opsi.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+          <Btn icon="ai" onClick={() => setSusun(true)}>Susun otomatis</Btn>
           <Btn icon="print" onClick={cetak} disabled={!baris.length}>Cetak jadwal</Btn>
         </div>
       }>
-        {!baris.length ? <Empty>Belum ada jadwal untuk {judul || 'pilihan ini'}. Klik <b>Tambah</b> untuk mengisinya.</Empty> : (
-          <div className="table-wrap">
-            <table className="tbl jd">
-              <thead><tr><th>Jam</th>{HARI.map((h) => <th key={h}>{h}</th>)}</tr></thead>
-              <tbody>{baris.map((b) => (
-                <tr key={b.jam}>
-                  <td className="nowrap"><b>{b.jam}</b></td>
-                  {HARI.map((h) => (
-                    <td key={h}>{b.sel[h]?.map((a) => (
-                      <button key={a.id} className={`jd-sel ${kena.has(a.id) ? 'bentrok' : ''}`} onClick={() => onUbah(a)} title={kena.has(a.id) ? 'Bentrok dengan jadwal lain' : 'Ubah jadwal'}><b>{nMapel(a)}</b><span>{ket(a)}</span></button>
-                    )) ?? <button className="jd-kosong" aria-label={`Tambah jadwal ${h} ${b.jam}`} onClick={() => onTambah({ hari: h, jam: b.jam, [mode]: id })}>+</button>}</td>
-                  ))}
-                </tr>
-              ))}</tbody>
-            </table>
-          </div>
+        {!baris.length ? <Empty>Belum ada jadwal untuk {judul || 'pilihan ini'}. Klik <b>Susun otomatis</b> untuk membuatnya dari pembagian mengajar, atau <b>Tambah</b> untuk mengisi satu per satu.</Empty> : (
+          <PapanJadwal key={id} jadwal={aktif.filter((a) => a.data[mode] === id)} ket={ket} kena={kena} onUbah={onUbah} onTambah={(hari, jam) => onTambah({ hari, jam, [mode]: id })} />
         )}
         {takTerbaca.length > 0 && <p className="small">Belum tampil karena hari atau jamnya belum lengkap: {takTerbaca.map((a, i) => <span key={a.id}>{i ? ', ' : ''}<button className="link" onClick={() => onUbah(a)}>{nMapel(a)} ({a.data.jam || 'jam kosong'})</button></span>)}. Tulis jam seperti 07.00–08.10.</p>}
       </Card>

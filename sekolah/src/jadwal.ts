@@ -56,3 +56,81 @@ export function susunMingguan(jadwal: Arsip[]) {
   }
   return { baris: [...baris.values()].sort((a, b) => a.mulai - b.mulai || a.selesai - b.selesai), takTerbaca }
 }
+
+export const hariDari = (tgl: string) => HARI[(new Date(`${tgl}T12:00:00`).getDay() + 6) % 7] as string | undefined
+
+/**
+ * Tabel mingguan dengan sel sesuai lamanya pelajaran: baris = selang waktu di antara semua jam mulai/selesai,
+ * sel hari digabung ke bawah. Pelajaran yang bertumpuk pada hari yang sama masuk satu sel. Baris tanpa pelajaran = jeda/istirahat.
+ */
+export interface SelJadwal { span: number; isi: Arsip[] }
+export interface BarisJadwal { mulai: number; selesai: number; jeda: boolean; sel: Record<string, SelJadwal | null | undefined> }
+export function tabelJadwal(jadwal: Arsip[], hari: string[] = HARI): BarisJadwal[] {
+  const ada = jadwal.flatMap((a) => { const j = bacaJam(a.data.jam); return j && hari.includes(String(a.data.hari)) ? [{ a, h: String(a.data.hari), ...j }] : [] })
+  const t = [...new Set(ada.flatMap((x) => [x.mulai, x.selesai]))].sort((a, b) => a - b)
+  const out: BarisJadwal[] = t.slice(0, -1).map((m, i) => ({ mulai: m, selesai: t[i + 1], jeda: !ada.some((x) => x.mulai < t[i + 1] && x.selesai > m), sel: {} }))
+  for (const h of hari) {
+    const urut = ada.filter((x) => x.h === h).sort((a, b) => a.mulai - b.mulai)
+    for (let i = 0; i < urut.length;) {
+      let akhir = urut[i].selesai, k = i + 1
+      while (k < urut.length && urut[k].mulai < akhir) { akhir = Math.max(akhir, urut[k].selesai); k++ }
+      const a = t.indexOf(urut[i].mulai), b = t.indexOf(akhir)
+      out[a].sel[h] = { span: b - a, isi: urut.slice(i, k).map((x) => x.a) }
+      for (let r = a + 1; r < b; r++) out[r].sel[h] = null // tertutup sel di atasnya
+      i = k
+    }
+  }
+  return out
+}
+
+/** Pelajaran yang sedang berlangsung dan berikutnya pada satu hari. */
+export function kiniDanNanti(jadwal: Arsip[], hari: string | undefined, menit: number) {
+  const x = jadwal.flatMap((a) => { const j = bacaJam(a.data.jam); return j && a.data.hari === hari ? [{ a, ...j }] : [] }).sort((a, b) => a.mulai - b.mulai)
+  return { semua: x, kini: x.find((j) => j.mulai <= menit && menit < j.selesai), nanti: x.find((j) => j.mulai > menit) }
+}
+
+export interface OpsiSusun { mulai: number; menitJp: number; jpHari: number; hari: string[]; istirahat: { setelahJp: number; menit: number }[] }
+/** Jam mulai/selesai tiap JP dalam sehari, sudah memperhitungkan istirahat. */
+export function jamPelajaran(o: OpsiSusun) {
+  let t = o.mulai
+  return Array.from({ length: o.jpHari }, (_, i) => {
+    const s = { mulai: t, selesai: t + o.menitJp }
+    t = s.selesai + o.istirahat.filter((x) => x.setelahJp === i + 1).reduce((a, x) => a + x.menit, 0)
+    return s
+  })
+}
+/**
+ * Menyusun jadwal dari pembagian mengajar (Kelas / Rombel → Pembelajaran): blok 2 JP, tidak menabrak istirahat,
+ * guru tidak mengajar dua kelas bersamaan (termasuk pada jadwal yang sudah ada), mapel sama disebar ke hari berbeda.
+ */
+export function susunJadwal(kelas: Rombel[], o: OpsiSusun, ada: Arsip[] = []) {
+  const slot = jamPelajaran(o), hasil: Record<string, string>[] = [], sisa: { rombelId: string; mapelId: string; jp: number }[] = []
+  const sibuk = new Map<string, { mulai: number; selesai: number }[]>() // kunci: hari|guru/kelas
+  const catat = (hari: string, id: string | undefined, j: { mulai: number; selesai: number }) => { if (id) sibuk.set(`${hari}|${id}`, [...(sibuk.get(`${hari}|${id}`) ?? []), j]) }
+  const bebas = (hari: string, id: string | undefined, j: { mulai: number; selesai: number }) => !id || !(sibuk.get(`${hari}|${id}`) ?? []).some((x) => x.mulai < j.selesai && j.mulai < x.selesai)
+  for (const a of ada) { const j = bacaJam(a.data.jam); if (j) for (const id of [a.data.guru, a.data.rombel]) catat(String(a.data.hari), id ? String(id) : undefined, j) }
+  const beban = new Map<string, number>()
+  for (const r of kelas) for (const p of r.pembelajaran ?? []) if (p.guruId) beban.set(p.guruId, (beban.get(p.guruId) ?? 0) + p.jp)
+  const blok = kelas.flatMap((r) => (r.pembelajaran ?? []).flatMap((p) => Array.from({ length: Math.ceil(p.jp / 2) }, (_, i) => ({ r, p, jp: Math.min(2, p.jp - i * 2) }))))
+    .sort((a, b) => b.jp - a.jp || (beban.get(b.p.guruId ?? '') ?? 0) - (beban.get(a.p.guruId ?? '') ?? 0))
+  const isi = new Map<string, number>() // JP terpakai per kelas per hari
+  const taruh = (r: Rombel, mapelId: string, guruId: string | undefined, jp: number): boolean => {
+    const mapelHari = (h: string) => hasil.filter((x) => x.rombel === r.id && x.mapel === mapelId && x.hari === h).length
+    const hari = [...o.hari].sort((a, b) => mapelHari(a) - mapelHari(b) || (isi.get(r.id + a) ?? 0) - (isi.get(r.id + b) ?? 0))
+    for (const h of hari) for (let i = 0; i + jp <= slot.length; i++) {
+      if (slot.slice(i, i + jp - 1).some((s, k) => s.selesai !== slot[i + k + 1].mulai)) continue
+      const j = { mulai: slot[i].mulai, selesai: slot[i + jp - 1].selesai }
+      if (!bebas(h, r.id, j) || !bebas(h, guruId, j)) continue
+      catat(h, r.id, j); catat(h, guruId, j); isi.set(r.id + h, (isi.get(r.id + h) ?? 0) + jp)
+      hasil.push({ hari: h, jam: tulisJam(j), rombel: r.id, mapel: mapelId, ...(guruId ? { guru: guruId } : {}) })
+      return true
+    }
+    return false
+  }
+  for (const { r, p, jp } of blok) {
+    if (taruh(r, p.mapelId, p.guruId, jp)) continue
+    const kurang = jp === 2 ? [1, 1].filter(() => !taruh(r, p.mapelId, p.guruId, 1)).length : 1
+    if (kurang) sisa.push({ rombelId: r.id, mapelId: p.mapelId, jp: kurang })
+  }
+  return { hasil, sisa }
+}

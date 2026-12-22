@@ -64,7 +64,7 @@ export function LineChart({ points, max, height = 150, suffix = '' }: { points: 
   )
 }
 
-export function Bars({ data, height = 150 }: { data: { label: string; v: number; color?: string }[]; height?: number }) {
+export function Bars({ data, height = 150 }: { data: { label: string; v: number; color?: string; teks?: string }[]; height?: number }) {
   const W = 320
   const H = height
   const pad = { l: 10, r: 10, t: 16, b: 26 }
@@ -79,7 +79,7 @@ export function Bars({ data, height = 150 }: { data: { label: string; v: number;
         return (
           <g key={d.label}>
             <rect x={x} y={H - pad.b - h} width={bw * 0.6} height={h} rx="3" fill={d.color ?? 'var(--accent)'} />
-            <text x={x + bw * 0.3} y={H - pad.b - h - 4} textAnchor="middle" className="axis strong">{d.v}</text>
+            <text x={x + bw * 0.3} y={H - pad.b - h - 4} textAnchor="middle" className="axis strong">{d.teks ?? d.v}</text>
             <text x={x + bw * 0.3} y={H - 8} textAnchor="middle" className="axis">{d.label}</text>
           </g>
         )
