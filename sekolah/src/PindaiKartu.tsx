@@ -20,8 +20,8 @@ function bunyi(ok: boolean) {
 }
 const NADA = { hadir: 'ok', terlambat: 'warn', pulang: 'info', ganda: '' }
 
-export function PindaiKartu({ rombel }: { rombel: Rombel[] }) {
-  const sk = useSekolah(), cak = useCakupan(), siswa = useCol('siswa'), absensi = useCol('absensi')
+export function PindaiKartu({ rombel, pegawai }: { rombel: Rombel[]; pegawai?: boolean }) {
+  const sk = useSekolah(), cak = useCakupan(), siswa = useCol('siswa'), absensi = useCol('absensi'), orang = useCol('pegawai')
   const [kamera, setKamera] = useState(false), [input, setInput] = useState(''), [log, setLog] = useState<(HasilPindai & { n: number })[]>([])
   const kotak = useRef<HTMLInputElement>(null), n = useRef(0), antre = useRef(Promise.resolve())
   const hari = today()
@@ -41,11 +41,12 @@ export function PindaiKartu({ rombel }: { rombel: Rombel[] }) {
 
   const aktif = useMemo(() => new Set(siswa.filter((s) => s.status === 'Aktif').map((s) => s.id)), [siswa])
   const hitung = useMemo(() => {
-    const st: Record<string, string> = {}
+    const st: Record<string, string> = {}, sebutan = pegawai ? 'pegawai' : 'siswa'
+    if (pegawai) { const a = absensi.find((x) => x.id === `pegawai|${hari}|pegawai`); for (const p of orang) if (p.aktif) st[p.id] = a?.data[p.id]?.status ?? '' }
     for (const r of rombel) { const a = absensi.find((x) => x.id === `siswa|${hari}|${r.id}`); for (const id of r.siswaIds) if (aktif.has(id)) st[`${r.id}|${id}`] = a?.data[id]?.status ?? '' }
     const v = Object.values(st)
-    return { total: v.length, hadir: v.filter((x) => x === 'H').length, telat: v.filter((x) => x === 'T').length, belum: v.filter((x) => !x).length }
-  }, [rombel, absensi, aktif, hari])
+    return { sebutan, total: v.length, hadir: v.filter((x) => x === 'H').length, telat: v.filter((x) => x === 'T').length, belum: v.filter((x) => !x).length }
+  }, [rombel, absensi, aktif, hari, pegawai, orang])
   const akhir = log[0]
   const alpa = async () => {
     if (!(await tanya(`Tandai ${hitung.belum} siswa yang belum tercatat hari ini sebagai Alpa? Lakukan setelah jam masuk berakhir. Statusnya masih dapat diubah di Input Harian.`, 'Tandai Alpa'))) return
@@ -55,9 +56,9 @@ export function PindaiKartu({ rombel }: { rombel: Rombel[] }) {
   return (
     <>
       <Ringkas butir={[
-        { l: 'Hadir', v: hitung.hadir, ket: `dari ${hitung.total} siswa`, icon: 'cek', nada: 'ok' },
+        { l: 'Hadir', v: hitung.hadir, ket: `dari ${hitung.total} ${hitung.sebutan}`, icon: 'cek', nada: 'ok' },
         { l: 'Terlambat', v: hitung.telat, ket: `masuk setelah ${sk.jamMasuk || JAM_MASUK}`, icon: 'absensi', nada: hitung.telat ? 'warn' : 'ok' },
-        { l: 'Belum tercatat', v: hitung.belum, ket: 'siswa aktif', icon: 'siswa', nada: hitung.belum ? 'warn' : 'ok' },
+        { l: 'Belum tercatat', v: hitung.belum, ket: `${hitung.sebutan} aktif`, icon: 'siswa', nada: hitung.belum ? 'warn' : 'ok' },
       ]} />
       <div className="grid-2 pk-dua">
         <Card title={`Pindai kartu · ${fmtTanggalHari(hari)}`} actions={<label className="pk-jam">Jam masuk <input type="time" aria-label="Jam masuk" value={sk.jamMasuk || JAM_MASUK} disabled={!boleh('pengaturan')} onChange={(e) => e.target.value && void put('sekolah', { ...sk, jamMasuk: e.target.value })} /></label>}>
@@ -73,9 +74,9 @@ export function PindaiKartu({ rombel }: { rombel: Rombel[] }) {
               <div><b>{akhir.nama ?? akhir.pesan}</b>{akhir.nama && <span>{akhir.ket}</span>}{akhir.nama && <strong>{akhir.pesan}{akhir.jam && akhir.hasil !== 'ganda' ? ` · ${akhir.jam}` : ''}</strong>}</div>
             </div>
           ) : <p className="pk-tunggu">Arahkan QR pada kartu identitas ke pemindai USB atau kamera.</p>}
-          <p className="muted small">Kartu guru dan pegawai juga dapat dipindai di sini. Pindaian kedua setelah satu jam dicatat sebagai jam pulang. Kartu dicetak dari menu Peserta Didik dan Guru & Pegawai.</p>
+          <p className="muted small">{pegawai ? 'Kartu siswa juga dapat dipindai di sini. ' : 'Kartu guru dan pegawai juga dapat dipindai di sini. '}Pindaian kedua setelah satu jam dicatat sebagai jam pulang. Kartu dicetak dari menu Peserta Didik dan Guru & Pegawai.</p>
         </Card>
-        <Card title="Pindaian terakhir" actions={hitung.belum > 0 ? <Btn onClick={() => void alpa()}>Tandai {hitung.belum} belum hadir sebagai Alpa</Btn> : undefined}>
+        <Card title="Pindaian terakhir" actions={!pegawai && hitung.belum > 0 ? <Btn onClick={() => void alpa()}>Tandai {hitung.belum} belum hadir sebagai Alpa</Btn> : undefined}>
           {!log.length ? <Empty icon="absensi">Belum ada pindaian pada sesi ini.</Empty> : (
             <div className="table-wrap pk-log"><table className="tbl"><tbody>{log.map((h) => <tr key={h.n}><td><b>{h.nama ?? h.pesan}</b>{h.ket && <small className="muted"> · {h.ket}</small>}</td><td className="r nowrap"><span className={`pill ${h.ok ? NADA[h.hasil!] : 'bad'}`}>{h.ok ? h.pesan : 'Gagal'}</span></td><td className="r mono">{h.hasil === 'ganda' ? '' : h.jam}</td></tr>)}</tbody></table></div>
           )}

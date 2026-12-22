@@ -1,3 +1,4 @@
+import { belumTercatat } from '../hadir'
 import { useCakupan } from '../security/cakupan'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { boleh, bolehBidang, useSesi } from '../security/sesi'
@@ -169,10 +170,11 @@ export default function Dashboard() {
   }), [rombel, absensi, nilai, mapel, sekolah, ingat, kini, cak])
 
   const ke = (p: PageId, tab?: string) => () => { nav.open(p); if (tab) keTab(p, tab) }
-  const belumDiabsen = rombelku.filter((r) => !absensi.some((a) => a.jenis === 'siswa' && a.tanggal === kini && a.rombelId === r.id)).length
+  const siswaAktif = new Set(siswa.filter((s) => s.status === 'Aktif').map((s) => s.id))
+  const belumDiabsen = rombelku.filter((r) => belumTercatat(r.siswaIds.filter((i) => siswaAktif.has(i)), absensi.find((a) => a.id === `siswa|${kini}|${r.id}`))).length
   const pegHariIni = absensi.find((a) => a.jenis === 'pegawai' && a.tanggal === kini)
   const semuaTugas: (Tugas | false | undefined)[] = [
-    masuk && boleh('absensiSiswa') && { k: 'abs', n: belumDiabsen, teks: 'Kelas belum diabsen', ket: 'Isi kehadiran siswa hari ini', ikon: 'absensi', level: 'merah', buka: ke('absensiSiswa', 'harian') },
+    masuk && boleh('absensiSiswa') && { k: 'abs', n: belumDiabsen, teks: 'Kelas belum lengkap diabsen', ket: 'Isi kehadiran siswa hari ini', ikon: 'absensi', level: 'merah', buka: ke('absensiSiswa', 'harian') },
     masuk && boleh('absensiPegawai') && { k: 'absp', n: pegAktif.filter((p) => !pegHariIni?.data[p.id]).length, teks: 'Pegawai belum diabsen', ket: 'Kehadiran guru dan pegawai hari ini', ikon: 'absenPegawai', level: 'kuning', buka: ke('absensiPegawai') },
     boleh('nilai') && { k: 'nilai', n: nilaiKurang, teks: 'Kelas dengan nilai belum lengkap', ket: `Semester ${sekolah.semesterAktif === 1 ? 'ganjil' : 'genap'}`, ikon: 'nilai', level: 'kuning', buka: ke('nilai') },
     boleh('rpp') && pengesah && { k: 'rppa', n: rppku.filter((r) => r.status === 'diajukan').length, teks: 'RPP menunggu persetujuan', ket: 'Periksa lalu setujui atau minta revisi', ikon: 'rpp', level: 'kuning', buka: ke('rpp') },

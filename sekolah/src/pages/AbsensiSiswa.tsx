@@ -1,13 +1,14 @@
 import { InfoLibur } from '../KalenderPendidikan'
-import { useEffect, useRef, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { KopSurat, RekapBulanan, TandaTangan } from '../print'
 import { useCakupan } from '../security/cakupan'
 import { PindaiKartu, SiswaAlpa } from '../PindaiKartu'
-import { useTab } from '../kelas'
-import { gabungDraf } from '../gabung'
-import { getSekolah, put, useCol, useSekolah } from '../store'
-import { STATUS_HADIR_LABEL, STATUS_HADIR_SISWA, type Absensi, type CatatanHadir, type StatusHadir } from '../types'
-import { Btn, Card, Empty, PageHead, Tabs, printDoc, toast, tanya } from '../ui'
+import { PapanHadir, PilihHari } from '../PapanHadir'
+import { belumTercatat, lembarSebelum } from '../hadir'
+import { keTab, useTab } from '../kelas'
+import { getSekolah, useCol, useSekolah } from '../store'
+import { STATUS_HADIR_SISWA, type Rombel, type StatusHadir } from '../types'
+import { Btn, Card, Empty, PageHead, Tabs, printDoc } from '../ui'
 import { BULAN, daysInMonth, download, fmtTanggalHari, isoDate, namaPegawai, rekapAbsensi, toCsv, today } from '../util'
 
 export default function AbsensiSiswa() {
@@ -37,73 +38,29 @@ function Harian() {
   const [rid, setRid] = useState('')
   const [tgl, setTgl] = useState(today())
   const r = rombel.find((x) => x.id === rid) ?? rombel[0]
-  const id = r ? `siswa|${tgl}|${r.id}` : ''
-  const ada = absensi.find((a) => a.id === id)
-  const [data, setData] = useState<Record<string, CatatanHadir>>({})
-  const [dirty, setDirty] = useState(false)
+  const lembar = (x: Rombel) => absensi.find((a) => a.id === `siswa|${tgl}|${x.id}`)
+  const peta = useMemo(() => new Map(siswa.map((s) => [s.id, s])), [siswa])
+  const data = r && lembar(r)?.data
+  // Siswa yang sudah tidak aktif hanya tampil bila memang pernah dicatat pada lembar ini.
+  const orang = useMemo(() => (r?.siswaIds ?? []).flatMap((i) => { const s = peta.get(i); return s && (s.status === 'Aktif' || data?.[i]) ? [{ id: i, nama: s.nama, sub: `NIS ${s.noInduk || '-'}`, foto: s.foto }] : [] }).sort((a, b) => a.nama.localeCompare(b.nama)), [r, peta, data])
+  if (!r) return <Empty>{cak.alasan || 'Belum ada rombel di tahun ajaran aktif. Buat rombel terlebih dahulu di menu Kelas / Rombel.'}</Empty>
 
-  // Lembar yang sama diperbarui perangkat lain: isian yang sedang diketik tetap dipertahankan.
-  const dasar = useRef<{ id: string; data: Record<string, CatatanHadir> }>({ id: '', data: {} })
-  useEffect(() => {
-    const lama = dasar.current, baru = { id, data: ada?.data ?? {} }
-    dasar.current = baru
-    if (lama.id === id) return setData((d) => gabungDraf(lama.data, d, baru.data))
-    setData(baru.data)
-    setDirty(false)
-  }, [id, ada])
-
-  const anggota = useMemo(() => (r ? r.siswaIds.map((i) => siswa.find((s) => s.id === i)).filter(Boolean).sort((a, b) => a!.nama.localeCompare(b!.nama)) : []), [r, siswa])
-
-  if (!rombel.length) return <Empty>{cak.alasan || 'Belum ada rombel di tahun ajaran aktif. Buat rombel terlebih dahulu di menu Kelas / Rombel.'}</Empty>
-
-  const setSt = (sid: string, status: StatusHadir) => { setData((d) => ({ ...d, [sid]: { ...d[sid], status } })); setDirty(true) }
-  const semuaHadir = () => { setData(Object.fromEntries(anggota.map((s) => [s!.id, { ...data[s!.id], status: 'H' as StatusHadir }]))); setDirty(true) }
-  const simpan = async () => {
-    const belum = anggota.filter((s) => !data[s!.id])
-    if (belum.length && !await tanya(`${belum.length} siswa belum diisi. Simpan tetap?`)) return
-    const doc: Absensi = { id, jenis: 'siswa', tanggal: tgl, rombelId: r!.id, data }
-    await put('absensi', doc)
-    setDirty(false)
-    toast(`Absensi ${r!.nama} ${fmtTanggalHari(tgl)} disimpan`)
-  }
-  const jml = (s: StatusHadir) => Object.values(data).filter((x) => x.status === s).length
-
+  const sisa = new Map(rombel.map((x) => [x.id, belumTercatat(x.siswaIds.filter((i) => peta.get(i)?.status === 'Aktif'), lembar(x))]))
+  const berikut = rombel.find((x) => sisa.get(x.id)), alpa = orang.filter((o) => data?.[o.id]?.status === 'A').length
   return (
-    <Card title={`${r!.nama} · ${fmtTanggalHari(tgl)}`} actions={
-      <div className="filters">
-        <select aria-label="Pilih rombel" value={r!.id} onChange={(e) => setRid(e.target.value)}>{rombel.map((x) => <option key={x.id} value={x.id}>{x.nama} ({x.jenjang})</option>)}</select>
-        <input aria-label="Tanggal absensi" type="date" value={tgl} onChange={(e) => e.target.value && setTgl(e.target.value)} />
+    <>
+      <div className="ph-kelas" role="group" aria-label="Pilih kelas">
+        {rombel.map((x) => { const n = sisa.get(x.id)!; return <button key={x.id} aria-pressed={x.id === r.id} className={n ? '' : 'beres'} onClick={() => setRid(x.id)}><b>{x.nama}</b><small>{!n ? 'Lengkap' : lembar(x) ? `${n} belum` : 'Belum diisi'}</small></button> })}
       </div>
-    }>
-      <InfoLibur tanggal={tgl} />
-      <div className="att-bar">
-        {STATUS_HADIR_SISWA.map((s) => <span key={s} className={`pill st-${s}`}>{STATUS_HADIR_LABEL[s]}: {jml(s)}</span>)}
-        <span className="muted">Belum diisi: {anggota.length - Object.keys(data).filter((k) => r!.siswaIds.includes(k)).length}</span>
-        <div className="topbar-fill" />
-        <Btn onClick={semuaHadir}>Tandai semua hadir</Btn>
-        <Btn kind="primary" onClick={simpan} disabled={!dirty}>{ada && !dirty ? 'Tersimpan' : 'Simpan'}</Btn>
-      </div>
-      <div className="table-wrap">
-        <table className="tbl att-tbl">
-          <thead><tr><th className="num">No</th><th>Nama</th><th>NIS</th>{STATUS_HADIR_SISWA.map((s) => <th key={s} className="c" title={STATUS_HADIR_LABEL[s]}>{s}</th>)}<th>Keterangan</th></tr></thead>
-          <tbody>
-            {anggota.map((s, i) => (
-              <tr key={s!.id}>
-                <td className="num">{i + 1}</td><td className="nowrap"><b>{s!.nama}</b></td><td className="mono">{s!.noInduk}</td>
-                {STATUS_HADIR_SISWA.map((st) => (
-                  <td key={st} className="c">
-                    <label className={`radio st-${st} ${data[s!.id]?.status === st ? 'on' : ''}`}>
-                      <input type="radio" name={`h-${s!.id}`} checked={data[s!.id]?.status === st} onChange={() => setSt(s!.id, st)} aria-label={`${s!.nama} ${STATUS_HADIR_LABEL[st]}`} />{st}
-                    </label>
-                  </td>
-                ))}
-                <td><input aria-label={`Keterangan ${s!.nama}`} value={data[s!.id]?.ket ?? ''} placeholder={data[s!.id]?.masuk ? `Masuk ${data[s!.id]!.masuk}${data[s!.id]!.pulang ? `, pulang ${data[s!.id]!.pulang}` : ''}` : '-'} onChange={(e) => { setData((d) => ({ ...d, [s!.id]: { ...d[s!.id], status: d[s!.id]?.status ?? 'H', ket: e.target.value } })); setDirty(true) }} /></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Card>
+      <PapanHadir key={`${tgl}|${r.id}`} lembar={{ id: `siswa|${tgl}|${r.id}`, jenis: 'siswa', tanggal: tgl, rombelId: r.id }} orang={orang} pilihan={STATUS_HADIR_SISWA} lalu={lembarSebelum(absensi, 'siswa', tgl, r.id)}
+        judul={`${r.nama} · ${fmtTanggalHari(tgl)}`} aksi={<PilihHari tgl={tgl} onChange={setTgl} />}
+        sesudah={(berikut || (alpa > 0 && tgl === today())) && <div className="ph-lanjut">
+          {alpa > 0 && tgl === today() && <Btn icon="telepon" onClick={() => keTab('absensiSiswa', 'alpa')}>Kabari orang tua {alpa} siswa alpa</Btn>}
+          {berikut && <Btn kind="primary" onClick={() => setRid(berikut.id)}>Lanjut ke {berikut.nama}</Btn>}
+        </div>}>
+        <InfoLibur tanggal={tgl} />
+      </PapanHadir>
+    </>
   )
 }
 
