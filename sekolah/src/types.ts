@@ -240,6 +240,18 @@ export interface Siswa {
   melanjutkanKe?: string
   foto?: string // data URL
   catatan?: string
+  // Data pelengkap
+  noKk?: string
+  noAkta?: string
+  email?: string
+  alergi?: string
+  hobi?: string
+  citaCita?: string
+  penerimaKip?: 'Ya' | 'Tidak'
+  noKip?: string
+  daruratNama?: string
+  daruratHubungan?: string
+  daruratTelepon?: string
 }
 
 export type JenisPegawai = 'Guru' | 'Tenaga Kependidikan' | 'Yayasan'
@@ -279,6 +291,23 @@ export interface Pegawai {
   tugasTambahan?: string
   aktif: boolean
   foto?: string
+  // Data pelengkap
+  noKk?: string
+  npwp?: string
+  golDarah?: string
+  statusKawin?: string
+  jumlahAnak?: number
+  golongan?: string
+  noSk?: string
+  perguruanTinggi?: string
+  tahunLulus?: number
+  bpjsKesehatan?: string
+  bpjsKetenagakerjaan?: string
+  bank?: string
+  noRekening?: string
+  daruratNama?: string
+  daruratHubungan?: string
+  daruratTelepon?: string
 }
 
 export type JenisRombel = 'Reguler' | 'Kelas Rangkap' | 'PJJ' | 'Keaksaraan' | 'Kebekerjaan LN' | 'Praktik'

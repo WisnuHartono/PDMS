@@ -119,6 +119,7 @@ export function LembarInduk({ s }: { s: Siswa }) {
           {row('Tempat, tanggal lahir', `${s.tempatLahir ?? '-'}, ${tglLahir}`)}{row('NIK', s.nik)}{row('NISN / NIPD', `${s.nisn || '-'} / ${s.noInduk || '-'}`)}
           {row('Agama', s.agama)}{row('Kewarganegaraan', s.kewarganegaraan)}{row('Status dalam keluarga', s.statusKeluarga)}
           {row('Anak ke-', s.anakKe)}{row('Jumlah saudara', s.jumlahSaudara)}{row('Bahasa sehari-hari', s.bahasaRumah)}
+          {s.noKk && row('No. Kartu Keluarga', s.noKk)}{s.noAkta && row('No. akta kelahiran', s.noAkta)}{s.hobi && row('Hobi', s.hobi)}{s.citaCita && row('Cita-cita', s.citaCita)}{s.penerimaKip === 'Ya' && row('Penerima KIP / PIP', s.noKip ? `Ya, No. ${s.noKip}` : 'Ya')}
         </div>
         <div className="pasfoto">{s.foto ? <img src={s.foto} alt="" /> : <span>Pas foto<br />3 × 4</span>}</div>
       </div>
@@ -128,15 +129,16 @@ export function LembarInduk({ s }: { s: Siswa }) {
         {row('Kabupaten/kota, provinsi, kode pos', [s.kabupaten, s.provinsi, s.kodePos].filter(Boolean).join(', '))}
         {row('Tinggal bersama', s.tinggalDengan)}{row('Jarak dan transportasi ke sekolah', [s.jarakSekolah, s.transportasi].filter(Boolean).join(', '))}
         {row('No. HP orang tua', s.ayah.telepon || s.ibu.telepon || s.wali.telepon || s.telepon)}
+        {s.email && row('Email', s.email)}{s.daruratNama && row('Kontak darurat', [s.daruratNama, s.daruratHubungan, s.daruratTelepon].filter(Boolean).join(', '))}
       </div>
       <h4 className="sec">C. Keterangan kesehatan</h4>
       <div className="kvn" data-grup="1">
         {row('Golongan darah', s.golDarah)}{row('Berat / tinggi badan', `${s.beratBadan ?? '-'} kg / ${s.tinggiBadan ?? '-'} cm`)}
-        {row('Penyakit yang pernah diderita', s.riwayatPenyakit)}{row('Kebutuhan khusus', s.kebutuhanKhusus)}
+        {row('Penyakit yang pernah diderita', s.riwayatPenyakit)}{row('Kebutuhan khusus', s.kebutuhanKhusus)}{s.alergi && row('Alergi', s.alergi)}
       </div>
       <h4 className="sec">D. Keterangan orang tua kandung</h4>
       <table className="nilai ortu"><thead><tr><th>Keterangan</th><th>Ayah</th><th>Ibu</th></tr></thead><tbody>
-        {([['Nama', 'nama'], ['NIK', 'nik'], ['Tahun lahir', 'tahunLahir'], ['Pendidikan terakhir', 'pendidikan'], ['Pekerjaan', 'pekerjaan'], ['No. HP', 'telepon']] as const).map(([l, k]) => (
+        {([['Nama', 'nama'], ['NIK', 'nik'], ['Tahun lahir', 'tahunLahir'], ['Pendidikan terakhir', 'pendidikan'], ['Pekerjaan', 'pekerjaan'], ['Penghasilan per bulan', 'penghasilan'], ['No. HP', 'telepon']] as const).filter(([, k]) => k !== 'penghasilan' || s.ayah[k] || s.ibu[k]).map(([l, k]) => (
           <tr key={k}><td>{l}</td><td>{val(ortu(k)[0] === 'undefined' ? undefined : ortu(k)[0])}</td><td>{val(ortu(k)[1] === 'undefined' ? undefined : ortu(k)[1])}</td></tr>
         ))}
       </tbody></table>

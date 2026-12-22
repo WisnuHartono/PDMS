@@ -64,6 +64,8 @@ export function LembarIndukPegawai({ p }: { p: Pegawai }) {
         <div className="kvn">
           {row('Nama lengkap', namaPegawai(p), true)}{row('Jenis kelamin', p.jk === 'L' ? 'Laki-laki' : 'Perempuan')}{row('Tempat, tanggal lahir', ttl(p))}
           {row('NIK', p.nik)}{row('Agama', p.agama)}{row('Alamat', alamatLengkap(p))}{row('No. HP', p.telepon)}{row('Email', p.email)}
+          {p.noKk && row('No. Kartu Keluarga', p.noKk)}{p.npwp && row('NPWP', p.npwp)}{p.golDarah && row('Golongan darah', p.golDarah)}{p.statusKawin && row('Status perkawinan', `${p.statusKawin}${p.jumlahAnak ? `, ${p.jumlahAnak} anak` : ''}`)}
+          {p.daruratNama && row('Kontak darurat', [p.daruratNama, p.daruratHubungan, p.daruratTelepon].filter(Boolean).join(', '))}
         </div>
         <div className="pasfoto">{p.foto ? <img src={p.foto} alt="" /> : <span>Pas foto<br />3 × 4</span>}</div>
       </div>
@@ -71,11 +73,13 @@ export function LembarIndukPegawai({ p }: { p: Pegawai }) {
       <div className="kvn">
         {row('NIP', p.nip)}{row('NUPTK', p.nuptk)}{row('Jenis GTK', p.jenis)}{row('Jabatan', p.jabatan)}
         {row('Status kepegawaian', p.statusKepegawaian)}{row('Terhitung mulai tanggal (TMT)', p.tmt ? fmtTanggal(p.tmt) : undefined)}
+        {p.golongan && row('Golongan / pangkat', p.golongan)}{p.noSk && row('No. SK pengangkatan', p.noSk)}
         {row('Tugas tambahan', p.tugasTambahan)}{row('Status saat ini', p.aktif ? 'Aktif' : 'Nonaktif')}
       </div>
       <h4 className="sec">C. Pendidikan dan sertifikasi</h4>
       <div className="kvn">
         {row('Pendidikan terakhir', p.pendidikanTerakhir)}{row('Jurusan / program studi', p.jurusan)}
+        {p.perguruanTinggi && row('Perguruan tinggi / sekolah', p.perguruanTinggi)}{p.tahunLulus && row('Tahun lulus', p.tahunLulus)}
         {row('No. sertifikat pendidik', p.noSertifikatPendidik)}{row('Tahun sertifikasi', p.tahunSertifikasi)}{row('Bidang sertifikasi', p.bidangSertifikasi)}
       </div>
       <h4 className="sec">D. Tugas mengajar</h4>
