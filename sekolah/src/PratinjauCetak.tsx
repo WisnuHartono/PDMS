@@ -37,6 +37,29 @@ export function PrintHost() {
   const [node, setNode] = useState<ReactNode>(null)
   const [sibuk, setSibuk] = useState(false)
   const body = useRef<HTMLDivElement>(null)
+  const halaman = useRef<HTMLDivElement>(null)
+  // Zoom pratinjau: angka (1 = 100%), atau 'lebar' / 'halaman' = muat ke layar. Memakai CSS zoom agar scrollbar mengikuti ukuran tampilan.
+  const [zm, setZm] = useState<'lebar' | 'halaman' | number>(1)
+  const [persen, setPersen] = useState(100)
+  const zmRef = useRef(zm); zmRef.current = zm
+  const terapkan = () => {
+    const out = halaman.current, root = document.getElementById('print-root')
+    if (!out || !root) return
+    out.style.zoom = ''
+    const m = zmRef.current
+    let z = typeof m === 'number' ? m : 1
+    const sh = out.querySelector<HTMLElement>('.pp-sheet')
+    if (sh && typeof m !== 'number') {
+      const W = parseFloat(sh.style.width), H = parseFloat(sh.style.height), bar = root.querySelector<HTMLElement>('.pp-bar')?.offsetHeight ?? 0
+      const zl = (root.clientWidth - 48) / W
+      z = m === 'lebar' ? zl : Math.min(zl, (root.clientHeight - bar - 24) / H)
+    }
+    z = Math.max(0.25, Math.min(z, 3))
+    out.style.zoom = String(z); setPersen(Math.round(z * 100))
+  }
+  const terapkanRef = useRef(terapkan); terapkanRef.current = terapkan
+  const ubahZoom = (d: number) => setZm(Math.max(0.25, Math.min(3, Math.round((persen / 100 + d) * 10) / 10)))
+  useEffect(() => { terapkanRef.current() }, [zm, node])
   useEffect(() => { _pasangPrint((n) => setNode(n)) }, [])
   useEffect(() => {
     if (!node) return
@@ -52,21 +75,29 @@ export function PrintHost() {
       else if (e.key === 'Home') { root.scrollTo({ top: 0 }); e.preventDefault() }
       else if (e.key === 'End') { root.scrollTo({ top: root.scrollHeight }); e.preventDefault() }
     }
-    window.addEventListener('keydown', k)
+    const kz = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return
+      if (e.key === '+' || e.key === '=') { e.preventDefault(); setZm((v) => Math.min(3, Math.round(((typeof v === 'number' ? v : 1) + 0.1) * 10) / 10)) }
+      else if (e.key === '-') { e.preventDefault(); setZm((v) => Math.max(0.25, Math.round(((typeof v === 'number' ? v : 1) - 0.1) * 10) / 10)) }
+      else if (e.key === '0') { e.preventDefault(); setZm(1) }
+    }
+    const roda = (e: WheelEvent) => { if (e.ctrlKey) { e.preventDefault(); setZm((v) => Math.max(0.25, Math.min(3, Math.round(((typeof v === 'number' ? v : 1) + (e.deltaY < 0 ? 0.1 : -0.1)) * 10) / 10))) } }
+    const ubahUkuran = () => { if (typeof zmRef.current !== 'number') terapkanRef.current() }
+    window.addEventListener('keydown', k); window.addEventListener('keydown', kz); window.addEventListener('resize', ubahUkuran)
+    root?.addEventListener('wheel', roda, { passive: false })
     document.body.classList.add('pratinjau')
-    return () => { window.removeEventListener('keydown', k); document.body.classList.remove('pratinjau') }
+    return () => { window.removeEventListener('keydown', k); window.removeEventListener('keydown', kz); window.removeEventListener('resize', ubahUkuran); root?.removeEventListener('wheel', roda); document.body.classList.remove('pratinjau') }
   }, [node])
 
   // Pratinjau berupa lembar-lembar kertas sesuai ukuran terpilih: isi dokumen dipotong per halaman di batas baris/paragraf
   // (bukan di tengah teks), lengkap dengan margin, nomor halaman, dan tanda air di tiap lembar.
-  const halaman = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = body.current, out = halaman.current
     if (!node || !el || !out) return
     const px = (v: string) => { const t = document.createElement('div'); t.style.cssText = `position:absolute;visibility:hidden;width:${v}`; out.appendChild(t); const w = t.getBoundingClientRect().width; t.remove(); return w }
     const rs = () => getComputedStyle(document.documentElement)
     const susun = () => {
-      out.textContent = ''
+      out.textContent = ''; out.style.zoom = ''
       const docs = Array.from(el.querySelectorAll<HTMLElement>('.doc:not(.label-sheet)'))
       let total = 0
       const lembar: HTMLElement[] = []
@@ -138,6 +169,7 @@ export function PrintHost() {
       })
       lembar.forEach((l) => out.appendChild(l))
       void total
+      terapkanRef.current()
     }
     susun()
     document.fonts?.ready.then(susun).catch(() => undefined)
@@ -213,6 +245,11 @@ export function PrintHost() {
         <div className="pp-bar no-print">
           <b className="pp-judul"><Icon name="print" size={18} /> Pratinjau dokumen</b>
           <div className="pp-aksi">
+            <Btn kind="ghost" onClick={() => ubahZoom(-0.1)} title="Perkecil (Ctrl −)">−</Btn>
+            <Btn kind="ghost" onClick={() => setZm(1)} title="Ukuran asli (Ctrl 0)">{persen}%</Btn>
+            <Btn kind="ghost" onClick={() => ubahZoom(0.1)} title="Perbesar (Ctrl +)">+</Btn>
+            <Btn kind="ghost" onClick={() => setZm('lebar')}>Fit lebar</Btn>
+            <Btn kind="ghost" onClick={() => setZm('halaman')}>Fit halaman</Btn>
             <Btn icon="print" kind="primary" onClick={cetak}>Cetak</Btn>
             <Btn icon="download" onClick={simpanPdf} disabled={sibuk}>{sibuk ? 'Menyimpan…' : 'Simpan PDF'}</Btn>
             <Btn icon="download" onClick={simpanWord}>Simpan Word</Btn>

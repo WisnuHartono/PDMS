@@ -1074,8 +1074,8 @@ body { background: var(--bg); color: var(--text); }
 }
 
 /* Pratinjau berhalaman: lembar kertas terpisah */
-.pp-halaman { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 20px 12px 40px; }
-.pp-sheet { position: relative; box-sizing: border-box; background: #fff; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18); flex: none; }
+.pp-halaman { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding: 20px 12px 40px; }
+.pp-sheet { position: relative; box-sizing: border-box; background: #fff; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18); flex: none; margin: 0 auto; }
 .pp-win { position: relative; overflow: hidden; }
 .pp-klon { position: absolute; left: 0; }
 .pp-klon .doc::before { display: none !important; }
