@@ -110,8 +110,8 @@ export function buatZip(files: { nama: string; isi: string | Uint8Array }[]): Ui
 }
 
 // ---------- XLSX ----------
-const esc = (s: string) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-const kol = (i: number) => { let s = ''; for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s }
+export const esc = (s: string) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+export const kol = (i: number) => { let s = ''; for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s }
 
 function xmlLembar(l: Lembar) {
   const lebar = l.kolom.map((k, i) => Math.min(48, Math.max(8, k.length + 2, ...l.baris.slice(0, 200).map((r) => String(r[i] ?? '').length + 2))))

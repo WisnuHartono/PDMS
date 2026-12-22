@@ -66,8 +66,18 @@ export function rentangSemester(tahunAjaran: string, semester: 1 | 2): [string, 
   return semester === 1 ? [`${y1}-07-01`, `${y1}-12-31`] : [`${y2 || y1 + 1}-01-01`, `${y2 || y1 + 1}-06-30`]
 }
 
+// Halaman yang dibuka di claude.ai tidak boleh mengunduh langsung; berkas diserahkan lewat window.claude.
+type Penyimpan = { save: (r: { filename: string; data: Blob }) => Promise<unknown> }
+const claude = (globalThis as { claude?: { use?: (n: string) => Promise<Penyimpan | null> } }).claude
+let penyimpan: Penyimpan | null | undefined
+void claude?.use?.('downloads').then((p) => { penyimpan = p }, () => {})
+
 export function download(name: string, content: string | Blob, type = 'application/json') {
   const blob = typeof content === 'string' ? new Blob([content], { type }) : content
+  if (penyimpan) {
+    void penyimpan.save({ filename: name, data: blob }).catch((e: { code?: string }) => { if (e?.code !== 'declined') void import('./ui').then((u) => u.toast('Berkas tidak dapat disimpan di sini. Coba lagi atau buka SIMAS di browser komputer.')) })
+    return
+  }
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
   a.download = name

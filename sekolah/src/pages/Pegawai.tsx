@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { FormBagian, Hitungan, IsianAlamat, Nomor, Pilihan, Saran, StatusForm, TombolWa, Usul, salahNomor, useJaga } from '../FormBagian'
 import { GOLONGAN, HUBUNGAN, JABATAN, PENDIDIKAN, TUGAS_TAMBAHAN, bacaNik, bacaNip, emailSah, lama, tahunPensiun } from '../isian'
+import { UnggahData } from '../UnggahData'
 import { put, remove, useCol, useSekolah } from '../store'
 import { AGAMA, type JenisPegawai, type Pegawai, type StatusKepegawaian } from '../types'
 import { Avatar, Btn, Card, Empty, Field, Inp, Modal, PageHead, Ringkas, Sel, toast, tanya } from '../ui'
@@ -20,6 +21,7 @@ export default function PegawaiPage() {
   const [jenis, setJenis] = useState('')
   const [aktif, setAktif] = useState('1')
   const [edit, setEdit] = useState<Pegawai | null>(null)
+  const [unggah, setUnggah] = useState(false)
 
   const list = pegawai
     .filter((p) => (!jenis || p.jenis === jenis) && (aktif === '' || p.aktif === (aktif === '1')))
@@ -48,6 +50,7 @@ export default function PegawaiPage() {
   return (
     <div>
       <PageHead title="Guru & Pegawai" sub="Pendidik, tenaga kependidikan, dan pegawai yayasan">
+        <Btn icon="upload" onClick={() => setUnggah(true)}>Template &amp; Unggah</Btn>
         <Btn icon="download" onClick={exportCsv}>Ekspor CSV</Btn>
         <Btn icon="plus" kind="primary" onClick={() => setEdit(pegawaiBaru((jenis || 'Guru') as JenisPegawai))}>Tambah</Btn>
       </PageHead>
@@ -64,7 +67,7 @@ export default function PegawaiPage() {
           <select aria-label="Saring status aktif" value={aktif} onChange={(e) => setAktif(e.target.value)}><option value="1">Aktif</option><option value="0">Nonaktif</option><option value="">Semua</option></select>
         </div>
       }>
-        {list.length === 0 ? <Empty>Belum ada data guru / pegawai.</Empty> : (
+        {list.length === 0 ? <Empty>Belum ada data. Klik <b>Tambah</b> atau gunakan <b>Template &amp; Unggah</b> untuk memasukkan banyak data sekaligus dari Excel.</Empty> : (
           <div className="table-wrap">
             <table className="tbl">
               <thead><tr><th></th><th>Nama</th><th>NIP</th><th>NUPTK</th><th className="c">L/P</th><th>Jenis</th><th>Jabatan</th><th>Status</th><th>Mapel diampu</th><th className="num">JP</th><th></th></tr></thead>
@@ -90,6 +93,7 @@ export default function PegawaiPage() {
           </div>
         )}
       </Card>
+      {unggah && <UnggahData jenis="pegawai" onClose={() => setUnggah(false)} />}
       {edit && <PegawaiForm key={edit.id} initial={edit} onClose={() => setEdit(null)} onLagi={(j) => setEdit(pegawaiBaru(j))} />}
     </div>
   )

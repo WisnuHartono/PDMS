@@ -81,7 +81,7 @@ const dok = (id: string, nama: string, ket: string, berlaku = false): ItemDef =>
 const anak: Bidang = {
   id: 'anak', no: '01', nama: 'Administrasi Anak Didik', ket: 'Data dan rekam jejak peserta didik', tema: 'hijau', ikon: 'anak',
   items: [
-    hal('siswa', 'Data Peserta Didik', 'Identitas, orang tua/wali, foto, impor CSV'),
+    hal('siswa', 'Data Peserta Didik', 'Identitas, orang tua/wali, foto, unggah Excel'),
     hal('induk', 'Buku Induk', 'Buku induk resmi dan cetak lembar induk'),
     hal('absensiSiswa', 'Daftar Hadir Peserta Didik', 'Absensi harian dan rekap bulanan'),
     hal('rapor', 'Rapor', 'Catatan wali kelas dan cetak rapor'),

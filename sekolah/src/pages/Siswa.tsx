@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { FormBagian, Hitungan, IsianAlamat, Kombo, Nomor, Pilihan, Saran, StatusForm, TombolWa, Usul, salahNomor, useJaga } from '../FormBagian'
 import { HUBUNGAN, JARAK, KEBUTUHAN, PEKERJAAN, PENDIDIKAN, PENGHASILAN, TRANSPORTASI, bacaNik, emailSah, imt, lama, nisBerikut, usiaTidakLazim } from '../isian'
 import { alamatLengkap } from '../print'
@@ -6,8 +6,8 @@ import { Icon } from '../icons'
 import { put, remove, useCol, useSekolah } from '../store'
 import { AGAMA, JENJANG, type Jenjang, type OrangTua, type Siswa, type StatusSiswa } from '../types'
 import { Avatar, Btn, Card, Empty, Field, Inp, Modal, PageHead, Ringkas, Sel, toast, tanya } from '../ui'
-import { download, fmtTanggal, readFileAsText, toCsv, uid, umur } from '../util'
-import { parseCsv } from '../csv'
+import { download, fmtTanggal, toCsv, uid, umur } from '../util'
+import { UnggahData } from '../UnggahData'
 
 const STATUS: StatusSiswa[] = ['Aktif', 'Lulus', 'Mutasi Keluar', 'Keluar', 'Meninggal']
 
@@ -22,7 +22,7 @@ export default function SiswaPage() {
   const [jenjang, setJenjang] = useState('')
   const [status, setStatus] = useState('Aktif')
   const [edit, setEdit] = useState<Siswa | null>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
+  const [unggah, setUnggah] = useState(false)
 
   const rombelOf = useMemo(() => {
     const m = new Map<string, string>()
@@ -43,34 +43,10 @@ export default function SiswaPage() {
     download('peserta-didik.csv', toCsv(rows), 'text/csv')
   }
 
-  const importCsv = async (f: File) => {
-    const rows = parseCsv(await readFileAsText(f))
-    const [head, ...body] = rows
-    if (!head) return
-    const idx = (n: string) => head.findIndex((h) => h.trim().toLowerCase() === n.toLowerCase())
-    const col = (r: string[], n: string) => { const i = idx(n); return i >= 0 ? r[i]?.trim() || undefined : undefined }
-    let n = 0
-    for (const r of body) {
-      const nama = col(r, 'Nama')
-      if (!nama) continue
-      const j = (col(r, 'Jenjang') ?? 'SD').toUpperCase() as Jenjang
-      const s: Siswa = {
-        ...siswaBaru(JENJANG.includes(j) ? j : 'SD'),
-        noInduk: col(r, 'No Induk') ?? '', nisn: col(r, 'NISN'), nama, jk: col(r, 'JK') === 'P' ? 'P' : 'L',
-        tempatLahir: col(r, 'Tempat Lahir'), tanggalLahir: col(r, 'Tanggal Lahir'), agama: col(r, 'Agama'), alamat: col(r, 'Alamat'),
-        telepon: col(r, 'Telepon'), ayah: { nama: col(r, 'Nama Ayah') }, ibu: { nama: col(r, 'Nama Ibu') },
-      }
-      await put('siswa', s)
-      n++
-    }
-    toast(`${n} peserta didik diimpor`)
-  }
-
   return (
     <div>
       <PageHead title="Peserta Didik" sub="Identitas siswa / peserta didik dari PAUD sampai SMA">
-        <Btn icon="upload" onClick={() => fileRef.current?.click()}>Impor CSV</Btn>
-        <input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importCsv(f); e.target.value = '' }} />
+        <Btn icon="upload" onClick={() => setUnggah(true)}>Template &amp; Unggah</Btn>
         <Btn icon="download" onClick={exportCsv}>Ekspor CSV</Btn>
         <Btn icon="plus" kind="primary" onClick={() => setEdit(siswaBaru((jenjang || 'SD') as Jenjang))}>Tambah Siswa</Btn>
       </PageHead>
@@ -87,7 +63,7 @@ export default function SiswaPage() {
           <select aria-label="Saring status" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Semua status</option>{STATUS.map((j) => <option key={j}>{j}</option>)}</select>
         </div>
       }>
-        {list.length === 0 ? <Empty>Belum ada data. Klik <b>Tambah Siswa</b> atau impor dari CSV (kolom: No Induk, NISN, Nama, JK, Tempat Lahir, Tanggal Lahir, Agama, Jenjang, Alamat, Nama Ayah, Nama Ibu, Telepon).</Empty> : (
+        {list.length === 0 ? <Empty>Belum ada data. Klik <b>Tambah Siswa</b> atau gunakan <b>Template &amp; Unggah</b> untuk memasukkan banyak data sekaligus dari Excel.</Empty> : (
           <div className="table-wrap">
             <table className="tbl">
               <thead><tr><th></th><th>No Induk</th><th>NISN</th><th>Nama</th><th className="c">L/P</th><th>Tempat, Tgl Lahir</th><th className="c">Jenjang</th><th className="c">Kelas</th><th>Status</th><th></th></tr></thead>
@@ -110,6 +86,7 @@ export default function SiswaPage() {
           </div>
         )}
       </Card>
+      {unggah && <UnggahData jenis="siswa" onClose={() => setUnggah(false)} />}
       {edit && <SiswaForm key={edit.id} initial={edit} onClose={() => setEdit(null)} onLagi={(j) => setEdit(siswaBaru(j))} />}
     </div>
   )

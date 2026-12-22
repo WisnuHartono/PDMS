@@ -1557,11 +1557,25 @@ ul.lampiran { display: grid; gap: 6px; } ul.lampiran:empty { display: none; } ul
 .form-grid.tiga { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* Judul grup menu: pita beraksen, warnanya ikut tema (sidebar gelap maupun terang) */
 .sidebar .side-group, .sidebar > div:first-child .side-group {
-  margin: 10px 10px 4px; padding: 5px 10px; border: 0; border-left: 3px solid var(--side-on-line, #fbbf24); border-radius: 4px 7px 7px 4px;
+  margin: 10px 0 4px; padding: 5px 20px; border: 0; border-radius: 0;
   background: color-mix(in srgb, var(--side-on-line, #fbbf24) 17%, transparent); color: var(--side-grp-t, #fff);
   font-size: 11px; line-height: 1.35; font-weight: 800; opacity: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-@media (max-height: 860px) { .sidebar .side-group, .sidebar > div:first-child .side-group { margin: 6px 10px 2px; padding: 3px 10px; } }
+@media (max-height: 860px) { .sidebar .side-group, .sidebar > div:first-child .side-group { margin: 6px 0 2px; padding: 3px 20px; } }
+/* Bilah gulir disembunyikan agar latar judul grup memenuhi lebar sidebar; roda, sentuh, dan papan tik tetap menggulir */
+.sidebar { scrollbar-width: none; scrollbar-gutter: auto; } .sidebar::-webkit-scrollbar { width: 0; }
+/* Template & unggah data */
+.ud-dua { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; } .ud-dua h4.sec { margin-top: 0; } .ud-dua p { margin: 12px 0 0; line-height: 1.5; }
+.ud-unduh { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 16px; margin-bottom: 10px; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: inherit; font: inherit; cursor: pointer; }
+.ud-unduh .ico { color: var(--accent); flex: none; } .ud-unduh span { display: grid; gap: 2px; } .ud-unduh small, .ud-jatuh small { color: var(--muted); font-size: 12px; }
+.ud-unduh:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); } .ud-unduh:disabled { opacity: .55; cursor: default; }
+.ud-jatuh { position: relative; display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 138px; padding: 16px; text-align: center; border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 10px; cursor: pointer; }
+.ud-jatuh .ico { color: var(--accent); } .ud-jatuh:hover, .ud-jatuh.on, .ud-jatuh:focus-within { background: var(--accent-soft); border-color: var(--accent); } .ud-jatuh input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.ud-galat { padding: 10px 12px; border-radius: 8px; background: #fdecec; color: #9b1c1c; }
+.ud-saring { justify-content: space-between; margin: 14px 0 8px; } .ud-nama { min-width: 0; overflow-wrap: anywhere; } .ud-tabel { max-height: 46vh; overflow: auto; border: 1px solid var(--line); border-radius: 10px; margin-top: 8px; } .ud-tabel thead th { position: sticky; top: 0; z-index: 1; } .ud-tabel td { vertical-align: top; }
+.ud-beda { min-width: 260px; } .ud-beda ul { margin: 0; padding: 0; list-style: none; line-height: 1.5; } .ud-beda s { color: var(--muted); } .ud-cat { color: #9a4b00; }
+@media (max-width: 760px) { .ud-dua { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
+
 /* ---------- Formulir siswa / guru / karyawan ---------- */
 .modal.besar { width: min(1280px, 100%); height: calc(100dvh - 32px); border-radius: 14px; }
 .modal.besar .modal-b { padding: 0; overflow: hidden; flex: 1; min-height: 0; }
