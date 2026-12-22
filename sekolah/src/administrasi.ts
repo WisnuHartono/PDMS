@@ -2,6 +2,8 @@
 // Setiap bidang berisi: tautan ke modul yang sudah ada, buku/register (tabel + formulir + cetak),
 // dan daftar dokumen wajib (status ada/belum, nomor, masa berlaku, lampiran PDF).
 // Register didefinisikan secara deklaratif sehingga mudah ditambah tanpa membuat halaman baru.
+import { NAMA_RUMPUN } from './bankMapel'
+import { BAGIAN_BANK, NAMA_TINGKAT } from './deskripsiRapor'
 import { getSekolah, getState, put } from './store'
 import { bkuDariRegister, hapusBku } from './bku'
 import { bacaJam, bentrokDengan } from './jadwal'
@@ -268,6 +270,16 @@ const guru: Bidang = {
         { k: 'usia', l: 'Kelompok usia', t: 'select', opsi: ['Semua', '2-3 tahun', '3-4 tahun', '4-5 tahun', '5-6 tahun'], daftar: true },
         { k: 'capaian', l: 'Capaian', t: 'select', opsi: ['BB', 'MB', 'BSH', 'BSB'], wajib: true, daftar: true },
         { k: 'teks', l: 'Teks narasi (pakai {nama} untuk nama anak)', t: 'textarea', span: 4, wajib: true, daftar: true },
+      ],
+    }),
+    reg({
+      id: 'bank-deskripsi', nama: 'Bank Deskripsi Rapor SD, SMP, SMA, SMK, PKBM', ket: 'Kalimat buatan sekolah untuk deskripsi rapor otomatis. Bila ada yang cocok, kalimat ini dipakai lebih dulu daripada kalimat bawaan.',
+      fields: [
+        { k: 'jenjang', l: 'Jenjang', t: 'select', opsi: ['Semua', 'SD', 'SMP', 'SMA', 'SMK', 'PKBM'], daftar: true },
+        { k: 'rumpun', l: 'Kelompok mapel', t: 'select', opsi: ['Semua', ...Object.values(NAMA_RUMPUN)], daftar: true },
+        { k: 'bagian', l: 'Bagian kalimat', t: 'select', opsi: [...BAGIAN_BANK], wajib: true, daftar: true },
+        { k: 'tingkat', l: 'Tingkat capaian', t: 'select', opsi: ['Semua', ...Object.values(NAMA_TINGKAT)], daftar: true },
+        { k: 'teks', l: 'Kalimat (pakai {nama}, {mapel}, dan {tp} untuk tujuan pembelajaran)', t: 'textarea', span: 4, wajib: true, daftar: true },
       ],
     }),
     dok('kosp-guru', 'Capaian Pembelajaran per Fase', 'Salinan CP terbaru dari BSKAP'),

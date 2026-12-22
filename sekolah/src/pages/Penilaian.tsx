@@ -1,3 +1,4 @@
+import { KUNCI_FOTO, fotoDari, simpanFoto } from '../fotoKegiatan'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getKurikulum, type Baris } from '../curricula'
 import { aiSiap, isiNama, variasiHint, jalankanBatch, panggilAi, promptMapel, promptPaud, systemPrompt } from '../ai'
@@ -199,7 +200,7 @@ export default function Penilaian() {
               <tbody>
                 {anggota.map((s, i) => {
                   const row = data[s.id]
-                  const h = kur.hitung(row, tujuan, kkm)
+                  const h = kur.hitung(row, tujuan, kkm, { nama: s.namaPanggilan || s.nama.split(' ')[0], mapel: m.nama, jenjang: r.jenjang })
                   return (
                     <tr key={s.id}>
                       <td className="num">{i + 1}</td><td className="nowrap"><b>{s.nama}</b></td>
@@ -240,9 +241,19 @@ export default function Penilaian() {
                           <Btn kind="ghost" icon="refresh" disabled={!row?.capaian} title={row?.capaian ? 'Susun narasi dari capaian, tujuan pembelajaran, usia, dan bank narasi' : 'Pilih capaian dulu'}
                             onClick={() => { const v = (varian[s.id] ?? 0) + 1; setVarian((x) => ({ ...x, [s.id]: v })); const t = narasiUntuk(s.id, v); if (t) setCell(s.id, 'deskripsi', t) }}>Narasi</Btn>
                           {aiOn && <Btn kind="ghost" icon="ai" disabled={!row?.capaian || sibukAi[s.id]} title="Susun narasi dengan AI dari capaian dan tujuan" onClick={() => narasiAiSatu(s.id)}>{sibukAi[s.id] ? '…' : 'AI'}</Btn>}
-                          {typeof row?.foto === 'string'
-                            ? <div><img src={row.foto} alt="Foto kegiatan" className="paud-foto" /><Btn kind="ghost" icon="trash" onClick={() => setCell(s.id, 'foto', undefined)}>Foto</Btn></div>
-                            : <label className="btn btn-ghost" title="Foto kegiatan untuk rapor"><input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) setCell(s.id, 'foto', await fotoKecil(f, 640)); e.target.value = '' }} />+ Foto</label>}
+                          {(() => {
+                            const foto = fotoDari(row), atur = (xs: string[]) => { for (const [k, v] of Object.entries(simpanFoto(xs))) setCell(s.id, k, v) }
+                            return (
+                              <div className="paud-foto-isi">
+                                {foto.map((f, j) => <span key={j}><img src={f} alt={`Foto kegiatan ${j + 1}`} /><button type="button" aria-label={`Hapus foto ${j + 1} ${s.nama}`} title="Hapus foto" onClick={() => atur(foto.filter((_, x) => x !== j))}>×</button></span>)}
+                                {foto.length < KUNCI_FOTO.length && <label title={`Foto kegiatan untuk rapor, paling banyak ${KUNCI_FOTO.length}`}><input type="file" accept="image/*" multiple aria-label={`Tambah foto kegiatan ${s.nama}`} onChange={async (e) => {
+                                  const pilih = [...(e.target.files ?? [])], muat = pilih.slice(0, KUNCI_FOTO.length - foto.length); e.target.value = ''
+                                  try { atur([...foto, ...await Promise.all(muat.map((f) => fotoKecil(f, 640)))]) } catch { toast('Foto tidak dapat dibaca. Pakai berkas JPG atau PNG.'); return }
+                                  if (pilih.length > muat.length) toast(`Paling banyak ${KUNCI_FOTO.length} foto. ${pilih.length - muat.length} foto tidak dimasukkan.`)
+                                }} />+ Foto<small>{foto.length}/{KUNCI_FOTO.length}</small></label>}
+                              </div>
+                            )
+                          })()}
                         </td>
                       )}
                     </tr>

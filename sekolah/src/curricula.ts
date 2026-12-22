@@ -1,7 +1,9 @@
+import { gabung, haluskanTp } from './bahasaRapor'
 // Definisi kurikulum sebagai data + aturan hitung. Untuk menambah kurikulum baru
 // (mis. kurikulum luar negeri), cukup tambahkan objek `Kurikulum` ke daftar KURIKULUM.
+import { fotoDari, simpanFoto } from './fotoKegiatan'
 import type { Jenjang } from './types'
-import { getGayaDeskripsi, susunDeskripsi } from './deskripsiRapor'
+import { getGayaDeskripsi, susunDeskripsi, type KonteksDeskripsi } from './deskripsiRapor'
 
 export type Baris = Record<string, number | string | undefined>
 
@@ -39,7 +41,7 @@ export interface Kurikulum {
   /** Istilah untuk tujuan pembelajaran (TP / KD / Learning Objective / Elemen). */
   istilahTujuan: string
   komponen: KomponenNilai[]
-  hitung: (baris: Baris | undefined, tujuan: string[], kkm: number) => HasilAkhir
+  hitung: (baris: Baris | undefined, tujuan: string[], kkm: number, konteks?: KonteksDeskripsi) => HasilAkhir
   kolomRapor: KolomRapor[]
   /** Isian naratif non-mapel di rapor (sikap, kokurikuler, dsb). */
   isianRapor: { key: string; label: string; options?: string[]; angka?: boolean; /** boleh pilih beberapa; disimpan dipisah "; " */ pilihan?: string[] }[]
@@ -79,9 +81,10 @@ export function deskripsiMerdeka(baris: Baris | undefined, tujuan: string[], kkm
   // Semua TP tuntas: sorot TP terkuat, dan TP terlemah sebagai ruang peningkatan.
   // Ada TP belum tuntas: sorot TP tuntas terkuat, dan TP belum tuntas sebagai perlu bimbingan.
   const tinggi = rendah.length ? sorted.filter((x) => x.v >= kkm) : sorted.slice(0, Math.max(1, Math.min(2, sorted.length - 1)))
-  if (tinggi.length) parts.push(`Menunjukkan penguasaan yang baik dalam ${tinggi.slice(0, 2).map((x) => lcFirst(x.t)).join(' dan ')}.`)
-  if (rendah.length) parts.push(`Perlu bimbingan dalam ${rendah.slice(0, 2).map((x) => lcFirst(x.t)).join(' dan ')}.`)
-  else if (sorted.length > 1) parts.push(`Perlu peningkatan dalam ${lcFirst(sorted[sorted.length - 1].t)}.`)
+  const sebut = (xs: typeof s) => gabung(xs.slice(0, 2).map((x) => haluskanTp(x.t)))
+  if (tinggi.length) parts.push(`Sudah baik dalam ${sebut(tinggi)}.`)
+  if (rendah.length) parts.push(`Perlu bimbingan dalam ${sebut(rendah)}.`)
+  else if (sorted.length > 1) parts.push(`Masih dapat ditingkatkan dalam ${sebut(sorted.slice(-1))}.`)
   return parts.join(' ')
 }
 
@@ -114,12 +117,12 @@ const MERDEKA: Kurikulum = {
     { key: 'sas', label: 'SAS', type: 'number', width: 64 },
     { key: 'deskripsi', label: 'Deskripsi manual (opsional)', type: 'text', width: 260 },
   ],
-  hitung(b, tujuan, kkm) {
+  hitung(b, tujuan, kkm, konteks) {
     const lm = avg(tpScores(b, tujuan).map((x) => x.v))
     const sas = num(b?.sas)
     const nilai = round(avg([lm, sas]))
     const manual = b?.modeDesk === 'otomatis' ? '' : typeof b?.deskripsi === 'string' && b.deskripsi.trim() ? b.deskripsi.trim() : ''
-    const otomatis = getGayaDeskripsi() === 'ringkas' ? deskripsiMerdeka(b, tujuan, kkm) : susunDeskripsi({ tp: tpScores(b, tujuan), akhir: sas, nilai, kkm, variasi: num(b?.variasiDesk) })
+    const otomatis = getGayaDeskripsi() === 'ringkas' ? deskripsiMerdeka(b, tujuan, kkm) : susunDeskripsi({ ...konteks, tp: tpScores(b, tujuan), akhir: sas, nilai, kkm, variasi: num(b?.variasiDesk) })
     return { nilai, deskripsi: manual || otomatis }
   },
   kolomRapor: [
@@ -142,7 +145,7 @@ const K13: Kurikulum = {
     { key: 'pas', label: 'PAS', type: 'number', width: 60 },
     { key: 'ket', label: 'Keterampilan', type: 'number', width: 90 },
   ],
-  hitung(b, tujuan, kkm) {
+  hitung(b, tujuan, kkm, konteks) {
     const s = tpScores(b, tujuan)
     const nh = avg(s.map((x) => x.v))
     const pas = num(b?.pas)
@@ -153,7 +156,7 @@ const K13: Kurikulum = {
     const pred = predikatK13(nilai, kkm)
     const kata = { A: 'Sangat baik', B: 'Baik', C: 'Cukup', D: 'Perlu bimbingan' }
     let deskripsi = ''
-    if (getGayaDeskripsi() !== 'ringkas') deskripsi = susunDeskripsi({ tp: s, akhir: pas, nilai, kkm, variasi: num(b?.variasiDesk) })
+    if (getGayaDeskripsi() !== 'ringkas') deskripsi = susunDeskripsi({ ...konteks, tp: s, akhir: pas, nilai, kkm, variasi: num(b?.variasiDesk) })
     else if (sorted.length && pred) {
       deskripsi = `${kata[pred as keyof typeof kata]} dalam ${lcFirst(sorted[0].t)}`
       if (sorted.length > 1) deskripsi += `, perlu peningkatan dalam ${lcFirst(sorted[sorted.length - 1].t)}`
@@ -198,7 +201,7 @@ const PAUD: Kurikulum = {
   ],
   hitung(b) {
     const c = typeof b?.capaian === 'string' ? b.capaian : undefined
-    return { predikat: c ? CAPAIAN_PAUD_LABEL[c] ?? c : undefined, deskripsi: typeof b?.deskripsi === 'string' ? b.deskripsi : '', extra: { capaian: c, foto: typeof b?.foto === 'string' ? b.foto : undefined } }
+    return { predikat: c ? CAPAIAN_PAUD_LABEL[c] ?? c : undefined, deskripsi: typeof b?.deskripsi === 'string' ? b.deskripsi : '', extra: { capaian: c, ...simpanFoto(fotoDari(b)) } }
   },
   kolomRapor: [
     { label: 'Capaian', width: '150px', align: 'center', get: (h) => h.predikat },

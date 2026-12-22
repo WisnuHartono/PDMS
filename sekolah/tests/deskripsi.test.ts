@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { BANK_DESKRIPSI, setGayaDeskripsi, susunDeskripsi, tingkatDari } from '../src/deskripsiRapor'
+import { setGayaDeskripsi, susunDeskripsi, tingkatDari } from '../src/deskripsiRapor'
+import { UMUM } from '../src/bankMapel'
 
 const tp = (...v: number[]) => v.map((x, i) => ({ t: `materi ${i + 1}`, v: x }))
 
@@ -25,11 +26,11 @@ describe('deskripsi rapor otomatis', () => {
     expect(a).not.toContain('{tp}')
   })
   it('bank memiliki isi tiap tingkat', () => {
-    for (const k of [1, 2, 3, 4, 5] as const) expect(BANK_DESKRIPSI.UMUM[k].length).toBeGreaterThanOrEqual(4)
+    for (const k of [1, 2, 3, 4, 5] as const) expect(UMUM[k].length).toBeGreaterThanOrEqual(4)
   })
   it('nilai rendah menyebut bimbingan', () => {
     const d = susunDeskripsi({ tp: tp(50, 55), akhir: 50, nilai: 52, kkm: 75, gaya: 'lengkap' })
-    expect(d.toLowerCase()).toMatch(/bimbing|pendampingan|remedi|penguatan|ulang/)
+    expect(d.toLowerCase()).toMatch(/bimbing|pendampingan|remedi|penguatan|ulang|dipelajari kembali|pendamping/)
   })
 })
 

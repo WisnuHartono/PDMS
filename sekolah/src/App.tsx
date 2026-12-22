@@ -15,7 +15,7 @@ import { terapkanTema } from './tema'
 import { kertasDari, MARGIN } from './kertas'
 import { terapkanPengaman } from './pengaman'
 import { setBatasGrade } from './curricula'
-import { setGayaDeskripsi } from './deskripsiRapor'
+import { setBankSekolah, setGayaDeskripsi } from './deskripsiRapor'
 import { Lonceng } from './Notifikasi'
 import { ChipTrial } from './pages/Lisensi'
 import { BrandApp, LogoSekolah, tampilanDari, terapkanHuruf, terapkanTandaAir, tinggiBrand } from './logo'
@@ -109,8 +109,10 @@ export default function App() {
     if (!st) { st = document.createElement('style'); st.id = 'simas-kertas'; document.head.appendChild(st) }
     st.textContent = `@page { size: ${k.w}mm ${k.h}mm; margin: ${MARGIN.potret.y}mm ${MARGIN.potret.x}mm ${MARGIN.potret.b}mm; } @page landscape { size: ${k.h}mm ${k.w}mm; margin: ${MARGIN.lanskap.y}mm ${MARGIN.lanskap.x}mm ${MARGIN.lanskap.b}mm; } @page label { size: ${k.w}mm ${k.h}mm; margin: 0; }`
   }, [sekolah.ukuranKertas])
+  const arsipBank = useCol('arsip')
   const jmlInvalid = useValidasi().filter((t) => t.level === 'invalid').length
   setGayaDeskripsi(sekolah.gayaDeskripsi)
+  setBankSekolah(arsipBank)
   setBatasGrade(sekolah.batasGrade)
   const tm = tampilanDari(sekolah)
   useEffect(() => { terapkanHuruf(tampilanDari({ tampilan: sekolah.tampilan })) }, [sekolah.tampilan])

@@ -1,4 +1,5 @@
 // Penyusunan data rapor + dokumen cetak rapor per siswa.
+import { BarisFoto, fotoDari } from './fotoKegiatan'
 import { getKurikulum } from './curricula'
 import { asesmenFinal, skalaDari } from './asesmen'
 import { KopSurat } from './print'
@@ -27,7 +28,7 @@ export function dataRapor(siswa: Siswa, r: Rombel, semester: 1 | 2) {
   const mapel = st.mapel.filter((m) => m.jenjang.includes(r.jenjang)).sort((a, b) => a.urutan - b.urutan)
   const baris = mapel.map((m) => {
     const lembar = st.nilai.find((n) => n.id === `${r.tahunAjaran}|${semester}|${r.id}|${m.id}`)
-    const h = kur.hitung(lembar?.data[siswa.id], lembar?.tujuan ?? [], m.kkm ?? 70)
+    const h = kur.hitung(lembar?.data[siswa.id], lembar?.tujuan ?? [], m.kkm ?? 70, { nama: siswa.namaPanggilan || siswa.nama.split(' ')[0], mapel: m.nama, jenjang: r.jenjang })
     return { mapel: m, hasil: h, ada: !!lembar?.data[siswa.id] }
   })
   const catatan: CatatanRapor | undefined = st.rapor.find((c) => c.id === catatanId(r.tahunAjaran, semester, siswa.id))
@@ -39,7 +40,7 @@ export function dataRapor(siswa: Siswa, r: Rombel, semester: 1 | 2) {
     alpa: catatan?.alpaManual ?? rek?.A ?? 0,
   }
   const asesmen = asesmenFinal(st.arsip, r.tahunAjaran, semester, siswa.id)
-  return { kur, baris, catatan, hadir, asesmen }
+  return { kur, baris, catatan, hadir, asesmen, masuk: (rek?.H ?? 0) + (rek?.T ?? 0) }
 }
 
 export function RaporDoc({ siswa, rombel, semester }: { siswa: Siswa; rombel: Rombel; semester: 1 | 2 }) {
@@ -74,8 +75,9 @@ export function RaporDoc({ siswa, rombel, semester }: { siswa: Siswa; rombel: Ro
             <div key={b.mapel.id} className="box paud-el">
               <div className="box-h" style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}><span>{b.mapel.nama}</span>{!s.raporPaudTanpaSkala && b.ada && b.hasil.extra?.capaian ? <span style={{ whiteSpace: 'nowrap' }}><span className="bintang">{bintang(String(b.hasil.extra.capaian))}</span> {b.hasil.predikat}</span> : null}</div>
               <div className="box-b pre">
-                {typeof b.hasil.extra?.foto === 'string' && <img src={b.hasil.extra.foto} alt="" className="paud-foto" />}
+                {fotoDari(b.hasil.extra).length === 1 && <BarisFoto foto={fotoDari(b.hasil.extra)} alt={`Foto kegiatan ${b.mapel.nama}`} />}
                 {b.ada ? b.hasil.deskripsi : ' '}
+                {fotoDari(b.hasil.extra).length > 1 && <BarisFoto foto={fotoDari(b.hasil.extra)} alt={`Foto kegiatan ${b.mapel.nama}`} />}
               </div>
             </div>
           ))}

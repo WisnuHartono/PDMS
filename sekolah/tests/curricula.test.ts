@@ -12,11 +12,11 @@ describe('Kurikulum Merdeka', () => {
   })
   it('deskripsi menyorot TP tuntas dan TP yang perlu bimbingan', () => {
     const d = deskripsiMerdeka({ tp0: 90, tp1: 60, tp2: 80 }, TP, 70)
-    expect(d).toBe('Menunjukkan penguasaan yang baik dalam menjumlahkan pecahan dan membaca diagram. Perlu bimbingan dalam mengukur luas.')
+    expect(d).toBe('Sudah baik dalam menjumlahkan pecahan dan membaca diagram. Perlu bimbingan dalam mengukur luas.')
   })
   it('semua tuntas: TP terlemah tidak disebut dua kali', () => {
     const d = deskripsiMerdeka({ tp0: 90, tp1: 80 }, TP.slice(0, 2), 70)
-    expect(d).toBe('Menunjukkan penguasaan yang baik dalam menjumlahkan pecahan. Perlu peningkatan dalam mengukur luas.')
+    expect(d).toBe('Sudah baik dalam menjumlahkan pecahan. Masih dapat ditingkatkan dalam mengukur luas.')
   })
   it('deskripsi manual menggantikan deskripsi otomatis', () => {
     expect(k.hitung({ tp0: 90, deskripsi: 'Catatan guru' }, TP, 70).deskripsi).toBe('Catatan guru')

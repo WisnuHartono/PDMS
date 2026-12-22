@@ -1,5 +1,6 @@
 // Integrasi AI untuk narasi rapor. Prinsip: nilai & kategori dihitung LOKAL, AI hanya merangkai kalimat.
 // Nama murid tidak dikirim (diganti penanda {NAMA} lalu diisi kembali di perangkat); NIS/NIK tidak pernah dikirim.
+import { FRASA_KAKU } from './bahasaRapor'
 import type { AiSetting } from './types'
 
 export const AI_DEFAULT: AiSetting = {
@@ -134,7 +135,7 @@ export function systemPrompt(a: AiSetting, jenis: 'mapel' | 'paud' | 'catatan' |
   if (jenis === 'asesmen') dasar.push('Ini narasi hasil asesmen sikap/perkembangan: rangkum pola dari skor dan bukti observasi guru; rujuk bukti bila ada, jangan menambah kejadian baru.')
   if (jenis === 'paud') dasar.push('Ini rapor PAUD: gunakan bahasa yang menggambarkan perkembangan anak berdasarkan capaian (BB=Belum Berkembang, MB=Mulai Berkembang, BSH=Berkembang Sesuai Harapan, BSB=Berkembang Sangat Baik) tanpa membandingkan dengan anak lain.')
   if (a.humanize !== false) dasar.push(
-    'GAYA MANUSIA: tulis seperti guru yang mengenal murid dan menulis sendiri, bukan seperti mesin. Variasikan panjang kalimat (campur kalimat pendek dan sedang), pakai kata sehari-hari yang tetap sopan, hindari frasa klise ("senantiasa", "luar biasa", "diharapkan terus", "dalam hal ini"), hindari tanda pisah panjang (—), hindari daftar tiga serangkai yang seragam, dan jangan mengulang pola pembuka yang sama. Boleh ada sedikit nada pribadi yang wajar, tetapi tetap berbasis data dan tidak berlebihan.')
+    'GAYA MANUSIA: tulis seperti guru yang mengenal murid dan menulis sendiri, bukan seperti mesin. Variasikan panjang kalimat (campur kalimat pendek dan sedang), pakai kata sehari-hari yang tetap sopan, hindari frasa klise (' + FRASA_KAKU.map((x) => `"${x}"`).join(', ') + '), hindari tanda pisah panjang (—), hindari daftar tiga serangkai yang seragam, dan jangan mengulang pola pembuka yang sama. Boleh ada sedikit nada pribadi yang wajar, tetapi tetap berbasis data dan tidak berlebihan.')
   if (a.instruksi?.trim()) dasar.push(`Instruksi tambahan dari guru: ${a.instruksi.trim().slice(0, 400)}`)
   return dasar.join('\n')
 }

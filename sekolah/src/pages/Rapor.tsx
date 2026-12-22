@@ -1,3 +1,4 @@
+import { buatCatatanWali } from '../catatanWali'
 import { useState } from 'react'
 import { getKurikulum } from '../curricula'
 import { aiSiap, isiNama, variasiHint, panggilAi, promptCatatan, systemPrompt } from '../ai'
@@ -112,6 +113,19 @@ function CatatanForm({ siswa, rombel, semester, onClose }: { siswa: Siswa; rombe
     } catch (e) { toast((e as Error).message) }
     setSibuk(false)
   }
+  const [varWali, setVarWali] = useState(0)
+  const catatanBank = () => {
+    const d = dataRapor(siswa, rombel, semester)
+    const t = buatCatatanWali({
+      nama: siswa.namaPanggilan || siswa.nama.split(' ')[0], jenjang: rombel.jenjang, benih: siswa.id, variasi: varWali,
+      mapel: d.baris.map((b) => ({ nama: b.mapel.nama, nilai: b.hasil.nilai, kkm: b.mapel.kkm ?? 70 })),
+      capaian: kur.naratif ? d.baris.map((b) => ({ nama: b.mapel.nama, kode: String(b.hasil.extra?.capaian ?? '') })) : undefined,
+      hadir: { sakit: c.sakitManual ?? d.hadir.sakit, izin: c.izinManual ?? d.hadir.izin, alpa: c.alpaManual ?? d.hadir.alpa, masuk: d.masuk }, ekskul: c.ekskul,
+    })
+    if (!t) return toast('Isi nilai atau capaian mata pelajaran dulu agar catatan sesuai data.')
+    set({ catatanWali: t }); setVarWali(varWali + 1)
+    toast('Catatan diisi dari bank. Periksa dan sunting sebelum disimpan.')
+  }
   const numOrU = (v: string) => (v === '' ? undefined : Number(v))
   return (
     <Modal title={`Catatan Rapor · ${siswa.nama}`} onClose={onClose} wide footer={<><Btn onClick={onClose}>Batal</Btn><Btn kind="primary" onClick={async () => { await put('rapor', c); toast('Catatan rapor disimpan'); onClose() }}>Simpan</Btn></>}>
@@ -161,6 +175,7 @@ function CatatanForm({ siswa, rombel, semester, onClose }: { siswa: Siswa; rombe
       </div>
       <div className="form-grid">
         <Field label="Catatan wali kelas" span={4}><textarea rows={3} value={c.catatanWali ?? ''} onChange={(e) => set({ catatanWali: e.target.value })} /></Field>
+        <div className="span-4"><Btn icon="refresh" onClick={catatanBank} title="Susun catatan dari nilai, kehadiran, dan ekstrakurikuler. Klik lagi untuk kalimat lain.">{varWali ? 'Kalimat lain' : 'Isi dari bank narasi'}</Btn> <span className="muted small">Mengganti teks di atas. Klik lagi untuk pilihan kalimat lain.</span></div>
         {aiSiap(sekolah.ai) && <div className="span-3"><Btn icon="ai" onClick={catatanAi} disabled={sibuk} title="Susun catatan dari seluruh nilai/capaian, kehadiran, dan ekstrakurikuler">{sibuk ? 'Menyusun…' : 'Susun catatan dengan AI'}</Btn> <span className="muted small">Nama tidak dikirim ke AI. Hasil dapat disunting.</span></div>}
         <Field label="Keputusan (akhir tahun)" span={4}><input value={c.keputusan ?? ''} placeholder="mis. Naik ke kelas 5 / Lulus" onChange={(e) => set({ keputusan: e.target.value })} /></Field>
       </div>

@@ -98,15 +98,15 @@ export function PapanHadir({ lembar, orang, pilihan, lalu, jam, judul, aksi, ses
       {!tampil.length ? <Empty icon="absensi">{ids.length ? 'Tidak ada nama yang cocok dengan saringan ini.' : 'Belum ada anggota.'}</Empty> : (
         <div className={`ph-papan ${baris ? 'baris' : ''} ${jam ? 'jam' : ''}`} ref={papan} onKeyDown={tombol}>
           {tampil.map((o, i) => {
-            const c = data[o.id], l = lalu?.data[o.id]?.status, perluKet = c && (c.status !== 'H' || !!c.ket || catatan === o.id)
+            const c = data[o.id], l = lalu?.data[o.id]?.status, perluKet = baris || (c && (c.status !== 'H' || !!c.ket || catatan === o.id))
             return (
               <article key={o.id} className={`ph-kartu ${c ? `on st-${c.status}` : ''}`} data-id={o.id} tabIndex={i ? -1 : 0} role="group" aria-label={`${o.nama}: ${c ? STATUS_HADIR_LABEL[c.status] : 'belum diisi'}`}>
                 <button className="ph-orang" tabIndex={-1} title="Tandai hadir" onClick={() => tandai(o.id, 'H')}>
                   <Avatar nama={o.nama} foto={o.foto} size={44} />
-                  <span><b>{o.nama}</b><small>{o.sub}</small>{l && 'SIA'.includes(l) && <em className={`pill st-${l}`}>Sebelumnya {STATUS_HADIR_LABEL[l].toLowerCase()}</em>}</span>
+                  <span><b>{o.nama}</b><small>{o.sub}{baris && !jam && c?.masuk ? ` · masuk ${c.masuk}` : ''}</small>{l && 'SIA'.includes(l) && <em className={`pill st-${l}`}>Sebelumnya {STATUS_HADIR_LABEL[l].toLowerCase()}</em>}</span>
                 </button>
                 <div className="ph-st">
-                  {pilihan.map((s) => <button key={s} tabIndex={-1} className={`st-${s}`} aria-pressed={c?.status === s} aria-label={`${o.nama} ${STATUS_HADIR_LABEL[s]}`} title={STATUS_HADIR_LABEL[s]} onClick={() => tandai(o.id, s)}>{s}</button>)}
+                  {pilihan.map((s) => <button key={s} tabIndex={-1} className={`st-${s}`} aria-pressed={c?.status === s} aria-label={`${o.nama} ${STATUS_HADIR_LABEL[s]}`} title={STATUS_HADIR_LABEL[s]} onClick={() => tandai(o.id, s)}><span className="pd">{s}</span><span className="pj">{STATUS_HADIR_LABEL[s]}</span></button>)}
                 </div>
                 {jam && (
                   <div className="ph-jam">
@@ -114,7 +114,7 @@ export function PapanHadir({ lembar, orang, pilihan, lalu, jam, judul, aksi, ses
                     {hariIni && c?.masuk && !c.pulang ? <Btn onClick={() => catat({ [o.id]: { ...c, pulang: jamKini() } })}>Pulang sekarang</Btn> : (c?.masuk || c?.pulang) && <label>Pulang<input type="time" aria-label={`Jam pulang ${o.nama}`} value={c.pulang ?? ''} onChange={(e) => catat({ [o.id]: { ...c, pulang: e.target.value || undefined } })} /></label>}
                   </div>
                 )}
-                {perluKet ? <input className="ph-cat" list={`${daftarSaran}${c.status}`} aria-label={`Keterangan ${o.nama}`} placeholder="Keterangan" value={c.ket ?? ''} onChange={(e) => simpan({ [o.id]: { ...c, ket: e.target.value || undefined } })} />
+                {perluKet ? <input className="ph-cat" list={c && `${daftarSaran}${c.status}`} disabled={!c} aria-label={`Keterangan ${o.nama}`} placeholder={c ? 'Keterangan' : 'Tandai kehadiran dulu'} value={c?.ket ?? ''} onChange={(e) => c && simpan({ [o.id]: { ...c, ket: e.target.value || undefined } })} />
                   : c && <button className="ph-tambah" tabIndex={-1} onClick={() => setCatatan(o.id)}>+ Catatan{!jam && c.masuk ? ` · masuk ${c.masuk}` : ''}</button>}
               </article>
             )

@@ -295,7 +295,7 @@ export default function Pengaturan() {
                 <select value={s.gayaDeskripsi ?? 'lengkap'} onChange={(e) => set({ gayaDeskripsi: e.target.value as GayaDeskripsi })}>
                   <option value="ringkas">Ringkas - satu kalimat capaian</option>
                   <option value="standar">Standar - capaian, kelemahan, saran</option>
-                  <option value="lengkap">Lengkap - capaian, perbandingan SAS, tren, literasi, saran</option>
+                  <option value="lengkap">Lengkap - capaian, asesmen akhir atau tren, dan saran sesuai mapel</option>
                 </select>
               </Field>
               <p className="muted small">Bank kalimat disusun berdasarkan 5 tingkat capaian (relatif terhadap KKM), tujuan pembelajaran terkuat dan terlemah, selisih nilai akhir semester dengan rata-rata TP, serta tren antar-TP. Deskripsi manual tetap diutamakan.</p>
