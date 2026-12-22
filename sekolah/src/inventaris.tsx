@@ -228,6 +228,14 @@ type Status = 'ada' | 'lain' | 'tidak'
 interface HasilItem { status: Status; kondisi: string; catatan?: string; waktu?: string }
 const KET: Record<Status, string> = { ada: 'Ditemukan', lain: 'Ruang lain', tidak: 'Tidak ditemukan' }
 
+/** Pesan galat kamera beserta tempat memperbaikinya. */
+export function pesanKamera(e: { name?: string; message?: string }) {
+  if (e.name === 'NotAllowedError') return /system/i.test(e.message ?? '') ? 'Izin kamera dimatikan di komputer ini. Di Windows, buka Setelan > Privasi & keamanan > Kamera, lalu izinkan aplikasi desktop dan browser memakai kamera.' : 'Izin kamera ditolak. Izinkan kamera lewat ikon di bilah alamat browser, lalu buka kamera lagi.'
+  if (e.name === 'NotFoundError') return 'Kamera tidak ditemukan di perangkat ini.'
+  if (e.name === 'NotReadableError') return 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi itu, lalu buka kamera lagi.'
+  return `Kamera tidak dapat dipakai: ${e.message ?? 'tidak didukung'}.`
+}
+
 export function Pemindai({ onKode }: { onKode: (k: string) => void }) {
   const vid = useRef<HTMLVideoElement>(null)
   const [galat, setGalat] = useState('')
@@ -259,11 +267,11 @@ export function Pemindai({ onKode }: { onKode: (k: string) => void }) {
           setTimeout(loop, 160)
         }
         loop()
-      } catch (e) { setGalat(`Kamera tidak dapat dipakai: ${(e as Error).message}. Gunakan pemindai USB atau ketik kode.`) }
+      } catch (e) { setGalat(pesanKamera(e as Error)) }
     })()
     return () => { stop = true; stream?.getTracks().forEach((t) => t.stop()) }
   }, [onKode])
-  return galat ? <p className="small bad-t">{galat}</p> : <video ref={vid} className="opn-video" muted playsInline />
+  return galat ? <div className="notice warn" role="alert">{galat} Sementara itu, gunakan pemindai USB atau ketik kode.</div> : <video ref={vid} className="opn-video" muted playsInline />
 }
 
 export function CetakOpname({ a }: { a: Arsip }) {

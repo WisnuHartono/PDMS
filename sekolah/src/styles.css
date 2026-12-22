@@ -1776,6 +1776,12 @@ ul.lampiran { display: grid; gap: 6px; } ul.lampiran:empty { display: none; } ul
 .pk-hasil.info { background: #eff6ff; border-color: #93c5fd; } .pk-hasil.info strong { color: #1e40af; }
 .pk-hasil.bad { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
 .pk-tunggu { padding: 26px 14px; margin: 0; border: 1.5px dashed var(--line); border-radius: 10px; text-align: center; color: var(--muted); }
+/* Dua panel mengikuti tiga kolom ringkasan di atasnya: 2/3 dan 1/3, tinggi, kepala, dan garis bawah sama. */
+.grid-2.pk-dua { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: stretch; } .pk-dua > .card { margin: 0; } .pk-dua > .card:first-child { grid-column: span 2; } .ringkas:has(+ .pk-dua) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pk-dua .card-h { min-height: 48px; } .pk-dua .card-b { display: flex; flex-direction: column; gap: 10px; padding: 12px; min-height: 290px; } .pk-dua .card-b > * { margin: 0; } .pk-dua .empty, .pk-dua .pk-hasil { flex: 1; } .pk-dua .pk-hasil { justify-content: center; } .pk-dua .empty p { margin: 6px 0 0; }
+.pk-dua .opn-scan { align-items: stretch; } .pk-dua .opn-scan > * { height: 40px; } .pk-dua .notice { margin: 0; }
+@media (max-width: 1000px) { .grid-2.pk-dua { grid-template-columns: minmax(0, 1fr); } .pk-dua > .card:first-child { grid-column: auto; } .pk-dua .card-b { min-height: 0; } }
+@media (max-width: 560px) { .ringkas:has(+ .pk-dua) { gap: 6px; } .ringkas:has(+ .pk-dua) .ringkas-ikon { display: none; } .ringkas:has(+ .pk-dua) .ringkas-b em { white-space: normal; } }
 .pk-jam { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
 .pk-log { max-height: 380px; }
 .pp-saran { display: grid; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: 10px; }

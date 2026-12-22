@@ -73,8 +73,7 @@ export function PindaiKartu({ rombel, pegawai }: { rombel: Rombel[]; pegawai?: b
               {akhir.nama && <Avatar nama={akhir.nama} foto={akhir.foto} size={72} />}
               <div><b>{akhir.nama ?? akhir.pesan}</b>{akhir.nama && <span>{akhir.ket}</span>}{akhir.nama && <strong>{akhir.pesan}{akhir.jam && akhir.hasil !== 'ganda' ? ` · ${akhir.jam}` : ''}</strong>}</div>
             </div>
-          ) : <p className="pk-tunggu">Arahkan QR pada kartu identitas ke pemindai USB atau kamera.</p>}
-          <p className="muted small">{pegawai ? 'Kartu siswa juga dapat dipindai di sini. ' : 'Kartu guru dan pegawai juga dapat dipindai di sini. '}Pindaian kedua setelah satu jam dicatat sebagai jam pulang. Kartu dicetak dari menu Peserta Didik dan Guru & Pegawai.</p>
+          ) : <Empty icon="kamera">Arahkan QR pada kartu identitas ke pemindai USB atau kamera.<p className="muted small">{pegawai ? 'Kartu siswa juga dapat dipindai di sini. ' : 'Kartu guru dan pegawai juga dapat dipindai di sini. '}Pindaian kedua setelah satu jam dicatat sebagai jam pulang. Kartu dicetak dari menu Peserta Didik dan Guru & Pegawai.</p></Empty>}
         </Card>
         <Card title="Pindaian terakhir" actions={!pegawai && hitung.belum > 0 ? <Btn onClick={() => void alpa()}>Tandai {hitung.belum} belum hadir sebagai Alpa</Btn> : undefined}>
           {!log.length ? <Empty icon="absensi">Belum ada pindaian pada sesi ini.</Empty> : (
