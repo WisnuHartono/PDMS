@@ -3,7 +3,7 @@
 // - Simpan PDF: di aplikasi Windows langsung membuat berkas PDF (printToPDF); di browser memakai "Simpan sebagai PDF".
 // - Simpan Word: berkas .doc (HTML yang dapat dibuka dan disunting di Microsoft Word / LibreOffice).
 // - Simpan ke Arsip: salinan dokumen disimpan terenkripsi di Administrasi TU → Daftar Arsip.
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from './icons'
 import { getSesi } from './security/sesi'
@@ -60,9 +60,6 @@ export function PrintHost() {
     if (z !== zLama) root.scrollTop = atas * (z / zLama) // tetap di bagian dokumen yang sama saat zoom berubah
     setPersen(Math.round(z * 100))
   }
-  // Kejelasan tanda air untuk dokumen yang sedang dibuka saja; nilai bawaan diatur di Pengaturan.
-  const [ta, setTa] = useState<number>()
-  useEffect(() => { setTa(node ? Math.round(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ta-opasitas')) * 100) || undefined : undefined) }, [node])
   const terapkanRef = useRef(terapkan); terapkanRef.current = terapkan
   const ubahZoom = (d: number) => setZm(Math.max(0.25, Math.min(3, Math.round((zKini.current + d) * 10) / 10)))
   useEffect(() => { terapkanRef.current() }, [zm, node])
@@ -265,12 +262,11 @@ export function PrintHost() {
   }
 
   return createPortal(
-    <div id="print-root" className={node ? 'open' : ''} role={node ? 'dialog' : undefined} aria-label="Pratinjau dokumen" style={ta ? { '--ta-opasitas': ta / 100 } as CSSProperties : undefined}>
+    <div id="print-root" className={node ? 'open' : ''} role={node ? 'dialog' : undefined} aria-label="Pratinjau dokumen">
       {node && (
         <div className="pp-bar no-print">
           <b className="pp-judul"><Icon name="print" size={18} /> Pratinjau dokumen</b>
           <div className="pp-aksi">
-            {ta !== undefined && <label className="pp-ta" title="Kejelasan tanda air dokumen ini">Tanda air {ta}%<input type="range" min={5} max={60} value={ta} onChange={(e) => setTa(Number(e.target.value))} /></label>}
             <Btn kind="ghost" onClick={() => ubahZoom(-0.1)} title="Perkecil (Ctrl −)">−</Btn>
             <Btn kind="ghost" onClick={() => setZm(1)} title="Ukuran asli (Ctrl 0)">{persen}%</Btn>
             <Btn kind="ghost" onClick={() => ubahZoom(0.1)} title="Perbesar (Ctrl +)">+</Btn>

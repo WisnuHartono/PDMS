@@ -1299,8 +1299,6 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
 .ta-contoh div { display: flex; justify-content: space-between; border-bottom: 1px solid #000; }
 .ta-contoh p { margin: 8px 0 0; }
 .ta-contoh img { position: absolute; inset: 0; margin: auto; object-fit: contain; mix-blend-mode: multiply; pointer-events: none; }
-.pp-ta { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.pp-ta input[type=range] { width: 90px; height: auto; padding: 0; }
 
 /* Dokumen cetak tidak boleh punya area gulir sendiri: seluruh isi mengalir ke halaman berikutnya */
 .doc .table-wrap { overflow: visible; max-height: none; min-height: 0; }
