@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { KopSurat } from '../print'
+import { KopSurat, TandaTangan, pejabat } from '../print'
 import { BULAN, buatTagihan, daftarTunggakan, linkWa, namaPeriode, nomorKuitansi, pesanPengingat, rp, sisa, status, tagihanBersih, teleponOrtu, terbayar, terbilang, type StatusTagihan } from '../keuangan'
 import { put, remove, useCol, useSekolah } from '../store'
 import { JENJANG, METODE_BAYAR, type JenisBayar, type Pembayaran, type Siswa, type Tagihan } from '../types'
@@ -10,26 +10,21 @@ type Tab = 'ringkas' | 'tagihan' | 'tunggak' | 'bayar' | 'jenis'
 const PILL: Record<StatusTagihan, string> = { Lunas: 'ok', Sebagian: 'warn', 'Belum bayar': '', Menunggak: 'bad' }
 const bulanIni = () => today().slice(0, 7)
 
-function Kuitansi({ b, siswa, kelas, t, sekolah }: { b: Pembayaran; siswa?: Siswa; kelas?: string; t?: Tagihan; sekolah: string }) {
+function Kuitansi({ b, siswa, kelas, t }: { b: Pembayaran; siswa?: Siswa; kelas?: string; t?: Tagihan }) {
   return (
     <div className="doc doc-kuitansi">
       <KopSurat judul="KUITANSI PEMBAYARAN" sub={`No. ${b.noKuitansi}`} />
-      <table className="tbl-plain" style={{ width: '100%', margin: '14px 0' }}>
+      <table className="ident" style={{ width: '100%', margin: '14px 0' }}>
         <tbody>
           <tr><td style={{ width: 170 }}>Telah terima dari</td><td>: {siswa?.nama ?? '-'}{kelas ? ` (Kelas ${kelas})` : ''}</td></tr>
           <tr><td>Uang sejumlah</td><td>: <b>{rp(b.jumlah)}</b></td></tr>
-          <tr><td>Terbilang</td><td>: <i>{terbilang(b.jumlah)} rupiah</i></td></tr>
+          <tr><td>Terbilang</td><td>: <i>{terbilang(b.jumlah).replace(/^./, (c) => c.toUpperCase())} rupiah</i></td></tr>
           <tr><td>Untuk pembayaran</td><td>: {t ? [t.nama, namaPeriode(t.periode)].filter(Boolean).join(' ') : '-'}</td></tr>
           <tr><td>Metode</td><td>: {b.metode}{b.catatan ? ` — ${b.catatan}` : ''}</td></tr>
           {t && <tr><td>Sisa tagihan</td><td>: {rp(Math.max(0, tagihanBersih(t) - terbayarDari(t, b)))}</td></tr>}
         </tbody>
       </table>
-      <div style={{ textAlign: 'right', marginTop: 24 }}>
-        <div>{fmtTanggal(b.tanggal)}</div>
-        <div>Bendahara {sekolah}</div>
-        <div style={{ height: 64 }} />
-        <div>(............................)</div>
-      </div>
+      <TandaTangan kanan={pejabat('bendahara')} tanggal={b.tanggal} />
     </div>
   )
 }
@@ -63,7 +58,7 @@ export default function Keuangan() {
   const totTunggak = tunggak.reduce((a, x) => a + x.total, 0)
   const bayarBulanIni = bayar.filter((b) => b.tanggal.startsWith(bulanIni())).reduce((a, b) => a + b.jumlah, 0)
 
-  const cetakKuitansi = (b: Pembayaran) => printDoc(<Kuitansi b={b} siswa={sw.get(b.siswaId)} kelas={kelasDari.get(b.siswaId)} t={tagihanById.get(b.tagihanId)} sekolah={sekolah.nama} />)
+  const cetakKuitansi = (b: Pembayaran) => printDoc(<Kuitansi b={b} siswa={sw.get(b.siswaId)} kelas={kelasDari.get(b.siswaId)} t={tagihanById.get(b.tagihanId)} />)
   const pesan = (siswaId: string) => {
     const t = tunggak.find((x) => x.siswaId === siswaId)!
     return pesanPengingat({ sekolah: sekolah.nama, siswa: nama(siswaId), kelas: kelasDari.get(siswaId), t, bayar, hariIni, kontak: sekolah.telepon })
@@ -81,24 +76,25 @@ export default function Keuangan() {
         <KopSurat judul="SURAT PEMBERITAHUAN TUNGGAKAN" sub={fmtTanggal(hariIni)} />
         <p style={{ marginTop: 16 }}>Yth. Orang Tua/Wali dari <b>{nama(siswaId)}</b>{kelasDari.get(siswaId) ? ` (Kelas ${kelasDari.get(siswaId)})` : ''},</p>
         <p>Berdasarkan catatan kami, pembayaran berikut belum diterima:</p>
-        <table className="tbl" style={{ width: '100%' }}>
+        <table className="nilai" style={{ width: '100%' }}>
           <thead><tr><th>No</th><th>Pembayaran</th><th>Jatuh tempo</th><th>Sisa</th></tr></thead>
-          <tbody>{t.item.map((i, n) => <tr key={i.id}><td>{n + 1}</td><td>{[i.nama, namaPeriode(i.periode)].filter(Boolean).join(' ')}</td><td>{fmtTanggal(i.jatuhTempo)}</td><td style={{ textAlign: 'right' }}>{rp(sisa(i, bayar))}</td></tr>)}
-            <tr><td colSpan={3}><b>Total</b></td><td style={{ textAlign: 'right' }}><b>{rp(t.total)}</b></td></tr></tbody>
+          <tbody>{t.item.map((i, n) => <tr key={i.id}><td className="c">{n + 1}</td><td>{[i.nama, namaPeriode(i.periode)].filter(Boolean).join(' ')}</td><td>{fmtTanggal(i.jatuhTempo)}</td><td className="r">{rp(sisa(i, bayar))}</td></tr>)}
+            <tr><td colSpan={3}><b>Total</b></td><td className="r"><b>{rp(t.total)}</b></td></tr></tbody>
         </table>
         <p>Mohon pembayaran dapat segera diselesaikan. Terima kasih atas perhatian dan kerja samanya.</p>
-        <div style={{ textAlign: 'right', marginTop: 24 }}>Bendahara {sekolah.nama}<div style={{ height: 60 }} />(............................)</div>
+        <TandaTangan kanan={pejabat('bendahara')} />
       </div>,
     )
   }
   const cetakDaftarTunggak = () => printDoc(
     <div className="doc">
       <KopSurat judul="DAFTAR TUNGGAKAN PEMBAYARAN SISWA" sub={`Per ${fmtTanggal(hariIni)}`} />
-      <table className="tbl" style={{ width: '100%', marginTop: 12 }}>
+      <table className="nilai" style={{ width: '100%', marginTop: 12 }}>
         <thead><tr><th>No</th><th>Nama</th><th>Kelas</th><th>Rincian</th><th>Terlambat</th><th>Total</th></tr></thead>
-        <tbody>{tunggak.map((x, n) => <tr key={x.siswaId}><td>{n + 1}</td><td>{nama(x.siswaId)}</td><td>{kelasDari.get(x.siswaId) ?? '-'}</td><td>{x.item.map((i) => [i.nama, namaPeriode(i.periode)].filter(Boolean).join(' ')).join(', ')}</td><td>{x.hariTerlambat} hari</td><td style={{ textAlign: 'right' }}>{rp(x.total)}</td></tr>)}
-          <tr><td colSpan={5}><b>Total tunggakan</b></td><td style={{ textAlign: 'right' }}><b>{rp(totTunggak)}</b></td></tr></tbody>
+        <tbody>{tunggak.map((x, n) => <tr key={x.siswaId}><td className="c">{n + 1}</td><td>{nama(x.siswaId)}</td><td>{kelasDari.get(x.siswaId) ?? '-'}</td><td>{x.item.map((i) => [i.nama, namaPeriode(i.periode)].filter(Boolean).join(' ')).join(', ')}</td><td>{x.hariTerlambat} hari</td><td className="r">{rp(x.total)}</td></tr>)}
+          <tr><td colSpan={5}><b>Total tunggakan</b></td><td className="r"><b>{rp(totTunggak)}</b></td></tr></tbody>
       </table>
+      <TandaTangan kiri={pejabat('kepsek')} kanan={pejabat('bendahara')} />
     </div>,
   )
   const hapusTagihan = async (t: Tagihan) => {

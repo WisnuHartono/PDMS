@@ -116,7 +116,7 @@ export interface TampilanSetting {
   appTampilVersi?: boolean
   appTampilLampu?: boolean
   /** Tema aplikasi dan penyesuaiannya */
-  tema?: 'modern' | 'classic' | 'simple'
+  temaPilih?: boolean; tema?: 'sekolah' | 'modern' | 'classic' | 'simple'
   temaAksen?: string // #rrggbb, kosong = bawaan tema
   temaSudut?: number // px, -1 = bawaan tema
   temaBayangan?: 'tema' | 'ada' | 'tidak'

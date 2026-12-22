@@ -15,6 +15,9 @@ export interface NavCtx {
 export const Nav = createContext<NavCtx>({ open: () => {} })
 export const useNav = () => useContext(Nav)
 
+/** Ikon menu halaman yang sedang dibuka, untuk kepala halaman. */
+export const IkonHalaman = createContext('')
+
 // ---------- Widget card (gaya kartu dashboard) ----------
 export function Card({ title, children, actions, onRefresh, className = '', bodyClass = '' }: {
   title: ReactNode; children: ReactNode; actions?: ReactNode; onRefresh?: () => void; className?: string; bodyClass?: string
@@ -34,9 +37,11 @@ export function Card({ title, children, actions, onRefresh, className = '', body
 }
 
 export function PageHead({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) {
+  const ikon = useContext(IkonHalaman)
   return (
     <div className="page-head">
-      <div>
+      {ikon && <span className="page-ikon" aria-hidden="true"><Icon name={ikon} size={22} /></span>}
+      <div className="page-judul">
         <h2>{title}</h2>
         {sub && <p className="muted">{sub}</p>}
       </div>
@@ -80,7 +85,7 @@ export function Modal({ title, onClose, children, footer, wide, besar }: { title
 export function Field({ label, children, span = 1, hint, hitung, galat }: { label: string; children: ReactNode; span?: 1 | 2 | 3 | 4 | 5 | 6; hint?: string; hitung?: string; galat?: string }) {
   return (
     <label className={`field span-${span} ${galat ? 'galat' : ''}`}>
-      <span className="field-l" title={label}>{label}{hitung && <i>{hitung}</i>}</span>
+      <span className="field-l" title={label}>{/\*$/.test(label) ? <>{label.slice(0, -1)}<b className="wajib">*</b></> : label}{hitung && <i>{hitung}</i>}</span>
       {children}
       {galat && <small className="field-galat">{galat}</small>}
       {hint && <small className="muted">{hint}</small>}

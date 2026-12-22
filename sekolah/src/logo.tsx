@@ -10,10 +10,14 @@ export const TAMPILAN_DEFAULT: Required<TampilanSetting> = {
   appNama: 'SIMAS', appSub: 'Administrasi Sekolah', appLogo: '', appLogoUkuran: 48, appLogoBentuk: 'sudut', appLogoLatar: 'kuning',
   appNamaUkuran: 19, appSubUkuran: 11, appNamaFont: 'segoe', appNamaTebal: true, appNamaWarna: '', appNamaSpasi: 2,
   appTampilSub: true, appTampilVersi: true, appTampilLampu: true,
-  tema: 'modern', temaAksen: '', temaSudut: -1, temaBayangan: 'tema', temaSidebar: 'tema', temaLatar: '',
+  tema: 'sekolah', temaPilih: false, temaAksen: '', temaSudut: -1, temaBayangan: 'tema', temaSidebar: 'tema', temaLatar: '',
   headerMode: 'tema', headerWarna1: '#0c2537', headerWarna2: '#1e3a8a', headerSudut: 100, headerGambar: '', headerRedam: 35, headerTeks: 'auto', headerGaris: 'tema',
 }
-export const tampilanDari = (s: Pick<Sekolah, 'tampilan'>): Required<TampilanSetting> => ({ ...TAMPILAN_DEFAULT, ...Object.fromEntries(Object.entries(s.tampilan ?? {}).filter(([, v]) => v !== undefined)) })
+export const tampilanDari = (s: Pick<Sekolah, 'tampilan'>): Required<TampilanSetting> => {
+  const t = { ...TAMPILAN_DEFAULT, ...Object.fromEntries(Object.entries(s.tampilan ?? {}).filter(([, v]) => v !== undefined)) }
+  // 'modern' dulu tersimpan sebagai bawaan, bukan pilihan: ikut tema Sekolah sampai pengguna memilih sendiri.
+  return t.tema === 'modern' && !t.temaPilih ? { ...t, tema: 'sekolah' } : t
+}
 
 /** Logo sekolah dengan kustomisasi ukuran, bentuk, latar, bingkai, zoom, dan geser. */
 export function LogoSekolah({ logo, t }: { logo?: string; t: Required<TampilanSetting> }) {

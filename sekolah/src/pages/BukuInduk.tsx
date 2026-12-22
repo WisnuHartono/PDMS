@@ -1,6 +1,6 @@
 import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import { getKurikulum } from '../curricula'
-import { KopSurat, TandaTangan } from '../print'
+import { KopSurat, TandaTangan, pejabat } from '../print'
 import { getState, useCol } from '../store'
 import { JENJANG, type Siswa } from '../types'
 import { Btn, Card, Empty, PageHead, Tabs, printDoc } from '../ui'
@@ -33,6 +33,7 @@ function BukuIndukSiswa() {
     <div className="doc landscape">
       <KopSurat judul="BUKU INDUK PESERTA DIDIK" sub={jenjang ? `Jenjang ${jenjang}` : 'Semua jenjang'} />
       <Register list={list} />
+      <TandaTangan kanan={pejabat('kepsek')} />
     </div>,
   )
 

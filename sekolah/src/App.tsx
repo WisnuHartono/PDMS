@@ -4,7 +4,7 @@ import { exportTerenkripsi, put, useCol, useSekolah } from './store'
 import { awalanBerkas, jatuhTempo, unggah } from './cloud'
 import { mulaiSinkron, sinkronSekarang } from './sinkron'
 import { LampuKoneksi } from './koneksi'
-import { Avatar, Btn, KonfirmasiHost, Nav, ToastHost, useNav, type AsalNav, type PageId } from './ui'
+import { Avatar, Btn, IkonHalaman, KonfirmasiHost, Nav, ToastHost, useNav, type AsalNav, type PageId } from './ui'
 import { PrintHost } from './PratinjauCetak'
 import Validasi, { useValidasi } from './pages/Validasi'
 import AkunPage, { ProfilSaya } from './pages/Akun'
@@ -33,7 +33,7 @@ export const MENU: MenuItem[] = [
   { id: 'rapor', label: 'Cetak Rapor', icon: 'rapor', group: 'Penilaian' },
   { id: 'administrasi', label: 'Administrasi Sekolah', icon: 'administrasi', group: 'Administrasi' },
   { id: 'prasarana', label: 'Prasarana (Sarpras)', icon: 'prasarana', group: 'Administrasi' },
-  { id: 'keuangan', label: 'Keuangan & SPP', icon: 'administrasi', group: 'Administrasi' },
+  { id: 'keuangan', label: 'Keuangan & SPP', icon: 'uang', group: 'Administrasi' },
   { id: 'validasi', label: 'Validasi Data', icon: 'validasi', group: 'Sistem' },
   { id: 'pengaturan', label: 'Pengaturan', icon: 'pengaturan', group: 'Sistem' },
   { id: 'akun', label: 'Akun & Keamanan', icon: 'kunci', group: 'Sistem' },
@@ -79,7 +79,7 @@ const PAGES: Record<PageId, () => ReactNode> = {
 
 export default function App() {
   const [active, setActive] = useState<PageId>('dashboard')
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useState(() => { try { const v = localStorage.getItem('simas-menu'); if (v) return v === 'buka' } catch { /* penyimpanan diblokir */ } return innerWidth >= 1280 })
   const [menuAkun, setMenuAkun] = useState(false)
   const sesi = useSesi()!
   const [profil, setProfil] = useState(!!sesi.peran.wajib2fa && !sesi.akun.totpEnc)
@@ -136,7 +136,7 @@ export default function App() {
     <Nav.Provider value={nav}>
       <div className={`shell ${expanded ? 'expanded' : ''}`} style={{ '--top-h': `${tinggiTop}px` } as import('react').CSSProperties}>
         <header className="topbar">
-          <button className="icon-btn light" onClick={() => setExpanded((e) => !e)} aria-label="Menu"><Icon name="menu" /></button>
+          <button className="icon-btn light" onClick={() => { try { localStorage.setItem('simas-menu', expanded ? 'tutup' : 'buka') } catch { /* penyimpanan diblokir */ } setExpanded(!expanded) }} aria-label="Menu"><Icon name="menu" /></button>
           <BrandApp t={tm} bawah={tm.appTampilLampu ? <LampuKoneksi /> : undefined} />
           <div className="topbar-fill" />
           <ChipTrial />
@@ -177,7 +177,7 @@ export default function App() {
 
         <nav className="sidebar" aria-label="Menu utama">
           {menu.map((m) => {
-            const showGroup = expanded && m.group !== lastGroup
+            const showGroup = expanded && m.group !== lastGroup && m.group !== 'Utama'
             lastGroup = m.group
             return (
               <div key={m.id}>
@@ -193,7 +193,7 @@ export default function App() {
         </nav>
 
         <main className="content">
-          <div key={halaman} className="page">
+          <IkonHalaman.Provider value={MENU.find((m) => m.id === halaman)!.icon}><div key={halaman} className="page">
             {asal && (
               <div className="back-bar">
                 <Btn icon="chevL" onClick={() => { asal.onBack?.(); nav.open(asal.page) }}>Kembali</Btn>
@@ -201,7 +201,7 @@ export default function App() {
               </div>
             )}
             <Suspense fallback={<div className="muted" style={{ padding: 24 }}>Memuat…</div>}>{PAGES[halaman]()}</Suspense>
-          </div>
+          </div></IkonHalaman.Provider>
         </main>
       </div>
       {profil && <ProfilSaya onClose={() => setProfil(false)} />}

@@ -1,5 +1,5 @@
 import { Fragment, useLayoutEffect, useRef, useState } from 'react'
-import { alamatLengkap, KopSurat, TandaTangan } from '../print'
+import { alamatLengkap, KopSurat, TandaTangan, pejabat } from '../print'
 import { getState, useCol } from '../store'
 import { type Pegawai } from '../types'
 import { Btn, Card, Empty, printDoc } from '../ui'
@@ -13,6 +13,7 @@ export function CetakRegisterPegawai(list: Pegawai[], judul: string) {
     <div className="doc landscape">
       <KopSurat judul="BUKU INDUK GURU DAN PEGAWAI" sub={judul} />
       <RegisterPegawai list={list} />
+      <TandaTangan kanan={pejabat('kepsek')} />
     </div>,
   )
 }

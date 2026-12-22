@@ -29,12 +29,12 @@ function Angka({ n }: { n: number }) {
 }
 
 const AKSI: { id: PageId; label: string; ket: string; icon: string; warna: string }[] = [
-  { id: 'absensiSiswa', label: 'Absensi Siswa', ket: 'Isi kehadiran hari ini', icon: 'absensi', warna: 'linear-gradient(135deg,#0f766e,#14b8a6)' },
-  { id: 'nilai', label: 'Input Nilai', ket: 'Nilai & narasi AI', icon: 'nilai', warna: 'linear-gradient(135deg,#1d4ed8,#38bdf8)' },
-  { id: 'rapor', label: 'Cetak Rapor', ket: 'Catatan & cetak', icon: 'rapor', warna: 'linear-gradient(135deg,#7c3aed,#c084fc)' },
-  { id: 'siswa', label: 'Peserta Didik', ket: 'Data & mutasi', icon: 'siswa', warna: 'linear-gradient(135deg,#ea580c,#fbbf24)' },
-  { id: 'administrasi', label: 'Administrasi', ket: 'Surat & dokumen', icon: 'administrasi', warna: 'linear-gradient(135deg,#be185d,#f472b6)' },
-  { id: 'validasi', label: 'Validasi Data', ket: 'Periksa kelengkapan', icon: 'validasi', warna: 'linear-gradient(135deg,#15803d,#4ade80)' },
+  { id: 'absensiSiswa', label: 'Absensi Siswa', ket: 'Isi kehadiran hari ini', icon: 'absensi', warna: '#1b6b4c' },
+  { id: 'nilai', label: 'Input Nilai', ket: 'Nilai & narasi AI', icon: 'nilai', warna: '#1e4e8c' },
+  { id: 'rapor', label: 'Cetak Rapor', ket: 'Catatan & cetak', icon: 'rapor', warna: '#6b4a9c' },
+  { id: 'siswa', label: 'Peserta Didik', ket: 'Data & mutasi', icon: 'siswa', warna: '#b86a1c' },
+  { id: 'administrasi', label: 'Administrasi', ket: 'Surat & dokumen', icon: 'administrasi', warna: '#b3363b' },
+  { id: 'validasi', label: 'Validasi Data', ket: 'Periksa kelengkapan', icon: 'validasi', warna: '#4d6470' },
 ]
 
 const sapaan = () => { const j = new Date().getHours(); return j < 11 ? 'Selamat pagi' : j < 15 ? 'Selamat siang' : j < 18 ? 'Selamat sore' : 'Selamat malam' }
@@ -72,6 +72,27 @@ function geserHari(tgl: string, n: number) {
   const d = parseIso(tgl)
   d.setDate(d.getDate() + n)
   return isoDate(d)
+}
+
+/** Gambar kapur di papan sambutan: gedung sekolah, bendera, pohon, dan siswa. */
+function GambarPapan() {
+  const anak = (x: number, rok?: boolean) => (
+    <g key={x} transform={`translate(${x} 92)`}>
+      <circle cx="0" cy="-27" r="4" /><path d={rok ? 'M0-23v7M-5-7 0-17 5-7zM-2-7v7M2-7v7M-6-14 0-20l6 5' : 'M0-23v13M0-10-4 0M0-10 4 0M-6-13 0-20l6-3'} />
+    </g>
+  )
+  return (
+    <svg className="hero-gbr" viewBox="0 0 380 100" aria-hidden="true">
+      <path d="M4 92h372" />
+      <path d="M150 92V52h140v40M142 52l14-16h128l14 16zM194 92V40l26-22 26 22v52M212 92V72h16v20M220 72v20" />
+      <circle cx="220" cy="42" r="6" /><path d="M220 38v4h3" />
+      <path d="M160 62h12v12h-12zM178 62h10v12h-10zM252 62h10v12h-10zM268 62h12v12h-12zM206 54h28v9h-28z" />
+      <path d="M118 92V14M118 16c8-4 14 4 24 0v14c-10 4-16-4-24 0" /><path d="M118 23c8-4 14 4 24 0" />
+      <path d="M326 92V66M326 68c-18 2-22-14-12-20-2-14 24-16 24-2 12 4 8 22-12 22M326 78l6-6" />
+      <circle cx="352" cy="16" r="7" /><path d="M352 3v-3M365 16h4M339 16h-4M361 7l3-3M343 7l-3-3M361 25l3 3M343 25l-3 3" />
+      {anak(28)}{anak(48, true)}{anak(76)}{anak(96, true)}
+    </svg>
+  )
 }
 
 export default function Dashboard() {
@@ -158,6 +179,7 @@ export default function Dashboard() {
   return (
     <div className="dash">
       <section className="hero">
+        <GambarPapan />
         <div className="hero-top">
           <div>
             <h2>{sapaan()}, {sesi?.akun.nama.split(' ')[0] ?? 'Pengguna'}</h2>

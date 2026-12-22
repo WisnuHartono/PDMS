@@ -1,3 +1,4 @@
+import { tampilanDari } from '../src/logo'
 import { describe, expect, it } from 'vitest'
 import { tampilanDari } from '../src/logo'
 import { PRESET, campur, teksDiAtas, varsTema } from '../src/tema'
@@ -24,7 +25,14 @@ describe('tema', () => {
     expect(g['--hdr-bg']).toContain('linear-gradient(45deg')
     const im = v({ headerMode: 'gambar', headerGambar: 'data:image/png;base64,AAA', headerRedam: 50 })
     expect(im['--hdr-bg']).toContain('url("data:image/png;base64,AAA")'); expect(im['--hdr-bg']).toContain('rgba(0,0,0,0.5)')
-    expect(v({ headerMode: 'gambar', headerGambar: '' })['--hdr-bg']).toBe(PRESET.modern.header.css)
+    expect(v({ headerMode: 'gambar', headerGambar: '' })['--hdr-bg']).toBe(PRESET.sekolah.header.css)
     expect(teksDiAtas('#ffff00')).toBe('#0f172a')
+  })
+
+  it('tema Sekolah menjadi bawaan, pilihan Modern yang disengaja tetap dihormati', () => {
+    expect(tampilanDari({}).tema).toBe('sekolah')
+    expect(tampilanDari({ tampilan: { tema: 'modern' } }).tema).toBe('sekolah')
+    expect(tampilanDari({ tampilan: { tema: 'modern', temaPilih: true } }).tema).toBe('modern')
+    expect(tampilanDari({ tampilan: { tema: 'classic' } }).tema).toBe('classic')
   })
 })

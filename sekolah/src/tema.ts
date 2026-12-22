@@ -1,8 +1,8 @@
-// Tema aplikasi (Modern / Classic / Simple) + latar header yang dapat dikustomisasi.
+// Tema aplikasi (Sekolah / Modern / Classic / Simple) + latar header yang dapat dikustomisasi.
 // Semua gaya dialirkan lewat variabel CSS pada elemen <html>, sehingga satu fungsi cukup untuk menerapkan dan mempratinjau.
 import type { TampilanSetting } from './types'
 
-export type NamaTema = 'modern' | 'classic' | 'simple'
+export type NamaTema = 'sekolah' | 'modern' | 'classic' | 'simple'
 type T = Required<TampilanSetting>
 
 interface Preset {
@@ -13,7 +13,20 @@ interface Preset {
   header: { css: string; fg: string; garis: string }
 }
 
+// Coretan kapur (pensil, buku, penggaris, globe, atom, rumus) untuk papan tulis dan ruang kosong kartu.
+const CORETAN = '<path d="M14 44 40 18l7 7-26 26-9 2zM36 22l7 7"/><path d="M74 24c8-4 15-4 21 1 6-5 13-5 21-1v24c-8-3-15-3-21 1-6-4-13-4-21-1zM95 25v24"/><path d="M142 46h52V32h-52zM150 32v6M158 32v8M166 32v6M174 32v8M182 32v6"/><circle cx="232" cy="32" r="14"/><path d="M218 32h28M232 18c-8 8-8 20 0 28M232 18c8 8 8 20 0 28M224 52h16"/><ellipse cx="288" cy="34" rx="20" ry="7"/><ellipse cx="288" cy="34" rx="20" ry="7" transform="rotate(60 288 34)"/><ellipse cx="288" cy="34" rx="20" ry="7" transform="rotate(120 288 34)"/><circle cx="288" cy="34" r="2"/><path d="M336 48V20l34 28zM336 42h6v6"/><path d="M398 22h12M404 16v12M422 22h10M446 19h11M446 26h11M470 16v16M398 46c5-8 9-8 13 0s9 8 13 0 9-8 13 0 9 8 13 0"/>'
+const svgUrl = (isi: string, warna: string, op: number, w: number, h: number) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 490 64"><g fill="none" stroke="${warna}" stroke-opacity="${op}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${isi}</g></svg>`)}")`
+const KAPUR = `${svgUrl(CORETAN, '#ffffff', 0.075, 490, 64)} 0 50% repeat-x, `
+const PAPAN = `radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.09), transparent 55%), linear-gradient(100deg, #1b4636, #24583f 55%, #1d4b38)`
+
 export const PRESET: Record<NamaTema, Preset> = {
+  sekolah: {
+    nama: 'Sekolah', ket: 'Papan tulis hijau berbingkai kayu, kertas buku kotak, dan garis tepi merah',
+    aksen: '#1b6b4c', bg: '#f3f6f1', panel: '#ffffff', line: '#d3ddd6', line2: '#e4ebe6', text: '#1d2b26', muted: '#5f6f67',
+    radius: 8, bayangan: '0 1px 2px rgba(24,52,40,.07), 0 3px 10px rgba(24,52,40,.05)', fontJudul: 'inherit',
+    side: ['#1c4635', '#112d21'], sideMode: 'gelap', tabOn: '#e0a526',
+    header: { css: KAPUR + PAPAN, fg: '#ffffff', garis: '4px solid #b9824a' },
+  },
   modern: {
     nama: 'Modern', ket: 'Gradien lembut, sudut membulat, bayangan halus',
     aksen: '#0f7a8c', bg: '#eef2f6', panel: '#ffffff', line: '#d9e1ea', line2: '#e9eef4', text: '#1c2b39', muted: '#6b7a8a',
@@ -53,7 +66,7 @@ export const teksDiAtas = (latar: string) => (luminansi(latar) > 0.45 ? '#0f172a
 
 /** Variabel CSS untuk satu konfigurasi tampilan. */
 export function varsTema(t: T): Record<string, string> {
-  const p = PRESET[t.tema] ?? PRESET.modern
+  const p = PRESET[t.tema] ?? PRESET.sekolah
   const aksen = /^#[0-9a-f]{6}$/i.test(t.temaAksen) ? t.temaAksen : p.aksen
   const radius = t.temaSudut >= 0 ? t.temaSudut : p.radius
   const bayangan = t.temaBayangan === 'tema' ? p.bayangan : t.temaBayangan === 'ada' ? PRESET.modern.bayangan : 'none'
@@ -80,7 +93,12 @@ export function varsTema(t: T): Record<string, string> {
     ? { bg: p.sideMode === 'gelap' ? `linear-gradient(180deg, ${p.side[0]}, ${p.side[1]})` : 'linear-gradient(180deg, #1e293b, #0f172a)', fg: '#c7d6e3', fgOn: '#ffffff', hover: 'rgba(255,255,255,.07)', on: 'rgba(251,191,36,.14)', line: '#fbbf24', grp: '#7f9bb3', border: 'none' }
     : { bg: '#ffffff', fg: '#475569', fgOn: '#0f172a', hover: '#f1f5f9', on: campur(aksen, '#ffffff', 0.9), line: aksen, grp: '#94a3b8', border: `1px solid ${p.line}` }
 
+  const papan = t.tema === 'sekolah'
   return {
+    '--judul-bg': papan ? PAPAN : p.panel, '--judul-fg': papan ? '#ffffff' : p.text, '--judul-garis': papan ? '3px solid #b9824a' : `1px solid ${p.line2}`,
+    '--garis-kartu': papan ? '#e6b1a8' : p.line2,
+    '--pola-latar': papan ? 'linear-gradient(rgba(46,110,140,.055) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgba(46,110,140,.055) 1px, transparent 1px) 0 0 / 22px 22px' : 'none',
+    '--pola-kartu': papan ? svgUrl(CORETAN, aksen, 0.2, 420, 55) : 'none',
     '--bg': bg, '--panel': p.panel, '--line': p.line, '--line-2': p.line2, '--text': p.text, '--muted': p.muted,
     '--accent': aksen, '--accent-2': campur(aksen, '#000000', 0.22), '--accent-soft': campur(aksen, '#ffffff', 0.88),
     '--radius': `${radius}px`, '--shadow': bayangan, '--head-font': p.fontJudul, '--tab-on': p.tabOn,
@@ -95,5 +113,5 @@ export function varsTema(t: T): Record<string, string> {
 export function terapkanTema(t: T, el: HTMLElement = document.documentElement) {
   for (const [k, v] of Object.entries(varsTema(t))) el.style.setProperty(k, v)
   el.dataset.tema = t.tema
-  el.dataset.sidebar = (t.temaSidebar === 'tema' ? (PRESET[t.tema] ?? PRESET.modern).sideMode : t.temaSidebar) === 'gelap' ? 'gelap' : 'terang'
+  el.dataset.sidebar = (t.temaSidebar === 'tema' ? (PRESET[t.tema] ?? PRESET.sekolah).sideMode : t.temaSidebar) === 'gelap' ? 'gelap' : 'terang'
 }

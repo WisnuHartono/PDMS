@@ -44,8 +44,8 @@ export default function PanelTema({ s, set }: { s: Sekolah; set: (p: Partial<Sek
         <Card title="Tema aplikasi" className="mb">
           <div className="tema-grid">
             {DAFTAR_TEMA.map((id: NamaTema) => (
-              <button key={id} type="button" className={`tema-opsi ${t.tema === id ? 'on' : ''}`} onClick={() => ubah({ tema: id, ...RESET_TEMA })} aria-pressed={t.tema === id}>
-                <Mini t={tampilanDari({ tampilan: { tema: id } })} />
+              <button key={id} type="button" className={`tema-opsi ${t.tema === id ? 'on' : ''}`} onClick={() => ubah({ tema: id, temaPilih: true, ...RESET_TEMA })} aria-pressed={t.tema === id}>
+                <Mini t={tampilanDari({ tampilan: { tema: id, temaPilih: true } })} />
                 <b>{PRESET[id].nama}{t.tema === id ? ' · dipakai' : ''}</b>
                 <small>{PRESET[id].ket}</small>
               </button>
@@ -95,7 +95,7 @@ export default function PanelTema({ s, set }: { s: Sekolah; set: (p: Partial<Sek
           </div>
           <p className="muted small">Warna teks otomatis menyesuaikan terang/gelapnya latar. Untuk gambar, lapisan peredam menjaga tulisan tetap terbaca; gambar disimpan di dalam data terenkripsi.</p>
         </Card>
-        <Btn kind="ghost" onClick={() => ubah({ tema: 'modern', ...RESET_TEMA })}>Kembalikan ke tema Modern bawaan</Btn>
+        <Btn kind="ghost" onClick={() => ubah({ tema: 'sekolah', temaPilih: true, ...RESET_TEMA })}>Kembalikan ke tema Sekolah bawaan</Btn>
       </fieldset>
     </>
   )
