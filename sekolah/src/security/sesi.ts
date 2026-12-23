@@ -12,20 +12,31 @@ export function useSesi() {
   return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => sesi)
 }
 
-/** Keluar: catat, lalu muat ulang halaman agar kunci data terhapus dari memori. */
+/** Mulai lagi dari halaman login. Di dalam bingkai (Google Apps Script), location.reload() hanya menghasilkan halaman kosong, jadi Root yang memulai ulang. */
+export function mulaiUlang() {
+  if (window.self === window.top) location.reload()
+  else window.dispatchEvent(new Event('simas-keluar'))
+}
+
+/** Keluar: catat, lalu mulai ulang agar kunci data terhapus dari memori. */
 export async function keluar(alasan = 'Keluar') {
   if (sesi) await logAudit(sesi.akun.username, alasan, true).catch(() => undefined)
   sesi = null
-  location.reload()
+  clearTimeout(timer); pantau?.abort()
+  mulaiUlang()
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined
+let pantau: AbortController | undefined
 export function pasangIdle(menit: number) {
+  pantau?.abort()
+  pantau = new AbortController()
+  const { signal } = pantau
   const reset = () => {
     clearTimeout(timer)
     timer = setTimeout(() => keluar('Keluar otomatis (tidak ada aktivitas)'), menit * 60_000)
   }
-  for (const e of ['mousemove', 'keydown', 'pointerdown', 'wheel', 'touchstart']) window.addEventListener(e, reset, { passive: true })
+  for (const e of ['mousemove', 'keydown', 'pointerdown', 'wheel', 'touchstart']) window.addEventListener(e, reset, { passive: true, signal })
   reset()
 }
 

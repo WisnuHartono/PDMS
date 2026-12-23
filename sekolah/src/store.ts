@@ -47,6 +47,14 @@ export async function initStore(b: Backend = new IndexedDbBackend()) {
   emit()
 }
 
+/** Saat keluar tanpa memuat ulang halaman: tunggu penulisan selesai, lalu buang data yang sudah didekripsi. */
+export async function tutupStore() {
+  await antre.catch(() => undefined)
+  backend = null; state = empty(); jejak = {}
+}
+/** Sinkronisasi yang masih berjalan saat keluar tidak boleh memakai (apalagi mengirim) data yang sudah dikosongkan. */
+const pastikanBuka = () => { if (!backend) throw new Error('Data sudah ditutup karena pengguna keluar.') }
+
 export function getState() {
   return state
 }
@@ -184,12 +192,14 @@ export interface Paket { data: Partial<Data>; jejak?: PetaJejak; akun?: unknown 
 
 /** Isi berkas data bersama: seluruh data dengan jejaknya, tanpa pengaturan cloud milik perangkat ini. */
 export async function eksporSinkron(sandi: string, akun: unknown): Promise<string> {
+  pastikanBuka()
   const data = { ...state, sekolah: state.sekolah.map(({ cloud: _, ...s }) => s) }
   return kunciPaket({ app: 'simas-sekolah', version: 3, data, jejak, akun }, sandi)
 }
 
 /** Gabungkan data cloud ke perangkat ini. Hasil langsung terlihat, lalu disimpan. */
 export async function gabungkan(p: Paket): Promise<HasilGabung> {
+  pastikanBuka()
   kenaliWaktu(p.jejak ?? {})
   const r = gabungSemua(state, jejak, p.data, p.jejak ?? {})
   state = r.data as State
@@ -212,6 +222,7 @@ export async function menangkan(lain: Partial<Data>) {
 
 /** Ganti seluruh isi perangkat ini. Tanpa jejak (cadangan biasa), isinya dianggap perubahan terbaru. */
 export async function gantiSemua(p: Paket) {
+  pastikanBuka()
   const lama = state, cloud = getSekolah().cloud
   kenaliWaktu(p.jejak ?? {})
   const baru = empty()

@@ -1,6 +1,8 @@
 import { StrictMode, useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import { lupakanToken } from './cloud'
 import { EncryptedBackend, IndexedDbBackend } from './db'
 import { GerbangLisensi, useLisensi } from './pages/Lisensi'
 import { Masuk, Pasang, type Gabungan } from './pages/Login'
@@ -10,7 +12,7 @@ import { seedDemo } from './seed'
 import { adaAkun, batalkanGabungTunda, kebijakan, selesaiGabung, type Sesi } from './security/akun'
 import { pasangIdle, setSesi } from './security/sesi'
 import { ambilDariCloud } from './sinkron'
-import { DEFAULT_SEKOLAH, getState, initStore, put } from './store'
+import { DEFAULT_SEKOLAH, getState, initStore, put, tutupStore } from './store'
 import './styles.css'
 
 /** Buka data terenkripsi dengan kunci dari sesi login, lalu tampilkan aplikasi. */
@@ -32,7 +34,16 @@ function Root() {
   const [tahap, setTahap] = useState<'muat' | 'pasang' | 'masuk' | 'app'>('muat')
   const [galat, setGalat] = useState('')
   useEffect(() => {
-    batalkanGabungTunda().then(adaAkun).then((ada) => setTahap(ada ? 'masuk' : 'pasang')).catch((e) => setGalat(String(e)))
+    const awal = () => batalkanGabungTunda().then(adaAkun).then((ada) => setTahap(ada ? 'masuk' : 'pasang')).catch((e) => setGalat(String(e)))
+    // Tampilan dilepas dulu, baru datanya dibuang
+    const ulang = () => {
+      flushSync(() => { setGabung(undefined); setGalat(''); setTahap('muat') })
+      lupakanToken()
+      void tutupStore().then(awal)
+    }
+    void awal()
+    window.addEventListener('simas-keluar', ulang)
+    return () => window.removeEventListener('simas-keluar', ulang)
   }, [])
   const lisensi = useLisensi()
   const [gabung, setGabung] = useState<Gabungan>()

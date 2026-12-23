@@ -122,6 +122,8 @@ export async function hubungkanGoogle(clientId: string): Promise<void> {
   })
 }
 export const googleTerhubung = () => !!gToken && gToken.exp > Date.now()
+/** Buang token dari memori saat keluar; izin Google-nya tetap ada. */
+export const lupakanToken = () => { gToken = null }
 export function putusGoogle() {
   const t = gToken?.v; gToken = null
   if (t) void muatGsi().then((g) => g.accounts.oauth2.revoke(t)).catch(() => undefined)

@@ -7,6 +7,7 @@ import { IsianLokasi, TUJUAN, lokasiLengkap } from '../lokasiCloud'
 import { bacaBersama } from '../sinkron'
 import type { CloudSetting, TujuanCadangan } from '../types'
 import { cekSandi, gantiSandi, kebijakan, kekuatan, masuk, masukGoogle, pasangAwal, pasangDariPaket, type PaketAkun, pulihkan, sandiKedaluwarsa, type HasilLogin, type Sesi } from '../security/akun'
+import { mulaiUlang } from '../security/sesi'
 
 export function SandiInput({ id, value, onChange, label, autoComplete = 'current-password', meter, username, samaDengan, autoFocus }: {
   id: string; value: string; onChange: (v: string) => void; label: string; autoComplete?: string; meter?: boolean; username?: string; samaDengan?: string; autoFocus?: boolean
@@ -178,7 +179,7 @@ export function Masuk({ onMasuk }: { onMasuk: (s: Sesi) => void }) {
         <input className="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={kode} onChange={(e) => { const v = e.target.value.replace(/\D/g, ''); setKode(v); if (v.length === 6 && !busy) setTimeout(() => formTotp.current?.requestSubmit()) }} autoFocus aria-label="Kode verifikasi" />
         <Galat err={err} />
         <button className="btn btn-primary wide" disabled={busy || kode.length !== 6}>Verifikasi</button>
-        <button type="button" className="btn btn-ghost" onClick={() => location.reload()}>Batal</button>
+        <button type="button" className="btn btn-ghost" onClick={mulaiUlang}>Batal</button>
       </form>
     </Layar>
   )
