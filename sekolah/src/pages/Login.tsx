@@ -3,9 +3,9 @@ import { Icon } from '../icons'
 import { IdentitasSekolah, Suasana } from './LoginSuasana'
 import { TombolGoogle } from './ProfilForm'
 import { adaAppsScript, googleTerhubung, hubungkanGoogle, KOSONG } from '../cloud'
-import { IsianLokasi, TUJUAN, lokasiLengkap } from '../lokasiCloud'
+import { LokasiBersama, lokasiLengkap } from '../lokasiCloud'
 import { bacaBersama } from '../sinkron'
-import type { CloudSetting, TujuanCadangan } from '../types'
+import type { CloudSetting } from '../types'
 import { cekSandi, gantiSandi, kebijakan, kekuatan, masuk, masukGoogle, pasangAwal, pasangDariPaket, type PaketAkun, pulihkan, sandiKedaluwarsa, type HasilLogin, type Sesi } from '../security/akun'
 import { mulaiUlang } from '../security/sesi'
 
@@ -81,10 +81,7 @@ function Gabung({ onSelesai, onBatal }: { onSelesai: (g: Gabungan) => void; onBa
   return (
     <Layar nyala={bagian(lokasiLengkap(c), sandi.length >= 12)} buka={busy} judul="Gabung ke data bersama" sub="Pakai lokasi dan kata sandi enkripsi yang sama dengan perangkat utama (Pengaturan, Data & Cadangan).">
       <form onSubmit={kirim} className="auth-form">
-        <label className="field"><span className="field-l">Lokasi data bersama</span>
-          <select value={c.tujuan} onChange={(e) => ubah({ tujuan: e.target.value as TujuanCadangan })}>{TUJUAN.filter(([id]) => id !== 'lokal' && (id !== 'appsscript' || adaAppsScript())).map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select>
-        </label>
-        <div className="lg-lokasi"><IsianLokasi c={c} ubah={ubah} /></div>
+        <LokasiBersama c={c} ubah={ubah} />
         <SandiInput id="sb" label="Kata sandi enkripsi" value={sandi} onChange={(v) => ubah({ sandiOto: v })} autoComplete="off" />
         <Galat err={err} />
         <button className="btn btn-primary wide" disabled={busy || sandi.length < 12 || !lokasiLengkap(c)}>{busy ? 'Mengambil data…' : 'Sambungkan perangkat ini'}</button>

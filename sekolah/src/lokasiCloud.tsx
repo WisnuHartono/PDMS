@@ -12,6 +12,16 @@ export const TUJUAN: [TujuanCadangan, string][] = [
 ]
 export const lokasiLengkap = (c: CloudSetting) => (c.tujuan === 'webdav' ? !!(c.davUrl && c.davUser) : c.tujuan === 'folder' ? !!c.folder : c.tujuan === 'gdrive' ? !!c.gClientId : c.tujuan === 'appsscript' ? adaAppsScript() : false)
 
+/** Pilihan lokasi data bersama beserta isiannya, untuk perangkat yang belum tersambung. */
+export function LokasiBersama({ c, ubah }: { c: CloudSetting; ubah: (p: Partial<CloudSetting>) => void }) {
+  return <>
+    <label className="field"><span className="field-l">Lokasi data bersama</span>
+      <select value={c.tujuan} onChange={(e) => ubah({ tujuan: e.target.value as TujuanCadangan })}>{TUJUAN.filter(([id]) => id !== 'lokal' && (id !== 'appsscript' || adaAppsScript())).map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select>
+    </label>
+    <div className="lg-lokasi"><IsianLokasi c={c} ubah={ubah} /></div>
+  </>
+}
+
 /** Isian lokasi penyimpanan cloud menurut tujuan yang dipilih. */
 export function IsianLokasi({ c, ubah, onFolder }: { c: CloudSetting; ubah: (p: Partial<CloudSetting>) => void; onFolder?: () => void }) {
   return (

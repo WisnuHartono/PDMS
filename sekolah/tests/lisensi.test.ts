@@ -1,8 +1,8 @@
 import 'fake-indexeddb/auto'
 import { generateKeyPairSync } from 'node:crypto'
 import { createRequire } from 'node:module'
-import { describe, expect, it } from 'vitest'
-import { aktifkanSerial, hitungStatus, ikatanInstalasi, kodeInstalasiBaru, periksaSerial, dariHex, hex, HARI_TRIAL } from '../src/lisensi'
+import { describe, expect, it, vi } from 'vitest'
+import { aktifkanSerial, hitungStatus, lebihBaru, lisensiBersama, terimaLisensi, ikatanInstalasi, kodeInstalasiBaru, periksaSerial, dariHex, hex, HARI_TRIAL } from '../src/lisensi'
 
 const require_ = createRequire(import.meta.url)
 const gen = require_('../generator/lib.cjs') as { buatSerial: (o: Record<string, unknown>) => { serial: string; noSeri: string } }
@@ -61,5 +61,36 @@ describe('masa percobaan', () => {
     expect(s8.mode).toBe('habis')
     // jam dimundurkan setelah habis: tetap terkunci
     expect((await hitungStatus(t0 + 1 * HARI)).mode).toBe('habis')
+  })
+})
+
+describe('lisensi bersama', () => {
+  it('serial perangkat utama (juga yang terikat) berlaku di perangkat lain; yang rusak, palsu, atau lama ditolak', async () => {
+    // Pakai kunci uji sebagai pengganti kunci publik asli
+    const asli = crypto.subtle.importKey.bind(crypto.subtle)
+    vi.spyOn(crypto.subtle, 'importKey').mockImplementation(((f: string, _k: unknown, ...r: unknown[]) => (asli as (...a: unknown[]) => unknown)(f, dariHex(PUB), ...r)) as never)
+    const perangkatBaru = () => new Promise<void>((ok) => { const q = indexedDB.open('simas-lic', 1); q.onsuccess = () => { const t = q.result.transaction('kv', 'readwrite'); t.objectStore('kv').clear(); t.oncomplete = () => { q.result.close(); ok() } } })
+    const t0 = Date.now(), tgl = (h: number) => new Date(t0 + h * HARI).toISOString().slice(0, 10)
+    await perangkatBaru()
+    const utama = await hitungStatus(t0)
+    expect(await lisensiBersama(t0)).toBeUndefined()
+    await aktifkanSerial(gen.buatSerial({ nama: 'SD Uji', kodeInstalasi: utama.kodeInstalasi, kedaluwarsa: tgl(30), kunciPrivatPem: pem }).serial, t0)
+    const l = (await lisensiBersama(t0))!
+    expect(l.kode).toBe(utama.kodeInstalasi)
+
+    await perangkatBaru()
+    expect((await hitungStatus(t0)).kodeInstalasi).not.toBe(utama.kodeInstalasi)
+    expect(await terimaLisensi({ ...l, kode: 'LAIN' }, t0)).toBe(false)
+    expect(await terimaLisensi({ serial: 'SIMAS-AAAA', kode: l.kode }, t0)).toBe(false)
+    expect(await terimaLisensi(undefined, t0)).toBe(false)
+    expect(await terimaLisensi(l, t0 + 8 * HARI)).toBe(true) // masa percobaan sudah habis
+    expect(await hitungStatus(t0 + 8 * HARI)).toMatchObject({ mode: 'lisensi', pemegang: 'SD Uji' })
+    expect(await lisensiBersama(t0 + 8 * HARI)).toEqual(l) // bisa diteruskan
+    expect(await terimaLisensi(l, t0 + 8 * HARI)).toBe(false)
+    expect((await hitungStatus(t0 + 40 * HARI)).mode).toBe('habis') // kedaluwarsanya ikut
+    const l2 = { serial: gen.buatSerial({ nama: 'SD Uji', kunciPrivatPem: pem }).serial, kode: 'x' }
+    expect(await lebihBaru(l, l2, t0)).not.toBe(await lebihBaru(l2, l, t0))
+    expect(await terimaLisensi(l2, t0 + 40 * HARI)).toBe(true) // perpanjangan menggantikan yang berakhir
+    vi.restoreAllMocks()
   })
 })

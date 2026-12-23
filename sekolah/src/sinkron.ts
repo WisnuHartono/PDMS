@@ -2,6 +2,7 @@
 // terenkripsi di cloud. Penggabungan per isian (lihat gabung.ts), sehingga beberapa orang bisa bekerja bersamaan.
 import { useSyncExternalStore } from 'react'
 import { cariBerkas, folderSiap, googleTerhubung, timpa, unduh } from './cloud'
+import { lebihBaru, lisensiBersama, terimaLisensi, type LisensiBersama } from './lisensi'
 import { akunTerkini, eksporAkun, gabungAkun, pantauAkun, type PaketAkun } from './security/akun'
 import { getSesi, keluar, setSesi } from './security/sesi'
 import { bukaPaket, eksporSinkron, gabungkan, gantiSemua, getState, menangkan, subscribe, type Paket } from './store'
@@ -62,8 +63,20 @@ async function segarkanSesi() {
 async function ambilPaket(c: CloudSetting) {
   const r = await cariBerkas(c, NAMA_SINKRON)
   if (!r) throw new Error('Belum ada data bersama di lokasi ini.')
-  return { waktu: r.waktu, paket: await bukaPaket(await unduh(c, r), c.sandiOto) }
+  const isi = await unduh(c, r), lisensi = lisensiDi(isi)
+  await terimaLisensi(lisensi)
+  return { waktu: r.waktu, paket: await bukaPaket(isi, c.sandiOto), lisensi }
 }
+const lisensiDi = (isi: string): LisensiBersama | undefined => JSON.parse(isi)?.lisensi
+/** Ambil hanya lisensinya; tidak perlu kata sandi enkripsi, jadi bisa sebelum login. */
+export async function ambilLisensi(c: CloudSetting) {
+  const r = await cariBerkas(c, NAMA_SINKRON)
+  const l = r && lisensiDi(await unduh(c, r))
+  if (!l) throw new Error('Belum ada lisensi di data bersama ini. Aktifkan lisensi di perangkat utama, lalu tunggu statusnya Tersinkron.')
+  await terimaLisensi(l)
+}
+/** Setelah serial diaktifkan: putaran berikutnya membandingkan isi cloud dan mengirim lisensinya. */
+export const bagikanLisensi = () => { perluPeriksa = true }
 /** Baca data bersama untuk perangkat baru (belum mengubah apa pun). */
 export const bacaBersama = ambilPaket
 
@@ -78,7 +91,7 @@ export async function ambilDariCloud(c: CloudSetting, siapPakai?: { waktu?: stri
 }
 async function kirim(c: CloudSetting) {
   const v = versi
-  await timpa(c, NAMA_SINKRON, await eksporSinkron(c.sandiOto!, await eksporAkun()), 'application/json')
+  await timpa(c, NAMA_SINKRON, await eksporSinkron(c.sandiOto!, await eksporAkun(), await lisensiBersama()), 'application/json')
   const r = await cariBerkas(c, NAMA_SINKRON)
   perluPeriksa = true
   bersihkan(v)
@@ -94,11 +107,11 @@ export async function timpaCloud(c: CloudSetting) {
 /** Gabungkan isi cloud dengan perangkat ini, lalu kirim hasilnya bila cloud belum memilikinya. */
 export async function gabungCloud(c: CloudSetting) {
   const v = versi
-  const { waktu, paket } = await ambilPaket(c)
+  const { waktu, paket, lisensi } = await ambilPaket(c)
   const r = await tenang(() => gabungkan(paket))
   const akunBeda = await gabungAkun(paket.akun as PaketAkun | undefined)
   perluPeriksa = false
-  if (r.bedaCloud || akunBeda || !paket.jejak) await kirim(c)
+  if (r.bedaCloud || akunBeda || !paket.jejak || await lebihBaru(await lisensiBersama(), lisensi)) await kirim(c)
   else { bersihkan(v); selesai(r.ubahLokal.length ? 'Perubahan dari perangkat lain diterima' : 'Tersinkron', waktu) }
   await segarkanSesi()
 }

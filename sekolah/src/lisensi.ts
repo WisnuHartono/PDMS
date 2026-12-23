@@ -76,8 +76,12 @@ export async function periksaSerial(teks: string, kodeInstalasi: string, sekaran
 }
 
 // ---- penyimpanan masa percobaan ----
-interface Rekam { id: string; mulai: number; terakhir: number; kunci?: string; tt: string }
-const tandai = async (r: Omit<Rekam, 'tt'>) => hex(await sha(`${GARAM}|${r.id}|${r.mulai}|${r.terakhir}|${r.kunci ?? ''}`))
+/** `induk`: Kode Instalasi perangkat utama, bila serial diterima lewat data bersama. */
+interface Rekam { id: string; mulai: number; terakhir: number; kunci?: string; induk?: string; tt: string }
+const tandai = async (r: Omit<Rekam, 'tt'>) => hex(await sha(`${GARAM}|${r.id}|${r.mulai}|${r.terakhir}|${r.kunci ?? ''}${r.induk ? `|${r.induk}` : ''}`))
+// Baca-ubah-tulis berurutan, agar pemeriksaan berkala tidak menimpa serial yang baru disimpan.
+let antre: Promise<unknown> = Promise.resolve()
+const urut = <T,>(f: () => Promise<T>): Promise<T> => { const p = antre.then(f, f); antre = p; return p }
 const KUNCI_LS = 'simas.lic'
 
 interface Desktop { lisensiBaca?: () => Promise<string[]>; lisensiTulis?: (s: string) => Promise<boolean> }
@@ -116,22 +120,23 @@ export async function muatRekam(sekarang = Date.now()): Promise<{ rekam: Rekam; 
   valid.sort((a, b) => a.mulai - b.mulai)
   const dasar = valid[0]
   const terakhir = Math.max(...valid.map((v) => v.terakhir))
-  const kunci = valid.find((v) => v.kunci)?.kunci
-  const r = { id: dasar.id, mulai: dasar.mulai, terakhir, kunci } as Omit<Rekam, 'tt'>
+  const k = valid.find((v) => v.kunci)
+  const r = { id: dasar.id, mulai: dasar.mulai, terakhir, kunci: k?.kunci, induk: k?.induk } as Omit<Rekam, 'tt'>
   return { rekam: { ...r, tt: await tandai(r) }, rusak }
 }
 
-export async function hitungStatus(sekarang = Date.now(), tulis = true): Promise<StatusLisensi> {
+export const hitungStatus = (sekarang = Date.now(), tulis = true) => urut(() => hitung(sekarang, tulis))
+async function hitung(sekarang: number, tulis: boolean): Promise<StatusLisensi> {
   const { rekam: r0, rusak } = await muatRekam(sekarang)
   let r = r0
   const mundur = sekarang < r.terakhir - 10 * 60_000
   const terakhir = Math.max(r.terakhir, sekarang)
-  if (terakhir !== r.terakhir) { const b = { id: r.id, mulai: r.mulai, terakhir, kunci: r.kunci }; r = { ...b, tt: await tandai(b) } }
+  if (terakhir !== r.terakhir) { const b = { id: r.id, mulai: r.mulai, terakhir, kunci: r.kunci, induk: r.induk }; r = { ...b, tt: await tandai(b) } }
   if (tulis) await tulisSemua(r)
   const acuan = mundur ? r.terakhir : sekarang
   if (r.kunci) {
     try {
-      const l = await periksaSerial(r.kunci, r.id, acuan)
+      const l = await periksaSerial(r.kunci, r.induk ?? r.id, acuan)
       if (!l.berakhir && !mundur) return { mode: 'lisensi', kodeInstalasi: r.id, pemegang: l.nama, noSeri: l.noSeri, kedaluwarsa: l.kedaluwarsa, sisaHari: l.kedaluwarsa ? Math.ceil((l.kedaluwarsa - acuan) / HARI_MS) : null }
       if (l.berakhir) return { mode: 'habis', kodeInstalasi: r.id, alasan: 'lisensi-berakhir', pemegang: l.nama, pesan: `Lisensi atas nama ${l.nama} telah berakhir. Masukkan serial yang baru.` }
     } catch { /* serial tersimpan rusak: jatuh ke trial */ }
@@ -144,10 +149,39 @@ export async function hitungStatus(sekarang = Date.now(), tulis = true): Promise
 
 /** Simpan serial setelah diverifikasi. Melempar galat berisi alasan bila ditolak. */
 export async function aktifkanSerial(teks: string, sekarang = Date.now()): Promise<StatusLisensi> {
-  const { rekam: r } = await muatRekam(sekarang)
-  const l = await periksaSerial(teks, r.id, sekarang)
-  if (l.berakhir) throw new Error('Serial ini sudah melewati masa berlakunya.')
-  const b = { id: r.id, mulai: r.mulai, terakhir: Math.max(r.terakhir, sekarang), kunci: formatSerial(dariBase32(normalSerial(teks))) }
-  await tulisSemua({ ...b, tt: await tandai(b) })
+  await urut(async () => {
+    const { rekam: r } = await muatRekam(sekarang)
+    const l = await periksaSerial(teks, r.id, sekarang)
+    if (l.berakhir) throw new Error('Serial ini sudah melewati masa berlakunya.')
+    await simpanKunci(r, sekarang, teks)
+  })
   return hitungStatus(sekarang)
 }
+async function simpanKunci(r: Rekam, sekarang: number, teks: string, induk?: string) {
+  const b = { id: r.id, mulai: r.mulai, terakhir: Math.max(r.terakhir, sekarang), kunci: formatSerial(dariBase32(normalSerial(teks))), induk }
+  await tulisSemua({ ...b, tt: await tandai(b) })
+}
+
+// ---- lisensi bersama: serial perangkat utama ikut di berkas data bersama, tanda tangannya tetap diperiksa di setiap perangkat ----
+export interface LisensiBersama { serial: string; kode: string }
+const milik = (r: Rekam): LisensiBersama | undefined => (r.kunci ? { serial: r.kunci, kode: r.induk ?? r.id } : undefined)
+async function sah(l: LisensiBersama | undefined, sekarang: number) {
+  try { const p = l && await periksaSerial(l.serial, l.kode, sekarang); return p && !p.berakhir ? p : undefined } catch { return undefined }
+}
+/** Serial `a` berlaku dan lebih baru daripada `b`. Terbitan sama hari diputuskan dari teksnya, agar dua perangkat tidak saling menimpa. */
+export async function lebihBaru(a: LisensiBersama | undefined, b: LisensiBersama | undefined, sekarang = Date.now()): Promise<boolean> {
+  const x = await sah(a, sekarang), y = await sah(b, sekarang)
+  return !!x && (!y || x.terbit > y.terbit || (x.terbit === y.terbit && normalSerial(a!.serial) > normalSerial(b!.serial)))
+}
+/** Lisensi perangkat ini yang masih berlaku, untuk dibagikan. */
+export async function lisensiBersama(sekarang = Date.now()): Promise<LisensiBersama | undefined> {
+  const l = milik((await muatRekam(sekarang)).rekam)
+  return (await sah(l, sekarang)) ? l : undefined
+}
+/** Pakai lisensi dari data bersama bila sah dan lebih baru daripada yang ada di perangkat ini. */
+export const terimaLisensi = (l: LisensiBersama | undefined, sekarang = Date.now()) => urut(async () => {
+  const { rekam: r } = await muatRekam(sekarang)
+  if (!(await lebihBaru(l, milik(r), sekarang))) return false
+  await simpanKunci(r, sekarang, l!.serial, String(l!.kode))
+  return true
+})

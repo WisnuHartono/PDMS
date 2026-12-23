@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { aktifkanSerial, hitungStatus, type StatusLisensi } from '../lisensi'
+import { adaAppsScript, googleTerhubung, hubungkanGoogle, KOSONG } from '../cloud'
+import { LokasiBersama, lokasiLengkap } from '../lokasiCloud'
+import { ambilLisensi, bagikanLisensi } from '../sinkron'
+import type { CloudSetting } from '../types'
 import { Btn, Card, Modal, toast } from '../ui'
 
 type Pendengar = (s: StatusLisensi) => void
@@ -9,6 +13,13 @@ const sebar = (s: StatusLisensi) => { terakhir = s; pendengar.forEach((f) => f(s
 
 /** Periksa ulang status lisensi sekarang (dipakai setelah aktivasi dan berkala). */
 export async function segarkanLisensi() { const s = await hitungStatus(); sebar(s); return s }
+
+/** Google Apps Script: lokasi data bersama sudah pasti, jadi lisensi perangkat utama diambil sendiri saat aplikasi dibuka. */
+export async function lisensiOtomatis() {
+  if (!adaAppsScript() || (await segarkanLisensi()).mode === 'lisensi') return
+  await ambilLisensi({ ...KOSONG, tujuan: 'appsscript' })
+  await segarkanLisensi()
+}
 
 /** Status lisensi aktif; null selama pemeriksaan pertama. Diperiksa ulang tiap menit agar trial yang habis saat dipakai langsung terkunci. */
 export function useLisensi() {
@@ -24,14 +35,39 @@ export function useLisensi() {
 
 const tgl = (ms: number) => new Date(ms - 1).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
 
-function FormSerial({ kode, onSukses }: { kode: string; onSukses?: () => void }) {
+/** Perangkat lain di sekolah yang sama memakai lisensi perangkat utama, tanpa mengetik serial. */
+function DariUtama({ onSukses }: { onSukses?: () => void }) {
+  const [c, setC] = useState<CloudSetting>({ ...KOSONG, tujuan: adaAppsScript() ? 'appsscript' : 'folder' })
+  const [galat, setGalat] = useState('')
+  const [sibuk, setSibuk] = useState(false)
+  const ambil = async () => {
+    setSibuk(true); setGalat('')
+    try {
+      if (c.tujuan === 'gdrive' && !googleTerhubung()) await hubungkanGoogle(c.gClientId!)
+      await ambilLisensi(c)
+      if ((await segarkanLisensi()).mode !== 'lisensi') throw new Error('Lisensi di data bersama tidak berlaku lagi. Masukkan serial baru di perangkat utama.')
+      toast('Lisensi perangkat utama dipakai di sini.'); onSukses?.()
+    } catch (e) { setGalat((e as Error).message) }
+    setSibuk(false)
+  }
+  return (
+    <details className="lisensi-utama">
+      <summary>Perangkat utama sudah berlisensi? Ambil dari data bersama</summary>
+      <LokasiBersama c={c} ubah={(p) => setC((o) => ({ ...o, ...p }))} />
+      {galat && <div className="errs small" role="alert">{galat}</div>}
+      <Btn onClick={ambil} disabled={sibuk || !lokasiLengkap(c)}>{sibuk ? 'Mengambil…' : 'Ambil lisensi'}</Btn>
+    </details>
+  )
+}
+
+function FormSerial({ kode, status, onSukses }: { kode: string; status: StatusLisensi['mode']; onSukses?: () => void }) {
   const [teks, setTeks] = useState('')
   const [galat, setGalat] = useState('')
   const [sibuk, setSibuk] = useState(false)
   const berkas = useRef<HTMLInputElement>(null)
   const aktif = async (t = teks) => {
     setSibuk(true); setGalat('')
-    try { sebar(await aktifkanSerial(t)); toast('Lisensi diaktifkan. Terima kasih!'); onSukses?.() } catch (e) { setGalat((e as Error).message) }
+    try { sebar(await aktifkanSerial(t)); bagikanLisensi(); toast('Lisensi diaktifkan. Terima kasih!'); onSukses?.() } catch (e) { setGalat((e as Error).message) }
     setSibuk(false)
   }
   const salin = async () => { try { await navigator.clipboard.writeText(kode); toast('Kode Instalasi disalin') } catch { toast('Salin manual kode di layar.') } }
@@ -50,6 +86,7 @@ function FormSerial({ kode, onSukses }: { kode: string; onSukses?: () => void })
         <Btn onClick={() => berkas.current?.click()}>Buka berkas .lisensi</Btn>
         <input ref={berkas} type="file" accept=".lisensi,.txt" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { const t = await f.text(); setTeks(t.trim()); aktif(t) } }} />
       </div>
+      {status !== 'lisensi' && <DariUtama onSukses={onSukses} />}
     </div>
   )
 }
@@ -63,7 +100,7 @@ export function GerbangLisensi({ status }: { status: Extract<StatusLisensi, { mo
         <h1>Lisensi diperlukan</h1>
         <p>{status.pesan}</p>
         <p className="muted small">Data sekolah Anda tetap aman dan tidak dihapus. Setelah serial dimasukkan, semua fungsi aktif kembali.</p>
-        <FormSerial kode={status.kodeInstalasi} />
+        <FormSerial kode={status.kodeInstalasi} status={status.mode} />
       </div>
     </div>
   )
@@ -77,7 +114,7 @@ export function ChipTrial() {
   return (
     <>
       <button className="chip-trial no-print" onClick={() => setBuka(true)} title="Masa percobaan. Klik untuk memasukkan serial lisensi.">Trial · sisa {s.sisaHari} hari</button>
-      {buka && <Modal title="Aktifkan lisensi" onClose={() => setBuka(false)}><p className="muted small">Masa percobaan {s.sisaHari} hari lagi. Masukkan serial untuk memakai aplikasi tanpa batas waktu percobaan.</p><FormSerial kode={s.kodeInstalasi} onSukses={() => setBuka(false)} /></Modal>}
+      {buka && <Modal title="Aktifkan lisensi" onClose={() => setBuka(false)}><p className="muted small">Masa percobaan {s.sisaHari} hari lagi. Masukkan serial untuk memakai aplikasi tanpa batas waktu percobaan.</p><FormSerial kode={s.kodeInstalasi} status={s.mode} onSukses={() => setBuka(false)} /></Modal>}
     </>
   )
 }
@@ -96,12 +133,13 @@ export function KartuLisensi() {
             <tr><th>Masa berlaku</th><td>{s.kedaluwarsa ? `sampai ${tgl(s.kedaluwarsa)} (${s.sisaHari} hari lagi)` : 'Permanen'}</td></tr>
             <tr><th>Kode Instalasi</th><td><code>{s.kodeInstalasi}</code></td></tr>
           </tbody></table>
+          <p className="muted small">Perangkat lain yang memakai data bersama sekolah ini ikut berlisensi tanpa memasukkan serial.</p>
           <p className="muted small">Untuk mengganti atau memperpanjang lisensi, masukkan serial baru di bawah.</p>
         </div>
       )}
       {s.mode === 'trial' && <p><span className="pill warn">Masa percobaan</span> Sisa <b>{s.sisaHari} hari</b>. Setelah itu semua fungsi terkunci sampai serial lisensi dimasukkan.</p>}
       {s.mode === 'habis' && <p><span className="pill bad">Terkunci</span> {s.pesan}</p>}
-      <FormSerial kode={s.kodeInstalasi} />
+      <FormSerial kode={s.kodeInstalasi} status={s.mode} />
     </Card>
   )
 }

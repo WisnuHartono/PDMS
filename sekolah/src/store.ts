@@ -155,11 +155,11 @@ export function exportJson(): string {
 
 /** Cadangan terenkripsi: data dikunci dengan kata sandi cadangan (Argon2id → AES-256-GCM). */
 export const exportTerenkripsi = (sandi: string): Promise<string> => kunciPaket(JSON.parse(exportJson()), sandi)
-async function kunciPaket(isi_: unknown, sandi: string): Promise<string> {
+async function kunciPaket(isi_: unknown, sandi: string, luar: object = {}): Promise<string> {
   const kdf = await kdfBaru()
   const { kek } = await turunkan(sandi, kdf)
   const isi = await enkripsiJson(isi_, kek, 'simas-cadangan')
-  return JSON.stringify({ app: 'simas-sekolah', version: 2, terenkripsi: true, exportedAt: new Date().toISOString(), kdf, isi })
+  return JSON.stringify({ app: 'simas-sekolah', version: 2, terenkripsi: true, exportedAt: new Date().toISOString(), ...luar, kdf, isi })
 }
 
 export const cadanganTerenkripsi = (text: string) => { try { return JSON.parse(text)?.terenkripsi === true } catch { return false } }
@@ -190,11 +190,11 @@ export async function ujiCadangan(text: string, sandi?: string): Promise<HasilUj
 
 export interface Paket { data: Partial<Data>; jejak?: PetaJejak; akun?: unknown }
 
-/** Isi berkas data bersama: seluruh data dengan jejaknya, tanpa pengaturan cloud milik perangkat ini. */
-export async function eksporSinkron(sandi: string, akun: unknown): Promise<string> {
+/** Isi berkas data bersama: seluruh data dengan jejaknya, tanpa pengaturan cloud milik perangkat ini. Lisensi di luar enkripsi, agar terbaca sebelum login. */
+export async function eksporSinkron(sandi: string, akun: unknown, lisensi?: unknown): Promise<string> {
   pastikanBuka()
   const data = { ...state, sekolah: state.sekolah.map(({ cloud: _, ...s }) => s) }
-  return kunciPaket({ app: 'simas-sekolah', version: 3, data, jejak, akun }, sandi)
+  return kunciPaket({ app: 'simas-sekolah', version: 3, data, jejak, akun }, sandi, { lisensi })
 }
 
 /** Gabungkan data cloud ke perangkat ini. Hasil langsung terlihat, lalu disimpan. */

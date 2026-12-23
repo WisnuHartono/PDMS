@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import { lupakanToken } from './cloud'
 import { EncryptedBackend, IndexedDbBackend } from './db'
-import { GerbangLisensi, useLisensi } from './pages/Lisensi'
+import { GerbangLisensi, lisensiOtomatis, segarkanLisensi, useLisensi } from './pages/Lisensi'
 import { Masuk, Pasang, type Gabungan } from './pages/Login'
 import { alamatLengkap } from './print'
 import { simpanSampul } from './pages/LoginSuasana'
@@ -22,6 +22,7 @@ async function bukaData(s: Sesi, demo = false, gabung?: Gabungan) {
     await put('sekolah', { ...DEFAULT_SEKOLAH, cloud: gabung.c })
     await ambilDariCloud(gabung.c, gabung)
     await selesaiGabung()
+    await segarkanLisensi()
   } else if (demo) await seedDemo()
   else if (!getState().sekolah.length) await put('sekolah', DEFAULT_SEKOLAH)
   const sekolah = getState().sekolah[0]
@@ -42,6 +43,7 @@ function Root() {
       void tutupStore().then(awal)
     }
     void awal()
+    lisensiOtomatis().catch(() => undefined) // belum ada data bersama: tetap masa percobaan
     window.addEventListener('simas-keluar', ulang)
     return () => window.removeEventListener('simas-keluar', ulang)
   }, [])

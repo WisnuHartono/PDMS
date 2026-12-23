@@ -5,6 +5,12 @@ const mem = new Map<string, string>()
 vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) })
 
 const cloud = { waktu: undefined as string | undefined, isi: '', timpaan: 0 }
+const lis = { punya: undefined as { serial: string; kode: string } | undefined }
+vi.mock('../src/lisensi', () => ({
+  lisensiBersama: async () => lis.punya,
+  lebihBaru: async (a?: { serial: string }, b?: { serial: string }) => !!a && (!b || a.serial > b.serial),
+  terimaLisensi: async (l?: { serial: string; kode: string }) => { if (l && (!lis.punya || l.serial > lis.punya.serial)) lis.punya = l },
+}))
 vi.mock('../src/cloud', () => ({
   googleTerhubung: () => true,
   cariBerkas: async () => (cloud.waktu ? { id: 'x', nama: 'sinkron-simas.simas.json', waktu: cloud.waktu } : undefined),
@@ -14,7 +20,7 @@ vi.mock('../src/cloud', () => ({
 
 import { IndexedDbBackend } from '../src/db'
 import { getState, initStore, put, remove } from '../src/store'
-import { gabungCloud, sinkronSekarang, ubahStatus } from '../src/sinkron'
+import { ambilLisensi, bagikanLisensi, gabungCloud, sinkronSekarang, ubahStatus } from '../src/sinkron'
 import type { CloudSetting, Siswa } from '../src/types'
 
 const C: CloudSetting = { tujuan: 'webdav', sinkron: true, sandiOto: 'kata-sandi-sinkron-1' }
@@ -35,6 +41,21 @@ describe('sinkronisasi otomatis', () => {
     expect(cloud.isi).toContain('terenkripsi')
     expect(cloud.isi).not.toContain('Budi')
     expect(mem.has('simas.sync.kotor')).toBe(false)
+  })
+
+  it('lisensi yang diaktifkan kemudian ikut terkirim sekali, lalu terbaca perangkat lain tanpa kata sandi', async () => {
+    lis.punya = undefined
+    await put('siswa', murid('1', 'Budi')); mem.set('simas.sync.kotor', '1')
+    await sinkronSekarang(C); await sinkronSekarang(C)
+    expect(cloud.timpaan).toBe(1)
+    await expect(ambilLisensi({ ...C, sandiOto: undefined })).rejects.toThrow('Belum ada lisensi')
+    lis.punya = { serial: 'S1', kode: 'K' }; bagikanLisensi()
+    await sinkronSekarang(C); await sinkronSekarang(C); await sinkronSekarang(C)
+    expect(cloud.timpaan).toBe(2)
+    lis.punya = undefined
+    await ambilLisensi({ ...C, sandiOto: undefined })
+    expect(lis.punya).toEqual({ serial: 'S1', kode: 'K' })
+    lis.punya = undefined
   })
 
   it('dua perangkat yang bekerja bersamaan mendapat gabungan, termasuk hapusan', async () => {
