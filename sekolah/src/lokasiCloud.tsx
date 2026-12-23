@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
-import { adaAppsScript, adaPilihFolder, pilihFolder } from './cloud'
+import { adaAppsScript, adaPilihFolder, hubSah, KOSONG, pilihFolder } from './cloud'
+import { adaHp } from './hp'
 import type { CloudSetting, TujuanCadangan } from './types'
 import { Btn, Field, toast } from './ui'
 
@@ -9,14 +10,19 @@ export const TUJUAN: [TujuanCadangan, string][] = [
   ['gdrive', 'Google Drive (versi web)'],
   ['webdav', 'WebDAV (Nextcloud, dll.)'],
   ['appsscript', 'Google Drive (Apps Script)'],
+  ['hub', 'Kode sambungan sekolah'],
 ]
-export const lokasiLengkap = (c: CloudSetting) => (c.tujuan === 'webdav' ? !!(c.davUrl && c.davUser) : c.tujuan === 'folder' ? !!c.folder : c.tujuan === 'gdrive' ? !!c.gClientId : c.tujuan === 'appsscript' ? adaAppsScript() : false)
+/** Tujuan yang bisa dipakai di sini. WebView Android tidak punya pemilih folder, dan Google menolak login di dalamnya. */
+export const tujuanTersedia = () => TUJUAN.filter(([id]) => (id === 'appsscript' ? adaAppsScript() : id === 'hub' ? !adaAppsScript() : !adaHp() || (id !== 'folder' && id !== 'gdrive')))
+/** Lokasi awal untuk perangkat yang baru bergabung. */
+export const lokasiAwal = (): CloudSetting => ({ ...KOSONG, tujuan: adaAppsScript() ? 'appsscript' : adaHp() ? 'hub' : 'folder' })
+export const lokasiLengkap = (c: CloudSetting) => (c.tujuan === 'webdav' ? !!(c.davUrl && c.davUser) : c.tujuan === 'folder' ? !!c.folder : c.tujuan === 'gdrive' ? !!c.gClientId : c.tujuan === 'appsscript' ? adaAppsScript() : c.tujuan === 'hub' ? hubSah(c.hub) : false)
 
 /** Pilihan lokasi data bersama beserta isiannya, untuk perangkat yang belum tersambung. */
 export function LokasiBersama({ c, ubah }: { c: CloudSetting; ubah: (p: Partial<CloudSetting>) => void }) {
   return <>
     <label className="field"><span className="field-l">Lokasi data bersama</span>
-      <select value={c.tujuan} onChange={(e) => ubah({ tujuan: e.target.value as TujuanCadangan })}>{TUJUAN.filter(([id]) => id !== 'lokal' && (id !== 'appsscript' || adaAppsScript())).map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select>
+      <select value={c.tujuan} onChange={(e) => ubah({ tujuan: e.target.value as TujuanCadangan })}>{tujuanTersedia().filter(([id]) => id !== 'lokal').map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select>
     </label>
     <div className="lg-lokasi"><IsianLokasi c={c} ubah={ubah} /></div>
   </>
@@ -31,6 +37,7 @@ export function IsianLokasi({ c, ubah, onFolder }: { c: CloudSetting; ubah: (p: 
             <Field label="Pengguna" span={1}><input value={c.davUser ?? ''} onChange={(e) => ubah({ davUser: e.target.value })} autoComplete="off" /></Field>
             <Field label="Kata sandi aplikasi" span={1}><input type="password" value={c.davSandi ?? ''} onChange={(e) => ubah({ davSandi: e.target.value })} autoComplete="new-password" /></Field>
           </>}
+          {c.tujuan === 'hub' && <Field label="Kode sambungan" span={3}><input value={c.hub ?? ''} onChange={(e) => ubah({ hub: e.target.value.trim() })} placeholder="https://script.google.com/…/exec#kode" autoComplete="off" autoCapitalize="off" spellCheck={false} /></Field>}
           {c.tujuan === 'gdrive' && <Field label="OAuth Client ID Google" span={3}><input value={c.gClientId ?? ''} onChange={(e) => ubah({ gClientId: e.target.value })} placeholder="1234567890-abc.apps.googleusercontent.com" /></Field>}
           {c.tujuan === 'folder' && <>
             <Field label="Folder penyimpanan lokal" span={2}>

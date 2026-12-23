@@ -2,8 +2,8 @@ import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Icon } from '../icons'
 import { IdentitasSekolah, Suasana } from './LoginSuasana'
 import { TombolGoogle } from './ProfilForm'
-import { adaAppsScript, googleTerhubung, hubungkanGoogle, KOSONG } from '../cloud'
-import { LokasiBersama, lokasiLengkap } from '../lokasiCloud'
+import { googleTerhubung, hubungkanGoogle } from '../cloud'
+import { lokasiAwal, LokasiBersama, lokasiLengkap } from '../lokasiCloud'
 import { bacaBersama } from '../sinkron'
 import type { CloudSetting } from '../types'
 import { cekSandi, gantiSandi, kebijakan, kekuatan, masuk, masukGoogle, pasangAwal, pasangDariPaket, type PaketAkun, pulihkan, sandiKedaluwarsa, type HasilLogin, type Sesi } from '../security/akun'
@@ -64,7 +64,7 @@ export interface Gabungan { c: CloudSetting; waktu?: string; paket: Awaited<Retu
 
 /** Perangkat baru memakai data dan akun yang sudah ada di data bersama sekolah. */
 function Gabung({ onSelesai, onBatal }: { onSelesai: (g: Gabungan) => void; onBatal: () => void }) {
-  const [c, setC] = useState<CloudSetting>({ ...KOSONG, tujuan: adaAppsScript() ? 'appsscript' : 'folder', sinkron: true })
+  const [c, setC] = useState<CloudSetting>({ ...lokasiAwal(), sinkron: true })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const ubah = (p: Partial<CloudSetting>) => setC((o) => ({ ...o, ...p }))

@@ -438,12 +438,14 @@ export interface Ekskul {
   pembinaId?: string
 }
 
-export type TujuanCadangan = 'lokal' | 'folder' | 'gdrive' | 'webdav' | 'appsscript'
+export type TujuanCadangan = 'lokal' | 'folder' | 'gdrive' | 'webdav' | 'appsscript' | 'hub'
 export interface CloudSetting {
   tujuan: TujuanCadangan
   /** Google Drive: OAuth Client ID milik sekolah (bukan rahasia). */
   gClientId?: string
   /** WebDAV (Nextcloud, ownCloud, Synology, Box, dll.) */
+  /** Tautan Penghubung.gs diikuti #kode rahasia. */
+  hub?: string
   davUrl?: string; davUser?: string; davSandi?: string
   /** Folder di perangkat (aplikasi Windows). */
   folder?: string

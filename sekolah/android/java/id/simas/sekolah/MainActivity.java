@@ -41,7 +41,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 
-/** Cangkang Android untuk SIMAS: aplikasi lokal dari assets, atau tautan sekolah yang dibuka lewat Chrome. */
+/** SIMAS untuk Android: seluruh aplikasi ada di dalam APK (assets), data bersama lewat Penghubung.gs. */
 public class MainActivity extends Activity {
   // Domain khusus Android untuk isi lokal; tidak pernah diakses ke internet karena dicegat di bawah.
   private static final String ASAL = "https://appassets.androidplatform.net/";
@@ -75,19 +75,7 @@ public class MainActivity extends Activity {
     web.setWebViewClient(new Klien());
     web.setWebChromeClient(new Krom());
     setContentView(web);
-    String mode = setelan.getString("mode", "");
-    web.loadUrl(ASAL + (mode.equals("lokal") ? "index.html" : "mulai.html"));
-    if (mode.equals("tautan") && lama == null) bukaTautan(setelan.getString("alamat", ""));
-  }
-
-  /** Tautan sekolah dibuka di tab Chrome, karena Google menolak login di dalam WebView. */
-  private void bukaTautan(String u) {
-    Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(u));
-    Bundle b = new Bundle();
-    b.putBinder("android.support.customtabs.extra.SESSION", null);
-    i.putExtras(b);
-    i.putExtra("android.support.customtabs.extra.TOOLBAR_COLOR", Color.rgb(28, 70, 53));
-    buka(i);
+    web.loadUrl(ASAL + "index.html");
   }
 
   private void buka(Intent i) {
@@ -106,14 +94,9 @@ public class MainActivity extends Activity {
 
   private void tanyaKeluar() {
     if (isFinishing()) return;
-    if (!setelan.getString("mode", "").equals("lokal")) { finish(); return; }
     new AlertDialog.Builder(this).setTitle("Tutup SIMAS?")
       .setPositiveButton("Tutup", new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { finish(); } })
-      .setNegativeButton("Batal", null)
-      .setNeutralButton("Ganti cara pakai", new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) {
-        setelan.edit().remove("mode").apply();
-        web.loadUrl(ASAL + "mulai.html");
-      } }).show();
+      .setNegativeButton("Batal", null).show();
   }
 
   @Override protected void onActivityResult(int minta, int hasil, Intent data) {
@@ -197,19 +180,8 @@ public class MainActivity extends Activity {
     }
   }
 
-  /** Dipanggil dari src/hp.ts dan mulai.html, di luar utas tampilan. */
+  /** Dipanggil dari src/hp.ts, di luar utas tampilan. */
   private class Jembatan {
-    @JavascriptInterface public String alamat() { return setelan.getString("alamat", ""); }
-    @JavascriptInterface public void pakaiLokal() {
-      setelan.edit().putString("mode", "lokal").apply();
-      runOnUiThread(new Runnable() { @Override public void run() { web.loadUrl(ASAL + "index.html"); } });
-    }
-    @JavascriptInterface public void pakaiTautan(final String u) {
-      if (!u.startsWith("https://")) return;
-      setelan.edit().putString("mode", "tautan").putString("alamat", u).apply();
-      runOnUiThread(new Runnable() { @Override public void run() { bukaTautan(u); } });
-    }
-
     @JavascriptInterface public synchronized boolean simpanMulai() {
       try { if (tulis != null) tulis.close(); tulis = new FileOutputStream(sementara()); return true; } catch (IOException e) { return false; }
     }

@@ -171,6 +171,7 @@ export default function App() {
   const [reg, setReg] = useState('')
   const buku = (r: string) => () => { setReg(r); void import('./pages/Administrasi').then((a) => { a.keBuku('guru', r); nav.open('administrasi') }) }
   const cepat: { l: string; i: string; p: PageId; reg?: string; buka: () => void }[] = [
+    { l: 'Beranda', i: 'dashboard', p: 'dashboard', buka: () => nav.open('dashboard') },
     ...(boleh('absensiSiswa') ? [{ l: 'Absen', i: 'absensi', p: 'absensiSiswa' as PageId, buka: () => { keTab('absensiSiswa', 'harian'); nav.open('absensiSiswa') } }] : []),
     ...(boleh('nilai') ? [{ l: 'Nilai', i: 'nilai', p: 'nilai' as PageId, buka: () => nav.open('nilai') }] : []),
     ...(boleh('administrasi') && bolehBidang('guru') ? [{ l: 'Jurnal', i: 'edit', p: 'administrasi' as PageId, reg: 'jurnal', buka: buku('jurnal') }, { l: 'Jadwal', i: 'alKaldik', p: 'administrasi' as PageId, reg: 'jadwal', buka: buku('jadwal') }] : []),

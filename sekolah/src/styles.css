@@ -2591,3 +2591,64 @@ button.pj-kartu { cursor: pointer; transition: transform .15s, box-shadow .15s; 
   body:has(.chip-trial) .toast { bottom: 100px; }
   .hp-nav { z-index: 49; } .hp-nav button { min-height: 51px; }
 }
+
+/* ---------- Aplikasi Android: tekan lama tidak memilih teks tombol dan menu ---------- */
+.hp-app { -webkit-tap-highlight-color: transparent; }
+.hp-app :is(button, a, label, summary, .sidebar, .topbar, .hp-nav) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* ---------- Tata letak aplikasi Android: lebih padat dari versi browser HP ---------- */
+@media screen and (max-width: 700px) {
+  .hp-app .shell { --top-h: 52px !important; }
+  .hp-app .topbar { border-bottom-width: 2px; }
+  .hp-app .topbar .brand-row, .hp-app .topbar .brand { height: 40px; min-height: 0; }
+  .hp-app .topbar .brand-mark { width: 36px !important; height: 36px !important; border-radius: 9px !important; } .hp-app .topbar .brand-mark svg { width: 23px; height: 23px; }
+  .hp-app .content { padding: 10px 10px calc(70px + env(safe-area-inset-bottom)); }
+  .hp-app:has(.chip-trial) .content { padding-bottom: calc(94px + env(safe-area-inset-bottom)); }
+
+  /* Kepala halaman satu baris; tombol digeser mendatar, tombol utama selalu terlihat paling depan. */
+  .hp-app .page-head { gap: 8px 10px; margin-bottom: 10px; padding-bottom: 10px; }
+  .hp-app .page-ikon { width: 32px; height: 32px; border-radius: 8px; } .hp-app .page-ikon svg { width: 18px; height: 18px; }
+  .hp-app .page-judul { flex-basis: calc(100% - 42px); align-self: center; }
+  .hp-app .page-judul h2 { font-size: 17px; line-height: 1.25; }
+  .hp-app .page-judul p { font-size: 12px; margin-top: 0; -webkit-line-clamp: 1; }
+  .hp-app .page-actions { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin: 0 -10px; padding: 0 10px; width: calc(100% + 20px); scrollbar-width: none; }
+  .hp-app .page-actions::-webkit-scrollbar { display: none; }
+  .hp-app .page-actions > * { flex: 1 0 auto; width: auto; } .hp-app .page-actions > .btn-primary { order: -1; }
+  .hp-app .page-actions .btn { white-space: nowrap; padding: 6px 12px; font-size: 13px; }
+
+  .hp-app .subtabs { margin: 0 -10px 10px; padding: 0 10px; } .hp-app .subtabs button { min-height: 40px; padding: 0 11px; font-size: 13.5px; }
+  .hp-app .ringkas, .hp-app .aksi-cepat, .hp-app .au { gap: 6px; margin-bottom: 8px; }
+  .hp-app .ringkas-b { padding: 7px 9px; gap: 8px; border-radius: 10px; }
+  .hp-app .ringkas-b small { font-size: 11px; font-weight: 600; } .hp-app .ringkas-b b { font-size: 16px; line-height: 1.2; }
+  .hp-app .ringkas-b em { font-size: 11px; line-height: 1.25; }
+  .hp-app .card { border-radius: 10px; } .hp-app .card-h { padding: 8px 10px; }
+  .hp-app .dash .card-h { padding: 0 10px; min-height: 42px; } .hp-app .dash .card-h:has(select) { padding: 6px 10px; }
+  .hp-app .dash .card-h .btn { min-height: 36px; }
+  .hp-app .au > button { padding: 7px 9px; } .hp-app .au > button em, .hp-app .au > button small { font-size: 11px; line-height: 1.25; }
+  .hp-app .aksi-cepat { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hp-app .aksi { flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 4px; text-align: center; } .hp-app .aksi small { display: none; } .hp-app .aksi b { font-size: 12.5px; }
+  .hp-app .dash .toolbar { padding: 7px; gap: 6px; }
+  /* Data diri di kartu daftar: tiga kolom. */
+  .hp-app [data-hp=kartu] > * > tr { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 9px 10px; gap: 5px 10px; }
+  .hp-app [data-hp=kartu] > * > tr:has(> td.av) { padding-left: 56px; min-height: 54px; } .hp-app [data-hp=kartu] > * > tr > td.av { left: 10px; top: 9px; }
+  .hp-app .shell.expanded .side-item { height: 72px; gap: 4px; padding: 5px 4px; line-height: 1.2; } .hp-app .shell.expanded .side-item .ico { width: 21px; height: 21px; } .hp-app .shell.expanded .sidebar > div:first-child .side-item { height: 42px; }
+  .hp-app .hero { min-height: 0; padding: 10px 12px; border-width: 3px; } .hp-app .hero h2 { font-size: 17px; } .hp-app .hero p { font-size: 12px; } .hp-app .hero-top { gap: 7px; }
+
+  .hp-app .modal-h { min-height: 46px; padding-top: 4px; padding-bottom: 4px; }
+  .hp-app .modal-f { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); } .hp-app .modal-f .btn { height: 42px; }
+  /* Masuk: layar penuh dengan gambar yang lebih pendek. */
+  .hp-app :has(> .lg-kartu) { padding: 0; align-items: start; background: var(--panel); }
+  .hp-app .lg-kartu { width: 100%; max-width: none; min-height: 100dvh; align-content: start; grid-template-rows: auto 1fr; border: 0; border-radius: 0; box-shadow: none; }
+  .hp-app .lg-suasana { min-height: 0; height: 55.5vw; }
+  .hp-app .lg-form { align-content: start; justify-content: flex-start; align-self: start; padding: 14px 18px calc(14px + env(safe-area-inset-bottom)); } .hp-app .lg-sekolah .brand-mark { width: 48px !important; height: 48px !important; border-radius: 12px !important; }
+  .hp-app .form-grid { gap: 9px 8px; } .hp-app .fb-isi { gap: 10px; }
+
+  /* Pemberitahuan melayang satu baris: ketuk untuk membuka, tombolnya ada di lonceng. */
+  .hp-app .nt-layang { right: 8px; left: 8px; width: auto; max-width: none; gap: 5px; bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .hp-app:has(.chip-trial) .nt-layang { bottom: calc(86px + env(safe-area-inset-bottom)); }
+  .hp-app .nt-kartu { grid-template-columns: 30px minmax(0, 1fr) 40px; align-items: center; padding: 6px 4px 6px 10px; }
+  .hp-app .nt-ikon { width: 30px; height: 30px; } .hp-app .nt-kartu .nt-aksi { display: none; }
+  .hp-app .nt-kartu .nt-buka small { -webkit-line-clamp: 1; font-size: 12px; }
+  .hp-app .hp-nav { padding-top: 2px; padding-bottom: calc(2px + env(safe-area-inset-bottom)); } .hp-app .hp-nav button { min-height: 48px; }
+  .hp-app .chip-trial, .hp-app .chip-trial:hover { height: 22px; font-size: 11.5px; bottom: calc(53px + env(safe-area-inset-bottom)); }
+}

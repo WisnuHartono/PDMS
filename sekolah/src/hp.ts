@@ -23,6 +23,7 @@ export async function simpanHp(nama: string, blob: Blob, j = hp!): Promise<void>
 export const adaHp = () => !!hp
 
 if (hp) {
+  document.documentElement.classList.add('hp-app')
   window.print = () => hp.cetak(document.title, !!document.querySelector('.doc.landscape'))
 
   g.Notification = class {

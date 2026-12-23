@@ -184,6 +184,22 @@ export const gas = <T,>(fn: string, ...args: unknown[]) => new Promise<T>((ok, g
   r.withSuccessHandler((v) => ok(v as T)).withFailureHandler((e) => gagal(new Error(e?.message || 'Apps Script gagal.')))[fn](...args)
 })
 
+// ---------- Penghubung sekolah (appsscript/penghubung): dipakai aplikasi Android/Windows tanpa login Google ----------
+export const hubSah = (x = '') => /^https:\/\/script\.google\.com\/\S+\/exec#\w{32,}$/.test(x.trim())
+async function hub<T>(sambungan: string | undefined, fn: string, args: unknown[]): Promise<T> {
+  if (!hubSah(sambungan)) throw new Error('Kode sambungan belum lengkap. Salin seluruhnya dari admin sekolah.')
+  const [url, kode] = sambungan!.trim().split('#')
+  let r: { hasil?: T; galat?: string }
+  try {
+    // Tanpa header JSON: Apps Script tidak menjawab preflight CORS.
+    r = await (await fetch(url, { method: 'POST', credentials: 'omit', body: JSON.stringify({ kode, fn, args }) })).json()
+  } catch { throw new Error('Penghubung sekolah tidak dapat dihubungi. Periksa internet, lalu pastikan deployment-nya memakai akses "Siapa saja".') }
+  if (r.galat) throw new Error(r.galat)
+  return r.hasil as T
+}
+/** Pemanggil fungsi Drive di Apps Script: langsung dari halamannya, atau lewat penghubung. */
+const skrip = (c: CloudSetting) => c.tujuan === 'appsscript' ? gas : c.tujuan === 'hub' ? <T,>(fn: string, ...args: unknown[]) => hub<T>(c.hub, fn, args) : undefined
+
 // ---------- WebDAV ----------
 const FOLDER_DAV = 'SIMAS Cadangan'
 function davBase(c: CloudSetting) {
@@ -232,7 +248,8 @@ export async function unggah(c: CloudSetting, nama: string, isi: string | Uint8A
   nama = aman(nama)
   const u8 = bytes(isi)
   if (c.tujuan === 'gdrive') { await gUnggah(nama, u8, mime); return `Tersimpan di Google Drive › ${FOLDER_GD}` }
-  if (c.tujuan === 'appsscript') { await gas('simasUnggah', nama, b64(u8), mime); return `Tersimpan di Google Drive Anda › ${FOLDER_GD}` }
+  const s = skrip(c)
+  if (s) { await s('simasUnggah', nama, b64(u8), mime); return `Tersimpan di Google Drive ${c.tujuan === 'hub' ? 'sekolah' : 'Anda'} › ${FOLDER_GD}` }
   if (c.tujuan === 'webdav') { await davSiapkan(c); cekDav(await davKirim(c, 'PUT', davPath(c, nama), { 'Content-Type': mime }, u8), 'Mengunggah'); return `Tersimpan di server WebDAV › ${FOLDER_DAV}` }
   if (c.tujuan === 'folder') {
     const d = desktop()
@@ -253,13 +270,15 @@ export async function unggah(c: CloudSetting, nama: string, isi: string | Uint8A
 /** Unggah dengan nama tetap: berkas lama diganti (dipakai sinkronisasi otomatis). */
 export async function timpa(c: CloudSetting, nama: string, isi: string | Uint8Array, mime: string): Promise<void> {
   if (c.tujuan === 'gdrive') return gTimpa(aman(nama), bytes(isi), mime)
-  if (c.tujuan === 'appsscript') { await gas('simasTimpa', aman(nama), b64(bytes(isi)), mime); return }
+  const s = skrip(c)
+  if (s) { await s('simasTimpa', aman(nama), b64(bytes(isi)), mime); return }
   await unggah(c, nama, isi, mime)
 }
 /** Cari satu berkas cadangan menurut nama (untuk membaca waktu ubahnya). */
 export async function cariBerkas(c: CloudSetting, nama: string): Promise<BerkasCloud | undefined> {
   if (c.tujuan === 'gdrive') return gCari(nama)
-  if (c.tujuan === 'appsscript') return (await gas<BerkasCloud | null>('simasCari', nama)) ?? undefined
+  const s = skrip(c)
+  if (s) return (await s<BerkasCloud | null>('simasCari', nama)) ?? undefined
   if (c.tujuan === 'webdav') return (await davDaftar(c)).find((b) => b.nama === nama)
   if (c.tujuan === 'folder') {
     if (!desktop()?.folderDaftar) { try { return (await webDaftar(c)).find((x) => x.nama === nama) } catch (e) { throw pesanFolder(e) } }
@@ -271,7 +290,8 @@ export async function cariBerkas(c: CloudSetting, nama: string): Promise<BerkasC
   return undefined
 }
 export async function daftar(c: CloudSetting): Promise<BerkasCloud[]> {
-  if (c.tujuan === 'appsscript') return (await gas<BerkasCloud[]>('simasDaftar')).filter((b) => b.nama.endsWith('.simas.json'))
+  const s = skrip(c)
+  if (s) return (await s<BerkasCloud[]>('simasDaftar')).filter((b) => b.nama.endsWith('.simas.json'))
   if (c.tujuan === 'gdrive') return (await gDaftar()).filter((b) => b.nama.endsWith('.simas.json'))
   if (c.tujuan === 'webdav') return (await davDaftar(c)).filter((b) => b.nama.endsWith('.simas.json'))
   if (c.tujuan === 'folder') {
@@ -283,7 +303,8 @@ export async function daftar(c: CloudSetting): Promise<BerkasCloud[]> {
   return []
 }
 export async function unduh(c: CloudSetting, b: BerkasCloud): Promise<string> {
-  if (c.tujuan === 'appsscript') return gas<string>('simasUnduh', b.id)
+  const s = skrip(c)
+  if (s) return s<string>('simasUnduh', b.id)
   if (c.tujuan === 'gdrive') return (await gFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(b.id)}?alt=media`)).text()
   if (c.tujuan === 'webdav') { const r = await davKirim(c, 'GET', davPath(c, b.nama)); cekDav(r, 'Mengunduh'); return r.text }
   if (c.tujuan === 'folder' && !desktop()?.folderBaca) { try { return await webBaca(c, b.nama) } catch (e) { throw pesanFolder(e) } }

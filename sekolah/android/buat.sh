@@ -4,7 +4,7 @@
 set -euo pipefail
 sini=$(cd "$(dirname "$0")" && pwd); keluar=$(realpath -m "$1"); k=$(mktemp -d); trap 'rm -rf "$k"' EXIT
 mkdir -p "$k/gen" "$k/cls" "$k/assets"
-cp "$sini"/assets/* "$k/assets/"; cp "$HTML" "$k/assets/index.html"; cp "$WILAYAH" "$k/assets/wilayah.js"
+cp "$HTML" "$k/assets/index.html"; cp "$WILAYAH" "$k/assets/wilayah.js"
 aapt package -f -m -J "$k/gen" -M "$sini/AndroidManifest.xml" -S "$sini/res" -A "$k/assets" -I "$ANDROID_JAR" -0 arsc -F "$k/a.apk"
 javac -nowarn --release 8 -encoding UTF-8 -cp "$ANDROID_JAR" -d "$k/cls" $(find "$sini/java" "$k/gen" -name '*.java')
 dalvik-exchange --dex --min-sdk-version=26 --output="$k/classes.dex" "$k/cls"

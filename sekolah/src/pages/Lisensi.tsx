@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { aktifkanSerial, hitungStatus, type StatusLisensi } from '../lisensi'
 import { adaAppsScript, googleTerhubung, hubungkanGoogle, KOSONG } from '../cloud'
-import { LokasiBersama, lokasiLengkap } from '../lokasiCloud'
+import { lokasiAwal, LokasiBersama, lokasiLengkap } from '../lokasiCloud'
 import { ambilLisensi, bagikanLisensi } from '../sinkron'
 import type { CloudSetting } from '../types'
 import { Btn, Card, Modal, toast } from '../ui'
@@ -37,7 +37,7 @@ const tgl = (ms: number) => new Date(ms - 1).toLocaleDateString('id-ID', { day: 
 
 /** Perangkat lain di sekolah yang sama memakai lisensi perangkat utama, tanpa mengetik serial. */
 function DariUtama({ onSukses }: { onSukses?: () => void }) {
-  const [c, setC] = useState<CloudSetting>({ ...KOSONG, tujuan: adaAppsScript() ? 'appsscript' : 'folder' })
+  const [c, setC] = useState<CloudSetting>(lokasiAwal)
   const [galat, setGalat] = useState('')
   const [sibuk, setSibuk] = useState(false)
   const ambil = async () => {
