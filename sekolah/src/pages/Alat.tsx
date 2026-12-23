@@ -14,7 +14,9 @@ import { Akreditasi } from '../BerkasAkreditasi'
 import { EksporDapodik } from '../EksporDapodik'
 import { Kelulusan } from '../SklTranskrip'
 import { linkWa, teleponOrtu } from '../keuangan'
+import { PanelPerhatian, bolehPerhatian } from '../PanelPerhatian'
 import { Piagam } from '../Piagam'
+import { RingkasanRapat } from '../RingkasanRapat'
 import { Isian, KopSurat, TandaTangan, pejabat } from '../print'
 import { boleh, bolehBidang } from '../security/sesi'
 import { useCol, useSekolah } from '../store'
@@ -294,7 +296,7 @@ function Timer() {
   </>
 }
 
-const ALAT: { id: string; nama: string; ket: string; ikon: string; h: number; grup: string; hak?: () => boolean; isi: () => ReactNode }[] = [
+export const ALAT: { id: string; nama: string; ket: string; ikon: string; h: number; grup: string; hak?: () => boolean; isi: () => ReactNode }[] = [
   { id: 'kelompok', nama: 'Kelompok dan Undian', ket: 'Bagi kelompok seimbang dan undi nama siswa', ikon: 'alKelompok', h: 152, grup: 'Di kelas', isi: () => <Kelompok /> },
   { id: 'denah', nama: 'Denah Duduk dan Piket', ket: 'Susun tempat duduk dan jadwal piket kelas', ikon: 'alDenah', h: 195, grup: 'Di kelas', isi: () => <Denah /> },
   { id: 'timer', nama: 'Timer Ujian', ket: 'Hitung mundur besar untuk layar proyektor', ikon: 'alTimer', h: 12, grup: 'Di kelas', isi: () => <Timer /> },
@@ -306,6 +308,8 @@ const ALAT: { id: string; nama: string; ket: string; ikon: string; h: number; gr
   { id: 'butir', nama: 'Analisis Butir Soal', ket: 'Kesukaran, daya beda, pengecoh, reliabilitas', ikon: 'alButir', h: 215, grup: 'Ujian dan penilaian', isi: () => <Butir /> },
   { id: 'kaldik', nama: 'Kalender Pendidikan', ket: 'Hari libur nasional dan agenda sekolah setahun', ikon: 'alKaldik', h: 0, grup: 'Kalender', isi: () => <KalenderPendidikan /> },
   { id: 'efektif', nama: 'Hari dan Pekan Efektif', ket: 'Dihitung dari Kalender Pendidikan', ikon: 'alEfektif', h: 92, grup: 'Kalender', isi: () => <Efektif /> },
+  { id: 'rapat', nama: 'Ringkasan Rapat', ket: 'Satu halaman untuk rapat kepala sekolah', ikon: 'kepsek', h: 215, grup: 'Tata usaha', hak: bolehBulanan, isi: () => <RingkasanRapat /> },
+  { id: 'perhatian', nama: 'Siswa Perlu Perhatian', ket: 'Alpa, nilai turun, tunggakan, dan tindak lanjutnya', ikon: 'anak', h: 12, grup: 'Tata usaha', hak: bolehPerhatian, isi: () => <PanelPerhatian /> },
   { id: 'bulanan', nama: 'Laporan Bulanan Sekolah', ket: 'Kehadiran, keuangan, dan akademik sebulan', ikon: 'rapor', h: 152, grup: 'Tata usaha', hak: bolehBulanan, isi: () => <LaporanBulanan /> },
   { id: 'hadir', nama: 'Daftar Hadir Kegiatan', ket: 'Rapat, orang tua, siswa, atau tamu', ikon: 'alHadir', h: 178, grup: 'Tata usaha', isi: () => <Hadir /> },
   { id: 'lulus', nama: 'SKL dan Transkrip Nilai', ket: 'Surat lulus dan nilai kelas tingkat akhir', ikon: 'rapor', h: 128, grup: 'Tata usaha', hak: () => boleh('rapor'), isi: () => <Kelulusan /> },

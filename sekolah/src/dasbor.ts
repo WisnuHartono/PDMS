@@ -82,23 +82,38 @@ export function rpRingkas(n: number) {
   return String(Math.round(n))
 }
 
-export interface Perhatian { siswaId: string; alpa: number; kurang: string[]; tunggak: number; bobot: number }
+export interface Perhatian { siswaId: string; alpa: number; kurang: string[]; tunggak: number; turun?: { dari: number; ke: number }; bobot: number }
+/** Penurunan rata-rata (poin) dari semester lalu yang dianggap perlu perhatian. */
+export const BATAS_TURUN = 10
 /** Siswa dengan alpa berulang dalam `hari` hari, nilai akhir di bawah KKTP/KKM, atau tunggakan. */
-export function siswaPerhatian(o: { rombel: Rombel[]; absensi: Absensi[]; nilai: LembarNilai[]; mapel: Mapel[]; semester: 1 | 2; tunggak: Tunggakan[]; hariIni: string; bolehMapel?: (r: Rombel, m: string) => boolean; hari?: number; minAlpa?: number }): Perhatian[] {
+export function siswaPerhatian(o: { rombel: Rombel[]; absensi: Absensi[]; nilai: LembarNilai[]; mapel: Mapel[]; semester: 1 | 2; tunggak: Tunggakan[]; hariIni: string; rombelLalu?: Rombel[]; bolehMapel?: (r: Rombel, m: string) => boolean; hari?: number; minAlpa?: number }): Perhatian[] {
   const m = new Map<string, Perhatian>()
   const siswa = new Set(o.rombel.flatMap((r) => r.siswaIds))
   const p = (id: string) => { const x = m.get(id) ?? { siswaId: id, alpa: 0, kurang: [], tunggak: 0, bobot: 0 }; m.set(id, x); return x }
   const dari = new Date(Date.parse(o.hariIni) - (o.hari ?? 30) * 864e5).toISOString().slice(0, 10)
   for (const a of o.absensi) if (a.jenis === 'siswa' && a.tanggal > dari && a.tanggal <= o.hariIni) for (const [id, c] of Object.entries(a.data)) if (c.status === 'A' && siswa.has(id)) p(id).alpa++
+  const kini = new Map<string, Map<string, number>>()
   for (const n of o.nilai) {
     const r = o.rombel.find((x) => x.id === n.rombelId), mp = o.mapel.find((x) => x.id === n.mapelId)
     if (!r || !mp || n.semester !== o.semester || n.tahunAjaran !== r.tahunAjaran || o.bolehMapel?.(r, mp.id) === false) continue
     const kur = getKurikulum(r.kurikulumId), kkm = mp.kkm ?? 70
-    for (const id of r.siswaIds) { const v = n.data[id] && kur.hitung(n.data[id], n.tujuan, kkm).nilai; if (typeof v === 'number' && v < kkm) p(id).kurang.push(mp.nama) }
+    for (const id of r.siswaIds) { const v = n.data[id] && kur.hitung(n.data[id], n.tujuan, kkm).nilai; if (typeof v !== 'number') continue; if (!kini.has(id)) kini.set(id, new Map()); kini.get(id)!.set(mp.id, v); if (v < kkm) p(id).kurang.push(mp.nama) }
   }
+  // Rata-rata dibandingkan hanya pada mapel yang dinilai di kedua semester.
+  const lalu = new Map<string, { a: number; b: number; n: number }>()
+  for (const n of o.nilai) {
+    const r = (o.rombelLalu ?? o.rombel).find((x) => x.id === n.rombelId), mp = o.mapel.find((x) => x.id === n.mapelId), ta = o.rombel[0]?.tahunAjaran
+    if (!r || !mp || !ta || n.tahunAjaran !== (o.semester === 2 ? ta : ta.split('/').map((y) => Number(y) - 1).join('/')) || n.semester === o.semester) continue
+    const kur = getKurikulum(r.kurikulumId)
+    for (const id of Object.keys(n.data)) {
+      const b = kini.get(id)?.get(mp.id), a = b === undefined ? undefined : kur.hitung(n.data[id], n.tujuan, mp.kkm ?? 70).nilai
+      if (b !== undefined && typeof a === 'number') { const x = lalu.get(id) ?? { a: 0, b: 0, n: 0 }; x.a += a; x.b += b; x.n++; lalu.set(id, x) }
+    }
+  }
+  for (const [id, x] of lalu) { const dari = Math.round(x.a / x.n), ke = Math.round(x.b / x.n); if (dari - ke >= BATAS_TURUN) p(id).turun = { dari, ke } }
   // Satu tagihan terlambat sudah terlihat di widget Keuangan; di sini hanya yang menumpuk.
   for (const t of o.tunggak) if (siswa.has(t.siswaId) && (t.item.length > 1 || (m.get(t.siswaId)?.kurang.length ?? 0) > 0 || (m.get(t.siswaId)?.alpa ?? 0) >= (o.minAlpa ?? 3))) p(t.siswaId).tunggak = t.total
-  return [...m.values()].map((x) => { if (x.alpa < (o.minAlpa ?? 3)) x.alpa = 0; return { ...x, bobot: x.alpa * 2 + x.kurang.length * 2 + (x.tunggak ? 1 : 0) } }).filter((x) => x.bobot).sort((a, b) => b.bobot - a.bobot || b.tunggak - a.tunggak)
+  return [...m.values()].map((x) => { if (x.alpa < (o.minAlpa ?? 3)) x.alpa = 0; return { ...x, bobot: x.alpa * 2 + x.kurang.length * 2 + (x.turun ? 3 : 0) + (x.tunggak ? 1 : 0) } }).filter((x) => x.bobot).sort((a, b) => b.bobot - a.bobot || b.tunggak - a.tunggak)
 }
 
 export interface Acara { id: string; mulai: string; selesai: string; nama: string; jenis: string; tempat?: string; libur: boolean }

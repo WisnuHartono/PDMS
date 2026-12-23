@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { MIME_XLSX, buatXlsx } from '../ekspor'
 import { Pemindai } from '../inventaris'
 import { cariKartu } from '../kartuAbsen'
-import { petaKelas, useTab } from '../kelas'
+import { petaKelas, useCari, useTab } from '../kelas'
 import { LabelBukuModal } from '../LabelBuku'
 import { cariKodeBuku } from '../kodeBuku'
 import { linkWa, rp, teleponOrtu } from '../keuangan'
@@ -179,7 +179,7 @@ function ModalAturan({ onClose }: { onClose: () => void }) {
 
 function Katalog() {
   const buku = useCol('buku'), pinjam = useCol('pinjam')
-  const [q, setQ] = useState(''), [kat, setKat] = useState(''), [edit, setEdit] = useState<Buku | null>(null), [label, setLabel] = useState(false)
+  const [q, setQ] = useCari('perpus'), [kat, setKat] = useState(''), [edit, setEdit] = useState<Buku | null>(null), [label, setLabel] = useState(false)
   const berkas = useRef<HTMLInputElement>(null)
   const list = buku.filter((b) => (!kat || b.kategori === kat) && (!q || `${b.judul} ${b.pengarang ?? ''} ${b.kode} ${b.isbn ?? ''} ${b.rak ?? ''}`.toLowerCase().includes(q.toLowerCase()))).sort((a, b) => a.judul.localeCompare(b.judul, 'id'))
   const unduh = () => download(`katalog-perpustakaan-${today()}.xlsx`, new Blob([buatXlsx([

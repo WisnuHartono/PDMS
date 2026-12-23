@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useCari } from '../kelas'
 import { FormBagian, Hitungan, IsianAlamat, Nomor, Pilihan, Saran, StatusForm, TombolWa, Usul, salahNomor, useJaga } from '../FormBagian'
 import { GOLONGAN, HUBUNGAN, JABATAN, PENDIDIKAN, TUGAS_TAMBAHAN, bacaNik, bacaNip, emailSah, lama, tahunPensiun } from '../isian'
 import { KartuIdentitas } from '../kartu'
@@ -18,7 +19,7 @@ export default function PegawaiPage() {
   const mapel = useCol('mapel')
   const rombel = useCol('rombel')
   const sekolah = useSekolah()
-  const [q, setQ] = useState('')
+  const [q, setQ] = useCari('pegawai')
   const [jenis, setJenis] = useState('')
   const [aktif, setAktif] = useState('1')
   const [edit, setEdit] = useState<Pegawai | null>(null)

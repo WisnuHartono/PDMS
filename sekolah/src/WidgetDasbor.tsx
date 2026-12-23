@@ -118,19 +118,20 @@ export function KartuKeuangan() {
   )
 }
 
-export function KartuPerhatian({ data, kelas, buka }: { data: Perhatian[]; kelas: Map<string, string>; buka: (p: Perhatian) => void }) {
+export function SebabPerhatian({ p }: { p: Perhatian }) {
+  return <span className="sp-sebab">{p.alpa > 0 && <i className="pill bad">{p.alpa}× alpa</i>}{p.turun && <i className="pill bad">Rata-rata turun {p.turun.dari} ke {p.turun.ke}</i>}{p.kurang.length > 0 && <i className="pill warn" title={p.kurang.join(', ')}>{p.kurang.length === 1 ? `${p.kurang[0]} di bawah KKTP` : `${p.kurang.length} mapel di bawah KKTP`}</i>}{p.tunggak > 0 && <i className="pill info">Tunggakan {rpRingkas(p.tunggak)}</i>}</span>
+}
+export function KartuPerhatian({ data, kelas, buka }: { data: Perhatian[]; kelas: Map<string, string>; buka: () => void }) {
   const siswa = useCol('siswa')
   return (
-    <Card title="Siswa Perlu Perhatian" actions={data.length ? <span className="pill bad">{data.length}</span> : undefined}>
+    <Card title="Siswa Perlu Perhatian" actions={data.length ? <Btn kind="ghost" onClick={buka}>Lihat semua ({data.length})</Btn> : undefined}>
       {!data.length ? <div className="tg-beres"><Icon name="cek" size={26} /><b>Tidak ada yang perlu perhatian</b><span>Kehadiran, nilai, dan pembayaran dalam batas baik.</span></div> : <ul className="people sp">
         {data.slice(0, 4).map((p) => {
           const s = siswa.find((x) => x.id === p.siswaId)
-          return s && <li key={p.siswaId}><button type="button" onClick={() => buka(p)}><Avatar nama={s.nama} size={30} /><span className="tg-isi"><b>{s.nama} <small>{kelas.get(s.id) ?? s.jenjang}</small></b><span className="sp-sebab">
-            {p.alpa > 0 && <i className="pill bad">{p.alpa}× alpa</i>}{p.kurang.length > 0 && <i className="pill warn" title={p.kurang.join(', ')}>{p.kurang.length === 1 ? `${p.kurang[0]} di bawah KKTP` : `${p.kurang.length} mapel di bawah KKTP`}</i>}{p.tunggak > 0 && <i className="pill info">Tunggakan {rpRingkas(p.tunggak)}</i>}
-          </span></span></button></li>
+          return s && <li key={p.siswaId}><button type="button" onClick={buka}><Avatar nama={s.nama} size={30} /><span className="tg-isi"><b>{s.nama} <small>{kelas.get(s.id) ?? s.jenjang}</small></b><SebabPerhatian p={p} /></span></button></li>
         })}
       </ul>}
-      {data.length > 0 && <p className="foot muted small">Alpa 3 kali atau lebih dalam 30 hari, nilai di bawah KKTP, atau tunggakan menumpuk.</p>}
+      {data.length > 0 && <p className="foot muted small">Alpa 3 kali atau lebih dalam 30 hari, nilai turun atau di bawah KKTP, dan tunggakan menumpuk.</p>}
     </Card>
   )
 }

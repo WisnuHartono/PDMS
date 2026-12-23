@@ -1,4 +1,5 @@
 import { type CSSProperties, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCari } from '../kelas'
 import { KalenderPendidikan } from '../KalenderPendidikan'
 import { PanelLayanan } from '../PanelLayanan'
 import { LabelBukuModal } from '../LabelBuku'
@@ -42,7 +43,7 @@ type Lokasi = { bidang?: string; reg?: string }
 /** Posisi terakhir di Administrasi, dipulihkan saat pengguna menekan "Kembali" dari modul terkait. */
 let lokKembali: Lokasi | null = null
 /** Panggil sebelum nav.open('administrasi') untuk langsung membuka satu buku. */
-export const keBuku = (bidang: string, reg: string) => { lokKembali = { bidang, reg } }
+export const keBuku = (bidang: string, reg: string) => { lokKembali = { bidang, reg }; window.dispatchEvent(new Event('simas-buku')) }
 
 function BackBar({ onBack, ke, children }: { onBack: () => void; ke: string; children: ReactNode }) {
   useEffect(() => {
@@ -62,6 +63,7 @@ function BackBar({ onBack, ke, children }: { onBack: () => void; ke: string; chi
 
 export default function Administrasi() {
   const [lok, setLokState] = useState<Lokasi>(() => { const l = lokKembali ?? {}; lokKembali = null; return l })
+  useEffect(() => { const f = () => { if (lokKembali) { setLokState(lokKembali); lokKembali = null } }; window.addEventListener('simas-buku', f); return () => window.removeEventListener('simas-buku', f) }, [])
   const setLok = (l: Lokasi) => { setLokState(l); document.querySelector('.content')?.scrollTo(0, 0) }
   const arsip = useCol('arsip')
   const semua = bidangEfektif(arsip, true)
@@ -289,7 +291,7 @@ function DokumenWajib({ bidang, doks, arsip }: { bidang: Bidang; doks: Extract<I
 // ---------- Satu buku/register ----------
 function RegisterView({ bidang, reg, onBack }: { bidang: Bidang; reg: RegisterDef; onBack: () => void }) {
   const arsip = useCol('arsip')
-  const [q, setQ] = useState('')
+  const [q, setQ] = useCari('administrasi')
   const [tahun, setTahun] = useState('')
   const [bulan, setBulan] = useState('')
   const [kel, setKel] = useState('')

@@ -16,6 +16,7 @@ import { formatKodeTeks, kodeTeksBerikut } from './kodeBuku'
 import { JENIS_KALDIK } from './liburIndonesia'
 import { penjemputSah, periksaJemput, periksaObat, periksaTabungan, stokObat } from './layananSiswa'
 
+export const TINDAKAN = ['Panggil siswa', 'Hubungi orang tua', 'Kunjungan rumah', 'Bimbingan konseling', 'Remedial', 'Keringanan biaya', 'Lainnya'] as const
 export type TipeField = 'text' | 'textarea' | 'date' | 'time' | 'number' | 'rupiah' | 'select' | 'pegawai' | 'siswa' | 'rombel' | 'mapel' | 'ruang'
 
 export interface FieldDef {
@@ -155,6 +156,14 @@ const anak: Bidang = {
         { k: 'tanggal', l: 'Tanggal ukur', t: 'date', wajib: true, daftar: true }, { k: 'siswa', l: 'Anak', t: 'siswa', wajib: true, daftar: true },
         { k: 'bb', l: 'Berat badan (kg)', t: 'number', daftar: true }, { k: 'tb', l: 'Tinggi badan (cm)', t: 'number', daftar: true },
         { k: 'lk', l: 'Lingkar kepala (cm)', t: 'number', daftar: true }, { k: 'ket', l: 'Keterangan (gizi, gigi, mata, telinga)', span: 3, daftar: true },
+      ],
+    }),
+    reg({
+      id: 'tindak-lanjut', nama: 'Tindak Lanjut Siswa', ket: 'Catatan tindakan untuk siswa yang perlu perhatian', tanggal: 'tanggal',
+      fields: [
+        { k: 'tanggal', l: 'Tanggal', t: 'date', wajib: true, daftar: true }, { k: 'siswa', l: 'Peserta didik', t: 'siswa', wajib: true, daftar: true },
+        { k: 'sebab', l: 'Sebab', daftar: true, span: 2 }, { k: 'tindakan', l: 'Tindakan', t: 'select', opsi: [...TINDAKAN], daftar: true },
+        { k: 'status', l: 'Status', t: 'select', opsi: ['Dipantau', 'Selesai'], daftar: true }, { k: 'petugas', l: 'Petugas' }, { k: 'hasil', l: 'Hasil dan rencana', t: 'textarea', span: 4 },
       ],
     }),
     reg({

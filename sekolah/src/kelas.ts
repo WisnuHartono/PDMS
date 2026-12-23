@@ -11,16 +11,23 @@ export function petaKelas(rombel: Rombel[], ta: string): Map<string, string> {
 }
 
 // Membuka halaman langsung pada tab tertentu (mis. dari notifikasi), juga bila halaman itu sedang terbuka.
-let tujuan: { p: PageId; tab: string } | null = null
-export const keTab = (p: PageId, tab: string) => { tujuan = { p, tab }; window.dispatchEvent(new Event('simas-tab')) }
-export function useTab<T extends string>(p: PageId, awal: T) {
-  const s = useState<T>(() => (tujuan?.p === p ? (tujuan.tab as T) : awal))
-  const set = s[1]
-  useEffect(() => {
-    const f = () => { if (tujuan?.p === p) { set(tujuan.tab as T); tujuan = null } }
-    f()
-    window.addEventListener('simas-tab', f)
-    return () => window.removeEventListener('simas-tab', f)
-  }, [p, set])
-  return s
+function saluran(acara: string) {
+  let tujuan: { p: PageId; v: string } | null = null
+  const ke = (p: PageId, v: string) => { tujuan = { p, v }; window.dispatchEvent(new Event(acara)) }
+  function pakai<T extends string>(p: PageId, awal: T) {
+    const s = useState<T>(() => (tujuan?.p === p ? (tujuan.v as T) : awal)), set = s[1]
+    useEffect(() => {
+      const f = () => { if (tujuan?.p === p) { set(tujuan.v as T); tujuan = null } }
+      f()
+      window.addEventListener(acara, f)
+      return () => window.removeEventListener(acara, f)
+    }, [p, set])
+    return s
+  }
+  return { ke, pakai }
 }
+export const { ke: keTab, pakai: useTab } = saluran('simas-tab')
+const cari = saluran('simas-cari')
+/** Mengisi kotak cari di halaman tujuan (dari pencarian cepat). */
+export const keCari = cari.ke
+export const useCari = (p: PageId) => cari.pakai<string>(p, '')

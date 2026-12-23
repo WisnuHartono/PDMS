@@ -2330,3 +2330,30 @@ button.pj-kartu { cursor: pointer; transition: transform .15s, box-shadow .15s; 
 .ga-bar i { display: block; height: 100%; background: var(--ok); }
 .ga-bar.hampir i { background: var(--warn); } .ga-bar.lebih i { background: var(--bad); }
 @media (max-width: 760px) { .gj-atur { grid-template-columns: 1fr; } .gj-aksi { justify-content: flex-start; } }
+
+/* ---------- Pencarian cepat, tindak lanjut, ringkasan rapat ---------- */
+.qsearch-res { width: 380px; max-height: min(70vh, 520px); overflow-y: auto; z-index: 60; }
+.qsearch-res > p { padding: 12px 14px; margin: 0; }
+.qsearch-res .qs-grup { display: block; padding: 7px 12px 4px; font-size: 11px; font-weight: 700; color: var(--muted); background: var(--bg); }
+.qsearch-res button { display: flex; align-items: center; gap: 10px; }
+.qsearch-res button[aria-selected="true"] { background: var(--accent-soft); }
+.qsearch-res button svg { flex: none; color: var(--accent); }
+.qsearch-res button span { min-width: 0; color: var(--text); font-size: 13px; }
+.qsearch-res button b, .qsearch-res button small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qsearch-res button small { color: var(--muted); font-size: 12px; }
+.qs-hp { display: none; }
+.pt-riwayat { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .pt-riwayat li { padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 6px; }
+.rk-layar { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 12px; }
+.doc.rk { font-size: 9.5pt; } .doc.rk table.nilai { font-size: 9pt; } .doc.rk table.nilai td, .doc.rk table.nilai th { padding: 2px 5px; }
+.doc.rk h4 { margin: 9px 0 4px; font-size: 10pt; } .doc.rk p { margin: 3px 0; }
+.rk-angka { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .rk-angka div { border: 1px solid #b9c4d0; border-radius: 4px; padding: 5px 8px; }
+.rk-angka span, .rk-angka small { display: block; font-size: 8pt; color: #475569; } .rk-angka b { font-size: 13pt; }
+.rk-dua { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; align-items: start; } .rk-dua > section:only-child { grid-column: 1 / -1; }
+.rk-garis i { display: block; border-bottom: 1px dotted #64748b; height: 20px; }
+@media (max-width: 760px) {
+  .rk-layar { grid-template-columns: 1fr; }
+  .qs-hp { display: grid; }
+  .qsearch.buka { display: flex; position: fixed; left: 8px; right: 8px; top: 8px; z-index: 70; background: #fff; border-color: var(--line); padding: 8px 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); }
+  .topbar .qsearch.buka input.qs { flex: 1; width: auto; color: var(--text); font-size: 16px; } .qsearch.buka input.qs::placeholder { color: var(--muted); }
+  .qsearch.buka .qsearch-res { left: 0; right: 0; top: 48px; width: auto; }
+}

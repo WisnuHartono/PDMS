@@ -5,8 +5,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { boleh, bolehBidang, useSesi } from '../security/sesi'
 import { Donut, LineChart, Meter, MultiDonut } from '../charts'
 import { keTab, petaKelas } from '../kelas'
-import { LEBAR, NAMA_LEBAR, WIDGET, acaraPada, bacaTata, daftarAcara, hariSekolah, isiBaris, ringkasKeuangan, rpRingkas, siswaPerhatian, tataBawaan, tersedia, type Kotak, type Lebar } from '../dasbor'
+import { LEBAR, NAMA_LEBAR, WIDGET, acaraPada, bacaTata, daftarAcara, hariSekolah, isiBaris, ringkasKeuangan, rpRingkas, tataBawaan, tersedia, type Kotak, type Lebar } from '../dasbor'
 import { semuaBentrok } from '../jadwal'
+import { usePerhatian } from '../PanelPerhatian'
 import { AngkaUtama, KartuAgenda, KartuJadwal, KartuJadwalKini, KartuKeuangan, KartuPerhatian, KartuPerpus, KartuRpp, KartuTugas, Selisih, type Tugas } from '../WidgetDasbor'
 import { keBuku } from './Administrasi'
 import { useAjuan } from './Persetujuan'
@@ -172,10 +173,7 @@ export default function Dashboard() {
   const pid = sesi?.akun.pegawaiId, pengesah = sesi?.peran.id === 'admin' || sesi?.peran.id === 'kepsek' || (!!pid && pid === sekolah.wakaKurikulumId)
   const rppku = rpp.filter((r) => r.tahunAjaran === sekolah.tahunAjaranAktif && (pengesah || !cak.terbatas || r.guruId === pid))
   const bentrok = useMemo(() => { const id = new Set(rombel.filter((r) => r.tahunAjaran === sekolah.tahunAjaranAktif).map((r) => r.id)); return semuaBentrok(arsip.filter((a) => a.register === 'jadwal' && id.has(String(a.data.rombel))), rombel).length }, [arsip, rombel, sekolah.tahunAjaranAktif])
-  const perhatian = useMemo(() => siswaPerhatian({
-    rombel: rombel.filter((r) => r.tahunAjaran === sekolah.tahunAjaranAktif && cak.rombel(r)), absensi: boleh('absensiSiswa') ? absensi : [], nilai: boleh('nilai') || boleh('rapor') ? nilai : [], mapel,
-    semester: sekolah.semesterAktif, tunggak: ingat?.tunggak ?? [], hariIni: kini, bolehMapel: cak.mapel,
-  }), [rombel, absensi, nilai, mapel, sekolah, ingat, kini, cak])
+  const perhatian = usePerhatian()
 
   const ajuan = useAjuan(), { kosong } = useJamKosong(kini), langkah = useLangkahAwal()
   const ke = (p: PageId, tab?: string) => () => { nav.open(p); if (tab) keTab(p, tab) }
@@ -225,7 +223,7 @@ export default function Dashboard() {
     jadwal: () => <KartuJadwal />,
     agenda: () => <KartuAgenda acara={acara} />,
     keuangan: () => <KartuKeuangan />,
-    perhatian: () => <KartuPerhatian data={perhatian} kelas={petaKelas(rombel, sekolah.tahunAjaranAktif)} buka={(p) => { if (p.alpa && boleh('absensiSiswa')) ke('absensiSiswa', 'rekap')(); else if (p.kurang.length && boleh('nilai')) ke('nilai')(); else if (p.tunggak) ke('keuangan', 'tunggak')() }} />,
+    perhatian: () => <KartuPerhatian data={perhatian} kelas={petaKelas(rombel, sekolah.tahunAjaranAktif)} buka={ke('alat', 'perhatian')} />,
     rpp: () => <KartuRpp rpp={rppku} />,
     perpus: () => <KartuPerpus />,
     ringkasan: () => (

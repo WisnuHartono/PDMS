@@ -4,18 +4,17 @@ import { buangSampahLama, exportTerenkripsi, pantauHapus, pasangPenghapus, pulih
 import { awalanBerkas, jatuhTempo, unggah } from './cloud'
 import { mulaiSinkron, sinkronSekarang } from './sinkron'
 import { LampuKoneksi } from './koneksi'
-import { Avatar, Btn, IkonHalaman, KonfirmasiHost, Nav, ToastHost, tawarkanUrung, toast, useNav, type AsalNav, type PageId } from './ui'
+import { Avatar, Btn, IkonHalaman, KonfirmasiHost, Nav, ToastHost, tawarkanUrung, toast, type AsalNav, type PageId } from './ui'
 import { PrintHost } from './PratinjauCetak'
 import Validasi, { useValidasi } from './pages/Validasi'
 import AkunPage, { ProfilSaya } from './pages/Akun'
-import { useCakupan } from './security/cakupan'
 import { boleh, getSesi, keluar, useSesi } from './security/sesi'
-import { namaPegawai } from './util'
 import { terapkanTema } from './tema'
 import { kertasDari, MARGIN } from './kertas'
 import { terapkanPengaman } from './pengaman'
 import { setBatasGrade } from './curricula'
 import { setBankSekolah, setGayaDeskripsi } from './deskripsiRapor'
+import { CariCepat } from './CariCepat'
 import { Lonceng } from './Notifikasi'
 import { ChipTrial } from './pages/Lisensi'
 import { adaTandaAirTengah } from './tandaAir'
@@ -172,7 +171,7 @@ export default function App() {
           <BrandApp t={tm} bawah={tm.appTampilLampu ? <LampuKoneksi /> : undefined} />
           <div className="topbar-fill" />
           <ChipTrial />
-          <QuickSearch />
+          <CariCepat menu={menu} />
           <Lonceng />
           <div className="top-sekolah" title={[`TA ${sekolah.tahunAjaranAktif} Semester ${sekolah.semesterAktif === 1 ? 'Ganjil' : 'Genap'}`, sekolah.jenjang.join(' · '), sekolah.alamat].filter(Boolean).join(' · ')}>
             <LogoSekolah logo={sekolah.logo} t={tm} />
@@ -242,47 +241,5 @@ export default function App() {
       <KonfirmasiHost />
       <PrintHost />
     </Nav.Provider>
-  )
-}
-
-function QuickSearch() {
-  const [q, setQ] = useState('')
-  const cak = useCakupan()
-  const siswa = useCol('siswa')
-  const pegawai = useCol('pegawai')
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); document.querySelector<HTMLInputElement>('input.qs')?.focus() } }
-    window.addEventListener('keydown', k)
-    return () => window.removeEventListener('keydown', k)
-  }, [])
-  const hasil = useMemo(() => {
-    const s = q.trim().toLowerCase()
-    if (s.length < 2) return []
-    return [
-      ...siswa.filter((x) => cak.siswa(x.id) && (x.nama.toLowerCase().includes(s) || x.noInduk.includes(s) || x.nisn?.includes(s))).slice(0, 6).map((x) => ({ id: x.id, t: x.nama, d: `Peserta didik · ${x.noInduk} · ${x.jenjang}`, page: 'siswa' as PageId })),
-      ...pegawai.filter((x) => x.nama.toLowerCase().includes(s) || x.nip?.includes(s)).slice(0, 4).map((x) => ({ id: x.id, t: namaPegawai(x), d: `${x.jenis} · ${x.jabatan ?? ''}`, page: 'pegawai' as PageId })),
-    ]
-  }, [q, siswa, pegawai, cak])
-  return (
-    <SearchBox q={q} setQ={setQ} hasil={hasil} />
-  )
-}
-
-function SearchBox({ q, setQ, hasil }: { q: string; setQ: (s: string) => void; hasil: { id: string; t: string; d: string; page: PageId }[] }) {
-  const navc = useNav()
-  return (
-    <div className="qsearch">
-      <Icon name="search" size={18} />
-      <input className="qs" placeholder="Cari siswa / guru…  (Ctrl K)" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Pencarian cepat" />
-      {hasil.length > 0 && (
-        <div className="qsearch-res">
-          {hasil.map((h) => (
-            <button key={h.id} onClick={() => { navc.open(h.page); setQ('') }}>
-              <b>{h.t}</b><span>{h.d}</span>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
   )
 }

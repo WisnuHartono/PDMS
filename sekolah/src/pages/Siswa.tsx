@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useCari } from '../kelas'
 import { FormBagian, Hitungan, IsianAlamat, Kombo, Nomor, Pilihan, Saran, StatusForm, TombolWa, Usul, salahNomor, useJaga } from '../FormBagian'
 import { HUBUNGAN, JARAK, KEBUTUHAN, PEKERJAAN, PENDIDIKAN, PENGHASILAN, TRANSPORTASI, bacaNik, emailSah, imt, lama, nisBerikut, usiaTidakLazim } from '../isian'
 import { alamatLengkap } from '../print'
@@ -22,9 +23,11 @@ export default function SiswaPage() {
   const semuaSiswa = useCol('siswa')
   const siswa = useMemo(() => semuaSiswa.filter((s) => cak.siswa(s.id)), [semuaSiswa, cak])
   const rombel = useCol('rombel')
-  const [q, setQ] = useState('')
+  const [q, setQ] = useCari('siswa')
   const [jenjang, setJenjang] = useState('')
   const [status, setStatus] = useState('Aktif')
+  // Hasil pencarian cepat bisa menunjuk siswa yang sudah lulus atau pindah.
+  useEffect(() => { if (q && !siswa.some((s) => s.status === 'Aktif' && s.nama.toLowerCase().includes(q.toLowerCase())) && siswa.some((s) => s.nama === q)) setStatus('') }, [q, siswa])
   const [edit, setEdit] = useState<Siswa | null>(null)
   const [unggah, setUnggah] = useState(false)
   const [kartu, setKartu] = useState<{ awal?: string } | null>(null)
