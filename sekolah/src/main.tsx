@@ -1,3 +1,4 @@
+import './hp' // paling awal: modul lain memeriksa Notification dan NDEFReader saat dimuat
 import { StrictMode, useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'

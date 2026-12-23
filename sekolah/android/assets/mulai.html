@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SIMAS</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;align-content:center;gap:14px;padding:22px;background:#f4f7f3;color:#1d2b24;font:16px/1.45 system-ui,sans-serif}
+header{text-align:center;margin-bottom:6px}header svg{width:72px}h1{margin:8px 0 2px;font-size:22px}p{margin:0;color:#52645a;font-size:14px}
+section{background:#fff;border:1px solid #d5dfd8;border-radius:14px;padding:16px;display:grid;gap:10px}h2{margin:0;font-size:17px}
+label{font-weight:600;font-size:14px}input{width:100%;height:48px;padding:0 12px;border:1px solid #b9c7be;border-radius:10px;font:inherit}
+button{height:48px;border:0;border-radius:10px;background:#1c4635;color:#fff;font:600 16px system-ui,sans-serif}#galat{color:#b91c1c}
+</style></head><body>
+<header><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1c4635"/><path d="M10 26 32 14l22 12-22 12z" fill="#fbbf24"/><path d="M19 32v11c4 3.500 8.300 5 13 5s9-1.500 13-5V32l-13 7z" fill="#fff"/></svg>
+<h1>SIMAS</h1><p>Pilih cara memakai SIMAS di HP ini.</p></header>
+<section><h2>Data sekolah bersama</h2><p>Untuk guru dan petugas. Membuka SIMAS sekolah dari Google Script, dengan data yang sama di semua perangkat.</p>
+<label for="u">Tautan dari admin sekolah</label><input id="u" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/…/exec"><p id="galat" role="alert"></p><button id="buka">Buka SIMAS sekolah</button></section>
+<section><h2>Data di HP ini saja</h2><p>Bisa dipakai tanpa internet. Data tidak tersambung ke perangkat lain dan hilang bila aplikasi dihapus, jadi buat cadangan secara berkala.</p><button id="lokal">Pakai di HP ini</button></section>
+<script>
+var u=document.getElementById('u'),g=document.getElementById('galat');u.value=SimasHp.alamat();
+document.getElementById('lokal').onclick=function(){SimasHp.pakaiLokal()};
+document.getElementById('buka').onclick=function(){var t=u.value.trim();if(!/^https:\/\/[^\s\/]+\.[^\s]+$/.test(t)){g.textContent='Tempel tautan lengkap yang diawali https://';return}g.textContent='';SimasHp.pakaiTautan(t)};
+</script></body></html>

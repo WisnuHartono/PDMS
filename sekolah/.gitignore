@@ -4,3 +4,5 @@ release
 release-generator
 kunci-privat.pem
 *.pem
+*.jks
+*.apk

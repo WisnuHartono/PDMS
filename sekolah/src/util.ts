@@ -1,3 +1,4 @@
+import { adaHp, simpanHp } from './hp'
 import type { Absensi, Pegawai, StatusHadir } from './types'
 
 export const uid = () =>
@@ -74,6 +75,7 @@ void claude?.use?.('downloads').then((p) => { penyimpan = p }, () => {})
 
 export function download(name: string, content: string | Blob, type = 'application/json') {
   const blob = typeof content === 'string' ? new Blob([content], { type }) : content
+  if (adaHp()) return void simpanHp(name, blob).catch((e: Error) => import('./ui').then((u) => u.toast(`Berkas gagal disimpan. ${e.message}`)))
   if (penyimpan) {
     void penyimpan.save({ filename: name, data: blob }).catch((e: { code?: string }) => { if (e?.code !== 'declined') void import('./ui').then((u) => u.toast('Berkas tidak dapat disimpan di sini. Coba lagi atau buka SIMAS di browser komputer.')) })
     return
