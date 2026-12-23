@@ -18,12 +18,17 @@ export function catatanPindai(lama: CatatanHadir | undefined, jam: string, jamMa
   return { catatan: { ...lama, kabar: undefined, status: telat ? 'T' : 'H', masuk: jam }, hasil: telat ? 'terlambat' : 'hadir' }
 }
 
-export interface HasilPindai { ok: boolean; pesan: string; nama?: string; foto?: string; ket?: string; hasil?: ReturnType<typeof catatanPindai>['hasil']; jam?: string }
-/** Cari pemilik kartu dari QR, NIS/NISN, atau NIP yang diketik. */
+export interface HasilPindai { ok: boolean; pesan: string; nama?: string; foto?: string; ket?: string; kode?: string; /** Kartu asing yang dapat didaftarkan ke seseorang. */ baru?: boolean; hasil?: ReturnType<typeof catatanPindai>['hasil']; jam?: string }
+/** Nomor kartu tanpa pemisah: 04:A2:3F dan 04a23f dianggap sama. */
+export const nomorKartu = (k: string) => k.toUpperCase().replace(/[^A-Z0-9]/g, '')
+/** Cari pemilik kartu dari QR, nomor chip atau barcode yang didaftarkan, NIS/NISN, atau NIP. */
 export function cariKartu(kode: string): { siswa?: Siswa; pegawai?: Pegawai } {
   const k = kode.trim(), st = getState()
-  if (/^SIS-/i.test(k)) return { siswa: st.siswa.find((s) => s.id === k.slice(4)) }
-  if (/^PEG-/i.test(k)) return { pegawai: st.pegawai.find((p) => p.id === k.slice(4)) }
+  if (/^SIS-/i.test(k)) return { siswa: st.siswa.find((s) => s.id.toLowerCase() === k.slice(4).toLowerCase()) }
+  if (/^PEG-/i.test(k)) return { pegawai: st.pegawai.find((p) => p.id.toLowerCase() === k.slice(4).toLowerCase()) }
+  const no = nomorKartu(k), punya = (o: { kartu?: string }) => !!no && !!o.kartu && nomorKartu(o.kartu) === no
+  const s1 = st.siswa.find(punya), p1 = s1 ? undefined : st.pegawai.find(punya)
+  if (s1 || p1) return { siswa: s1, pegawai: p1 }
   const siswa = st.siswa.find((s) => s.status === 'Aktif' && (s.noInduk === k || s.nisn === k))
   return siswa ? { siswa } : { pegawai: st.pegawai.find((p) => p.aktif && (p.nip === k || p.nuptk === k)) }
 }
@@ -44,7 +49,7 @@ export async function pindai(kode: string, waktu: Date, boleh: { rombel: (r: Rom
     if (!boleh.pegawai) return { ok: false, pesan: 'Akun ini tidak dapat mengisi absensi guru dan pegawai' }
     if (!pegawai.aktif) return { ok: false, pesan: `${pegawai.nama} tidak aktif` }
     id = `pegawai|${tgl}|pegawai`; oid = pegawai.id; nama = namaPegawai(pegawai); foto = pegawai.foto; ket = pegawai.jabatan ?? pegawai.jenis; dasar = { jenis: 'pegawai', tanggal: tgl }
-  } else return { ok: false, pesan: 'Kartu tidak dikenal' }
+  } else return /^(SIS|PEG)-/i.test(kode.trim()) || !nomorKartu(kode) || kode.length > 64 ? { ok: false, kode, pesan: 'Kartu tidak dikenal' } : { ok: false, kode, baru: true, pesan: 'Kartu belum terdaftar' }
   const ada = st.absensi.find((a) => a.id === id)
   const { catatan, hasil } = catatanPindai(ada?.data[oid], jam, sk.jamMasuk || JAM_MASUK)
   if (hasil !== 'ganda') await put('absensi', { ...dasar, ...ada, id, data: { ...ada?.data, [oid]: catatan } })
@@ -71,3 +76,9 @@ export const pesanAlpa = (o: { sekolah: string; siswa: string; kelas: string; ta
   'Mohon konfirmasi mengenai ketidakhadiran tersebut. Bila ananda sakit atau izin, silakan balas pesan ini.',
   ...(o.kontak ? [`Informasi: ${o.kontak}`] : []), 'Terima kasih.',
 ].join('\n')
+
+/** Nama orang lain yang sudah memakai nomor kartu ini, siswa maupun pegawai. */
+export function pemilikKartu(o: { id: string; kartu?: string }): string | undefined {
+  const no = nomorKartu(o.kartu ?? ''), st = getState()
+  return no ? [...st.siswa, ...st.pegawai].find((x) => x.id !== o.id && !!x.kartu && nomorKartu(x.kartu) === no)?.nama : undefined
+}

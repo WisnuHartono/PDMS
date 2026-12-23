@@ -1,8 +1,8 @@
 // Inventaris: label QR/barcode siap cetak dan stok opname (pindai kamera, pemindai USB, atau ketik kode).
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import jsQR from 'jsqr'
 import { formatNoInv, noInvBerikut } from './administrasi'
 import { Barcode128, qrUrl } from './barcode'
+import { Pemindai } from './Pemindai'
 import { KopSurat, TandaTangan, pejabat } from './print'
 import { getSekolah, getState, put, useCol, useSekolah } from './store'
 import type { Arsip, Sekolah } from './types'
@@ -227,52 +227,6 @@ export function LabelInventaris({ butir, onClose }: { butir: Butir[]; onClose: (
 type Status = 'ada' | 'lain' | 'tidak'
 interface HasilItem { status: Status; kondisi: string; catatan?: string; waktu?: string }
 const KET: Record<Status, string> = { ada: 'Ditemukan', lain: 'Ruang lain', tidak: 'Tidak ditemukan' }
-
-/** Pesan galat kamera beserta tempat memperbaikinya. */
-export function pesanKamera(e: { name?: string; message?: string }) {
-  if (e.name === 'NotAllowedError') return /system/i.test(e.message ?? '') ? 'Izin kamera dimatikan di komputer ini. Di Windows, buka Setelan > Privasi & keamanan > Kamera, lalu izinkan aplikasi desktop dan browser memakai kamera.' : 'Izin kamera ditolak. Izinkan kamera lewat ikon di bilah alamat browser, lalu buka kamera lagi.'
-  if (e.name === 'NotFoundError') return 'Kamera tidak ditemukan di perangkat ini.'
-  if (e.name === 'NotReadableError') return 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi itu, lalu buka kamera lagi.'
-  return `Kamera tidak dapat dipakai: ${e.message ?? 'tidak didukung'}.`
-}
-
-export function Pemindai({ onKode }: { onKode: (k: string) => void }) {
-  const vid = useRef<HTMLVideoElement>(null)
-  const [galat, setGalat] = useState('')
-  const terakhir = useRef({ k: '', t: 0 })
-  useEffect(() => {
-    let stop = false
-    let stream: MediaStream | undefined
-    const kanvas = document.createElement('canvas')
-    const ctx = kanvas.getContext('2d', { willReadFrequently: true })
-    ;(async () => {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
-        if (stop || !vid.current) return
-        vid.current.srcObject = stream
-        await vid.current.play()
-        const loop = () => {
-          if (stop) return
-          const v = vid.current
-          if (v && v.videoWidth && ctx) {
-            kanvas.width = v.videoWidth; kanvas.height = v.videoHeight
-            ctx.drawImage(v, 0, 0)
-            const img = ctx.getImageData(0, 0, kanvas.width, kanvas.height)
-            const r = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' })
-            if (r?.data) {
-              const sekarang = Date.now()
-              if (r.data !== terakhir.current.k || sekarang - terakhir.current.t > 2500) { terakhir.current = { k: r.data, t: sekarang }; onKode(r.data) }
-            }
-          }
-          setTimeout(loop, 160)
-        }
-        loop()
-      } catch (e) { setGalat(pesanKamera(e as Error)) }
-    })()
-    return () => { stop = true; stream?.getTracks().forEach((t) => t.stop()) }
-  }, [onKode])
-  return galat ? <div className="notice warn" role="alert">{galat} Sementara itu, gunakan pemindai USB atau ketik kode.</div> : <video ref={vid} className="opn-video" muted playsInline />
-}
 
 export function CetakOpname({ a }: { a: Arsip }) {
   const s = getSekolah()

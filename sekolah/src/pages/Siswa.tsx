@@ -1,3 +1,4 @@
+import { pemilikKartu } from '../kartuAbsen'
 import { useEffect, useMemo, useState } from 'react'
 import { useCari } from '../kelas'
 import { FormBagian, Hitungan, IsianAlamat, Kombo, Nomor, Pilihan, Saran, StatusForm, TombolWa, Usul, salahNomor, useJaga } from '../FormBagian'
@@ -188,6 +189,7 @@ export function SiswaForm({ initial, onClose, onLagi }: { initial: Siswa; onClos
             <Nomor label="NIK" obj={s} k="nik" set={set} n={16} span={2} ganda={pemilik('nik')} />
             <Nomor label="NISN" obj={s} k="nisn" set={set} n={10} span={2} ganda={pemilik('nisn')} />
             <Field label="No Induk (NIS)" span={2} galat={pemilik('noInduk') && `Sama dengan ${pemilik('noInduk')}`}><Inp obj={s} k="noInduk" set={set} placeholder={saranNis && `Berikutnya ${saranNis}`} /></Field>
+            <Field label="Nomor kartu (RFID/barcode)" span={2} galat={pemilikKartu(s) && `Sama dengan ${pemilikKartu(s)}`}><Inp obj={s} k="kartu" set={set} placeholder="Pindai kartu di sini" /></Field>
             {nikBeda && <Saran teks={<>NIK menunjukkan lahir <b>{fmtTanggal(nik.tanggalLahir)}</b>, <b>{nik.jk === 'L' ? 'laki-laki' : 'perempuan'}</b>.</>} aksi="Pakai" onClick={() => set(nik)} />}
             {saranNis && <Saran teks={<>Nomor induk berikutnya: <b>{saranNis}</b></>} aksi="Pakai" onClick={() => set({ noInduk: saranNis })} />}
             <Field label="Tempat lahir" span={2}><Inp obj={s} k="tempatLahir" set={set} /></Field>

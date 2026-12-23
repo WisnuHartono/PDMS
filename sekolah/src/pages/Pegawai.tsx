@@ -1,3 +1,4 @@
+import { pemilikKartu } from '../kartuAbsen'
 import { useState } from 'react'
 import { useCari } from '../kelas'
 import { FormBagian, Hitungan, IsianAlamat, Nomor, Pilihan, Saran, StatusForm, TombolWa, Usul, salahNomor, useJaga } from '../FormBagian'
@@ -178,6 +179,7 @@ function PegawaiForm({ initial, onClose, onLagi }: { initial: Pegawai; onClose: 
             <Field label="TMT"><Inp obj={p} k="tmt" set={set} type="date" /></Field>
             <Nomor label="NIP" obj={p} k="nip" set={set} n={18} span={2} ganda={pemilik('nip')} />
             <Nomor label="NUPTK" obj={p} k="nuptk" set={set} n={16} span={2} ganda={pemilik('nuptk')} />
+            <Field label="Nomor kartu (RFID/barcode)" span={2} galat={pemilikKartu(p) && `Sama dengan ${pemilikKartu(p)}`}><Inp obj={p} k="kartu" set={set} placeholder="Pindai kartu di sini" /></Field>
             {nipBeda && <Saran teks={<>NIP menunjukkan lahir <b>{fmtTanggal(nip.tanggalLahir)}</b>, <b>{nip.jk === 'L' ? 'laki-laki' : 'perempuan'}</b>{nip.tmt && <>, diangkat <b>{fmtTanggal(nip.tmt)}</b></>}.</>} aksi="Pakai" onClick={() => set({ tanggalLahir: nip.tanggalLahir, jk: nip.jk, ...(nip.tmt && !p.tmt ? { tmt: nip.tmt } : {}) })} />}
             <Usul label="Golongan" obj={p} k="golongan" set={set} saran={GOLONGAN} />
             <Field label="No. SK pengangkatan" span={2}><Inp obj={p} k="noSk" set={set} /></Field>

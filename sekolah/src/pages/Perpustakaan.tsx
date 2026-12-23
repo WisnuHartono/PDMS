@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { MIME_XLSX, buatXlsx } from '../ekspor'
-import { Pemindai } from '../inventaris'
+import { Pemindai } from '../Pemindai'
 import { cariKartu } from '../kartuAbsen'
 import { petaKelas, useCari, useTab } from '../kelas'
 import { LabelBukuModal } from '../LabelBuku'

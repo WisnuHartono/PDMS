@@ -211,6 +211,8 @@ export interface OrangTua {
 export interface Siswa {
   id: string
   noInduk: string // NIS / nomor induk sekolah
+  /** Nomor chip kartu RFID/NFC atau barcode kartu lain yang didaftarkan. */
+  kartu?: string
   nisn?: string
   nik?: string
   nama: string
@@ -288,6 +290,7 @@ export interface Pegawai {
   jenis: JenisPegawai
   jabatan?: string // Kepala Sekolah, Guru Kelas, TU, Bendahara...
   nip?: string
+  kartu?: string
   nuptk?: string
   nik?: string
   jk: JenisKelamin

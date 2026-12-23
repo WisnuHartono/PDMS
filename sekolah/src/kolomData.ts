@@ -60,6 +60,7 @@ const ortu = (k: 'ayah' | 'ibu' | 'wali'): Kolom[] => {
 const SISWA: Kolom[] = [
   { k: 'nama', l: 'Nama lengkap', grup: 'Data utama', wajib: true, lebar: 30, contoh: 'Raka Nugroho', alias: ['Nama', 'Nama siswa', 'Nama peserta didik'] },
   { k: 'noInduk', l: 'No Induk (NIS)', grup: 'Identitas', t: 'nomor', contoh: '260001', alias: ['No Induk', 'NIS', 'Nomor induk'] },
+  { k: 'kartu', l: 'Nomor kartu', grup: 'Identitas', lebar: 18, ket: 'Nomor chip RFID/NFC atau barcode kartu lama' },
   { k: 'nisn', l: 'NISN', grup: 'Identitas', t: 'nomor', n: 10, contoh: '0123456789' },
   { k: 'nik', l: 'NIK', grup: 'Identitas', t: 'nomor', n: 16, lebar: 20, contoh: '3273010101150001', alias: ['NIK siswa'] },
   { k: 'namaPanggilan', l: 'Nama panggilan', grup: 'Identitas', contoh: 'Raka' },
@@ -131,6 +132,7 @@ const PEGAWAI: Kolom[] = [
   { k: 'tmt', l: 'TMT', grup: 'Kepegawaian', t: 'tgl', contoh: '01/07/2010', ket: 'Terhitung mulai tanggal' },
   { k: 'nip', l: 'NIP', grup: 'Kepegawaian', t: 'nomor', n: 18, lebar: 22 },
   { k: 'nuptk', l: 'NUPTK', grup: 'Kepegawaian', t: 'nomor', n: 16, lebar: 20 },
+  { k: 'kartu', l: 'Nomor kartu', grup: 'Kepegawaian', lebar: 18, ket: 'Nomor chip RFID/NFC atau barcode kartu lama' },
   { k: 'golongan', l: 'Golongan', grup: 'Kepegawaian', t: 'saran', opsi: GOLONGAN, lebar: 11, contoh: 'III/b' },
   { k: 'noSk', l: 'No. SK pengangkatan', grup: 'Kepegawaian', lebar: 24 },
   { k: 'tugasTambahan', l: 'Tugas tambahan', grup: 'Kepegawaian', t: 'saran', opsi: TUGAS_TAMBAHAN, lebar: 24 },
