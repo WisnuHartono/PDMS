@@ -69,6 +69,7 @@ it('ganti kata sandi memindahkan akses ke sandi baru', async () => {
 it('halaman kesalahan Google menjadi petunjuk perbaikan', () => {
   expect(() => bacaJawaban(200, '<title>Error</title>Script function not found: doPost')).toThrow('Code.gs')
   expect(() => bacaJawaban(200, '<a href="https://accounts.google.com/ServiceLogin">')).toThrow('Siapa saja')
+  expect(() => bacaJawaban(401, '')).toThrow('Siapa saja')
   expect(() => bacaJawaban(404, '<html>')).toThrow('/exec')
   expect(bacaJawaban(200, '{"hasil":null}')).toBeNull()
 })

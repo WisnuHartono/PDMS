@@ -197,7 +197,7 @@ export function bacaJawaban<T>(status: number, teks: string): T {
   try { r = JSON.parse(teks) } catch { /* halaman HTML dari Google */ }
   if (r?.galat) throw new Error(r.galat)
   if (r && 'hasil' in r) return r.hasil as T
-  throw new Error(SEBAB.find(([p]) => p.test(teks))?.[1] ?? (status === 404 ? 'Tautan SIMAS sekolah tidak ditemukan. Salin ulang tautan yang berakhiran /exec.' : `Google Script menjawab dengan kesalahan (kode ${status}). Coba lagi sebentar.`))
+  throw new Error(SEBAB.find(([p]) => p.test(teks))?.[1] ?? (status === 401 || status === 403 ? SEBAB[1][1] : undefined) ?? (status === 404 ? 'Tautan SIMAS sekolah tidak ditemukan. Salin ulang tautan yang berakhiran /exec.' : `Google Script menjawab dengan kesalahan (kode ${status}). Coba lagi sebentar.`))
 }
 async function lewatTautan<T>(url: string | undefined, isi: object): Promise<T> {
   if (!tautanSah(url)) throw new Error('Tautan SIMAS sekolah harus berupa https://script.google.com/…/exec')
