@@ -9,6 +9,10 @@ export default defineConfig({
   plugins: [react()],
   resolve: process.env.SIMAS_SATU ? { alias: [{ find: './wilayahData', replacement: new URL('./src/wilayahLuar.ts', import.meta.url).pathname }] } : undefined,
   css: { postcss: { plugins: [pluginGelap()] } },
-  build: process.env.SIMAS_SATU ? { rollupOptions: { output: { inlineDynamicImports: true } } } : undefined,
+  // Logo aplikasi ditanam di dalam JS supaya versi satu berkas (Google Script, APK) tetap menampilkannya.
+  build: {
+    assetsInlineLimit: (f: string) => f.endsWith('logo-aplikasi.webp') || undefined,
+    ...(process.env.SIMAS_SATU ? { rollupOptions: { output: { inlineDynamicImports: true } } } : {}),
+  },
   test: { environment: 'node' },
 } as never)

@@ -1,3 +1,4 @@
+import logoAplikasi from './logo-aplikasi.webp'
 import { cssTandaAir } from './tandaAir'
 import type { CSSProperties, ReactNode } from 'react'
 import { Icon } from './icons'
@@ -40,11 +41,8 @@ export function LogoSekolah({ logo, t }: { logo?: string; t: Required<TampilanSe
   )
 }
 
-/** Logo Jejak Tumbuh: dua telapak kaki sebagai daun tunas. `hijau` = ubin hijau (halaman terang); tanpa itu untuk latar krem. */
-export function LogoJejak({ hijau }: { hijau?: boolean }) {
-  const [batang, kiri, kanan] = hijau ? ['#fff', '#b7e07a', '#fbbf24'] : ['#1b6b4c', '#5fa93f', '#eb9f0f']
-  return <svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true">{hijau && <rect width="64" height="64" fill="#1b6b4c" />}<g transform="translate(32 33) scale(.93) translate(-32 -32.5)"><path d="M32 55V41M32 47C31.500 42 28.500 39.500 25 37.500M32 42C32.500 37 35.500 33.500 38.500 31" stroke={batang} strokeWidth="3.400" strokeLinecap="round" fill="none"/><path d="M19 55.500c4-2.600 8.300-3.600 13-3.600s9 1 13 3.600" stroke={batang} strokeWidth="3.400" strokeLinecap="round" fill="none"/><g transform="translate(19 29.500) rotate(-40) scale(.86)"><path d="M-7.200-3.600c0-5.200 3.200-7.900 7-7.900 4.200 0 7.300 2.900 7.300 7.600 0 4.300-2.500 5.700-2.900 9.500C3.800 9.400 2.700 13 0 13S-3.700 9.600-4 6C-4.300 2.200-7.200 .7-7.200-3.600z" fill={kiri}/><g fill={kiri}><ellipse cx="5" cy="-15.600" rx="2.900" ry="3.500"/><circle cx="-.9" cy="-16.300" r="2.200"/><circle cx="-5.500" cy="-14.600" r="1.900"/><circle cx="-8.900" cy="-11.600" r="1.650"/></g></g><g transform="translate(44.300 23.500) rotate(38) scale(-1.06 1.06)"><path d="M-7.200-3.600c0-5.200 3.200-7.900 7-7.900 4.200 0 7.300 2.900 7.300 7.600 0 4.300-2.500 5.700-2.900 9.500C3.800 9.400 2.700 13 0 13S-3.700 9.600-4 6C-4.300 2.200-7.200 .7-7.200-3.600z" fill={kanan}/><g fill={kanan}><ellipse cx="5" cy="-15.600" rx="2.900" ry="3.500"/><circle cx="-.9" cy="-16.300" r="2.200"/><circle cx="-5.500" cy="-14.600" r="1.900"/><circle cx="-8.900" cy="-11.600" r="1.650"/></g></g></g></svg>
-}
+/** Logo Jejak Tumbuh; latarnya tembus pandang, jadi pasang di ubin putih. */
+export const LogoJejak = () => <img src={logoAplikasi} alt="" draggable={false} />
 
 export const VERSI_APP = 'v0.4'
 
@@ -56,7 +54,7 @@ export function BrandApp({ t, bawah }: { t: Required<TampilanSetting>; bawah?: R
   return (
     <div className="brand brand-app">
       <div className="brand-row">
-        <span className="brand-mark" style={{ width: t.appLogoUkuran, height: t.appLogoUkuran, borderRadius: r, background: t.appLogo ? latar : '#fffaf0' }}>
+        <span className="brand-mark" style={{ width: t.appLogoUkuran, height: t.appLogoUkuran, borderRadius: r, background: t.appLogo ? latar : '#fff' }}>
           {t.appLogo ? <img src={t.appLogo} alt="" draggable={false} /> : <LogoJejak />}
         </span>
         <div className="brand-teks">

@@ -13,7 +13,7 @@ const bacaSampul = (): Sampul | undefined => { try { return JSON.parse(localStor
 
 export function IdentitasSekolah() {
   const [s] = useState(bacaSampul)
-  return <div className="lg-sekolah">{s?.logo ? <img src={s.logo} alt="" /> : <span className="brand-mark"><LogoJejak hijau /></span>}<b>{s?.nama || 'Jejak Tumbuh'}</b>{s?.alamat && <small>{s.alamat}</small>}</div>
+  return <div className="lg-sekolah">{s?.logo ? <img src={s.logo} alt="" /> : <span className="brand-mark"><LogoJejak /></span>}<b>{s?.nama || 'Jejak Tumbuh'}</b>{s?.alamat && <small>{s.alamat}</small>}</div>
 }
 
 export type Waktu = 'pagi' | 'siang' | 'sore' | 'malam'
