@@ -33,6 +33,13 @@ async function bukaData(s: Sesi, demo = false, gabung?: Gabungan) {
   pasangIdle((await kebijakan()).idleMenit)
 }
 
+/** Biasanya hanya sekejap. Bila penyimpanan browser tidak menjawab, beri tahu alih-alih layar kosong. */
+function Menyiapkan() {
+  const [lama, setLama] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setLama(true), 8000); return () => clearTimeout(t) }, [])
+  return <div className="welcome">{lama && <div className="welcome-card" role="status"><h1>Data belum terbuka</h1><p>Penyimpanan browser tidak menjawab. Tutup tab SIMAS lain, matikan mode samaran, lalu muat ulang.</p><button className="btn btn-primary" onClick={() => location.reload()}>Muat ulang</button></div>}</div>
+}
+
 function Root() {
   const [tahap, setTahap] = useState<'muat' | 'pasang' | 'masuk' | 'app'>('muat')
   const [galat, setGalat] = useState('')
@@ -58,7 +65,7 @@ function Root() {
   const lanjut = (s: Sesi, demo?: boolean) => bukaData(s, demo, gabung).then(() => setTahap('app')).catch((e) => setGalat(`Gagal membuka data: ${e}`))
   if (galat) return <div className="welcome"><div className="welcome-card"><h1>Terjadi kesalahan</h1><p>{galat}</p></div></div>
   if (lisensi?.mode === 'habis') return <GerbangLisensi status={lisensi} />
-  if (tahap === 'muat' || !lisensi) return <div className="welcome" />
+  if (tahap === 'muat' || !lisensi) return <Menyiapkan />
   if (tahap === 'pasang') return <Pasang onSelesai={(s, demo) => lanjut(s, demo)} onGabung={(g) => { setGabung(g); setTahap('masuk') }} />
   if (tahap === 'masuk') return <Masuk onMasuk={(s) => lanjut(s)} />
   return <App />

@@ -85,7 +85,7 @@ export const cocokTemplate = (d: Record<string, unknown>, f: Record<string, stri
 /** Isi penanda. Kalimat yang penandanya tidak punya data dibuang, jadi tidak ada kurung kurawal di rapor. */
 export function isiTemplate(teks: string, x: { nama: string; mapel?: string; ekskul?: string; tp?: string[]; tp2?: string[] }) {
   const isi: Record<string, string | undefined> = { nama: x.nama, mapel: x.mapel, ekskul: x.ekskul, tp: x.tp?.length ? gabung(x.tp.map(haluskanTp)) : undefined, tp2: x.tp2?.length ? gabung(x.tp2.map(haluskanTp)) : undefined }
-  return teks.split(/(?<=[.!?])\s+/).filter((k) => [...k.matchAll(/\{(\w+)\}/g)].every((m) => isi[m[1]])).map((k) => k.replace(/\{(\w+)\}/g, (_, p: string) => isi[p]!)).join(' ')
+  return teks.replace(/([.!?])\s+/g, '$1\n').split('\n').filter((k) => [...k.matchAll(/\{(\w+)\}/g)].every((m) => isi[m[1]])).map((k) => k.replace(/\{(\w+)\}/g, (_, p: string) => isi[p]!)).join(' ')
 }
 
 /** Keputusan yang menyebut kelas hanya cocok untuk kelas itu: naik ke kelas berikutnya atau tinggal di kelas sekarang. */

@@ -7,7 +7,17 @@
     <title>SIMAS - Administrasi Sekolah</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Tampil seketika selagi aplikasi diunduh, lalu digantikan React -->
+      <div style="min-height:100vh;min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:14px;background:#f4f7f3;color:#1c4635;font:600 15px system-ui,sans-serif">
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#1c4635" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#fbbf24" stroke="none"/><path d="M4 10l8-4 8 4-8 4zM7.500 12v3.500c2.500 2 6.500 2 9 0V12M20 10v4"/></svg>
+        <span id="simas-muat" role="status">Menyiapkan SIMAS…</span>
+      </div>
+    </div>
+    <script>
+      setTimeout(function () { var e = document.getElementById('simas-muat'); if (e) e.textContent = 'Masih mengunduh. Sambungan internet sedang lambat.' }, 12000)
+      window.addEventListener('error', function (g) { var e = document.getElementById('simas-muat'); if (e && g.message) e.textContent = 'SIMAS tidak dapat dibuka di browser ini. Perbarui Chrome atau Safari, lalu coba lagi. (' + g.message + ')' })
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

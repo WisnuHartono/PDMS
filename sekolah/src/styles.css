@@ -2478,6 +2478,10 @@ button.pj-kartu { cursor: pointer; transition: transform .15s, box-shadow .15s; 
 
   .akun-btn .caret { display: none; } .akun-btn { padding: 3px; }
 
+  /* Gerak terus-menerus menggambar ulang seluruh layar dan membuat HP lambat */
+  .lg-suasana *, .hero::after { animation: none !important; }
+  .modal-bg, .chip-trial { backdrop-filter: none; }
+
   /* Kepala halaman: judul, lalu tombol selebar layar */
   .page-head { gap: 10px 12px; margin-bottom: 12px; padding-bottom: 12px; }
   .page-ikon { width: 40px; height: 40px; border-radius: 10px; }

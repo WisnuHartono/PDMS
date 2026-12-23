@@ -26,7 +26,8 @@ export function uraiWilayah(teks: string): Wilayah[] {
 let janji: Promise<Wilayah[]> | undefined
 export function muatWilayah() {
   janji ??= (async () => {
-    const { default: b64 } = await import('./wilayahData')
+    const { default: isi } = await import('./wilayahData') as { default: string | (() => Promise<string>) }
+    const b64 = typeof isi === 'string' ? isi : await isi()
     const byte = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
     return uraiWilayah(await new Response(new Blob([byte]).stream().pipeThrough(new DecompressionStream('gzip'))).text())
   })()
@@ -58,7 +59,7 @@ export function tebakAlamat(data: Wilayah[], teks: string): { isi?: WilayahIsi; 
   const bagian = teks.replace(pos ?? '\0', ' ').replace(/\bkode\s*pos\b\s*:?/gi, ' ')
     .replace(/\s+(?=(kelurahan|kel|desa|kecamatan|kec|kabupaten|kab|provinsi|prov)\b[.\s])/gi, ', ')
     .split(/[,;\n]+|\s+-\s+/)
-    .flatMap((b) => /^\s*(kel|kec|desa)/i.test(b) ? b.split(/(?<=\S\s+\S+)\s+(?=kota\s)/i) : [b])
+    .flatMap((b) => /^\s*(kel|kec|desa)/i.test(b) ? b.replace(/(\S\s+\S+)\s+(?=kota\s)/gi, '$1\n').split('\n') : [b])
     .map((b) => b.trim().replace(/[.\s]+$/, '')).filter(Boolean)
   const seg = bagian.map((asli) => {
     const n = norm(asli)

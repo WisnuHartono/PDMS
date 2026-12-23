@@ -178,7 +178,7 @@ const gasRun = () => (globalThis as unknown as { google?: { script?: { run?: Gas
 export const adaAppsScript = () => !!gasRun()
 /** Jadikan folder Drive pemilik Apps Script sebagai folder bersama; mengembalikan tautannya untuk dibagikan. */
 export const siapkanFolderBersama = () => gas<{ url: string; nama: string }>('simasFolderBersama')
-const gas = <T,>(fn: string, ...args: unknown[]) => new Promise<T>((ok, gagal) => {
+export const gas = <T,>(fn: string, ...args: unknown[]) => new Promise<T>((ok, gagal) => {
   const r = gasRun()
   if (!r) return gagal(new Error('Penyimpanan Apps Script hanya tersedia saat aplikasi dibuka dari Web App Google Apps Script.'))
   r.withSuccessHandler((v) => ok(v as T)).withFailureHandler((e) => gagal(new Error(e?.message || 'Apps Script gagal.')))[fn](...args)
