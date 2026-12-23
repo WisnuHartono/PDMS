@@ -216,7 +216,7 @@ export function LabelInventaris({ butir, onClose }: { butir: Butir[]; onClose: (
           </div>
           <h4 className="sec">Pratinjau</h4>
           <div className="lbl-prev">{pratinjau.length ? <KartuLabel it={pratinjau[0]} o={o} qr={qrs[pratinjau[0].kode]} s={s} /> : <span className="muted small">Pilih barang untuk melihat pratinjau.</span>}</div>
-          <p className="muted small">QR berisi nomor inventaris (mis. {formatNoInv(s, 12)}), sehingga terbaca oleh kamera ponsel, pemindai USB, dan stok opname di SIMAS. Cetak pada kertas tebal atau stiker, lalu laminasi agar tahan aktivitas anak.</p>
+          <p className="muted small">QR berisi nomor inventaris (mis. {formatNoInv(s, 12)}), sehingga terbaca oleh kamera ponsel, pemindai USB, dan stok opname di Jejak Tumbuh. Cetak pada kertas tebal atau stiker, lalu laminasi agar tahan aktivitas anak.</p>
         </div>
       </div>
     </Modal>
@@ -251,7 +251,7 @@ export function CetakOpname({ a }: { a: Arsip }) {
         </tbody>
       </table>
       <TandaTangan kiri={{ ...pejabat('kepsek') }} kanan={{ jabatan: 'Petugas Stok Opname', nama: String(a.data.petugas ?? '') || undefined }} tanggal={String(a.data.tanggal ?? today())} />
-      <p className="small">Dicetak dari SIMAS · {s.nama}</p>
+      <p className="small">Dicetak dari Jejak Tumbuh · {s.nama}</p>
     </div>
   )
 }

@@ -46,7 +46,7 @@ function Layar({ judul, sub, nyala = 0, buka, children }: { judul: string; sub?:
           <h1>{judul}</h1>
           {sub && <p className="muted lg-sub">{sub}</p>}
           {children}
-          <p className="lg-aman"><Icon name="kunci" size={14} /><span title="Kata sandi di-hash dengan Argon2id, data dienkripsi AES-256-GCM.">Data sekolah terenkripsi di perangkat ini</span><b>SIMAS</b></p>
+          <p className="lg-aman"><Icon name="kunci" size={14} /><span title="Kata sandi di-hash dengan Argon2id, data dienkripsi AES-256-GCM.">Data sekolah terenkripsi di perangkat ini</span><b>Jejak Tumbuh</b></p>
         </section>
       </main>
     </div>
@@ -141,7 +141,7 @@ export function Pasang({ onSelesai, onGabung }: { onSelesai: (s: Sesi, demo: boo
         <label className="chk"><input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} /> Isi dengan data contoh untuk mencoba aplikasi</label>
         <Galat err={err} />
         <button className="btn btn-primary wide" disabled={busy}>{busy ? 'Mengamankan…' : 'Buat akun Administrator'}</button>
-        <button type="button" className="fb-tautan lg-gabung" onClick={() => setGabung(true)}>Sekolah sudah memakai SIMAS? Gabung ke data bersama</button>
+        <button type="button" className="fb-tautan lg-gabung" onClick={() => setGabung(true)}>Sekolah sudah memakai Jejak Tumbuh? Gabung ke data bersama</button>
       </form>
     </Layar>
   )

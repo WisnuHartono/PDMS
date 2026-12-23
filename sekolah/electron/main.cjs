@@ -1,5 +1,5 @@
 // Proses utama Electron: membungkus hasil build web (dist/) menjadi aplikasi desktop Windows.
-// Data disimpan di IndexedDB milik profil aplikasi (%APPDATA%/SIMAS Sekolah), terpisah dari browser.
+// Data disimpan di IndexedDB milik profil aplikasi (%APPDATA%/SIMAS Sekolah, nama lama yang dipertahankan), terpisah dari browser.
 const { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, shell } = require('electron')
 const fs = require('node:fs/promises')
 const path = require('node:path')
@@ -10,6 +10,9 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
 ])
 
+// Nama aplikasi pernah berganti; folder data tetap yang lama supaya data sekolah tidak hilang.
+app.setPath('userData', path.join(app.getPath('appData'), 'SIMAS Sekolah'))
+
 const DIST = path.join(__dirname, '..', 'dist')
 
 function createWindow() {
@@ -18,7 +21,7 @@ function createWindow() {
     height: 820,
     minWidth: 1024,
     minHeight: 640,
-    title: 'SIMAS - Administrasi Sekolah',
+    title: 'Jejak Tumbuh - Administrasi Sekolah',
     backgroundColor: '#eef2f6',
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload.cjs') },

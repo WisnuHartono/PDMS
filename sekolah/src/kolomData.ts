@@ -73,7 +73,7 @@ const SISWA: Kolom[] = [
   { k: 'hobi', l: 'Hobi', grup: 'Identitas', contoh: 'Membaca' },
   { k: 'citaCita', l: 'Cita-cita', grup: 'Identitas', contoh: 'Dokter' },
   { k: 'jenjang', l: 'Jenjang', grup: 'Sekolah', t: 'pilih', opsi: JENJANG, wajib: true, lebar: 11, contoh: 'SD' },
-  { k: '_kelas', l: 'Kelas', grup: 'Sekolah', t: 'pilih', lebar: 13, contoh: '4A', ket: 'Nama kelas / rombel tahun ajaran aktif yang sudah dibuat di SIMAS', alias: ['Rombel', 'Kelas / rombel'] },
+  { k: '_kelas', l: 'Kelas', grup: 'Sekolah', t: 'pilih', lebar: 13, contoh: '4A', ket: 'Nama kelas / rombel tahun ajaran aktif yang sudah dibuat di Jejak Tumbuh', alias: ['Rombel', 'Kelas / rombel'] },
   { k: 'status', l: 'Status siswa', grup: 'Sekolah', t: 'pilih', opsi: ['Aktif', 'Lulus', 'Mutasi Keluar', 'Keluar', 'Meninggal'], contoh: 'Aktif', ket: 'Kosong pada data baru berarti Aktif', alias: ['Status'] },
   { k: 'jenisPendaftaran', l: 'Jenis pendaftaran', grup: 'Sekolah', t: 'pilih', opsi: ['Siswa baru', 'Pindahan', 'Kembali bersekolah'], lebar: 19, contoh: 'Siswa baru' },
   { k: 'tanggalMasuk', l: 'Tanggal diterima', grup: 'Sekolah', t: 'tgl', contoh: '13/07/2026' },
@@ -156,5 +156,5 @@ const PEGAWAI: Kolom[] = [
 ]
 
 export const KOLOM: Record<JenisData, Kolom[]> = { siswa: SISWA, pegawai: PEGAWAI }
-export const KOLOM_ID = 'Kode SIMAS'
+export const KOLOM_ID = 'Kode Jejak Tumbuh'
 export const NAMA_LEMBAR: Record<JenisData, string> = { siswa: 'Peserta Didik', pegawai: 'Guru & Karyawan' }

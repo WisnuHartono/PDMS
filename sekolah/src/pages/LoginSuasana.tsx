@@ -1,6 +1,6 @@
 // Gambar sekolah di halaman login: langit mengikuti jam, jendela menyala seiring formulir terisi.
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Icon } from '../icons'
+import { LogoJejak } from '../logo'
 import { fmtTanggalHari, isoDate } from '../util'
 
 const KUNCI = 'simas.sampul'
@@ -13,7 +13,7 @@ const bacaSampul = (): Sampul | undefined => { try { return JSON.parse(localStor
 
 export function IdentitasSekolah() {
   const [s] = useState(bacaSampul)
-  return <div className="lg-sekolah">{s?.logo ? <img src={s.logo} alt="" /> : <span className="brand-mark"><Icon name="school" size={30} /></span>}<b>{s?.nama || 'SIMAS Administrasi Sekolah'}</b>{s?.alamat && <small>{s.alamat}</small>}</div>
+  return <div className="lg-sekolah">{s?.logo ? <img src={s.logo} alt="" /> : <span className="brand-mark"><LogoJejak hijau /></span>}<b>{s?.nama || 'Jejak Tumbuh'}</b>{s?.alamat && <small>{s.alamat}</small>}</div>
 }
 
 export type Waktu = 'pagi' | 'siang' | 'sore' | 'malam'

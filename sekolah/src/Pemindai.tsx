@@ -6,7 +6,7 @@ import { Btn } from './ui'
 /** Pesan galat kamera beserta tempat memperbaikinya. */
 export function pesanKamera(e: { name?: string; message?: string }) {
   if (e.name === 'TanpaKamera') return 'Browser hanya mengizinkan kamera pada alamat https atau aplikasi Windows.'
-  if (e.name === 'DilarangHalaman') return 'Halaman tempat SIMAS ditampilkan tidak mengizinkan kamera. Buka SIMAS langsung di tab browser sendiri.'
+  if (e.name === 'DilarangHalaman') return 'Halaman tempat Jejak Tumbuh ditampilkan tidak mengizinkan kamera. Buka Jejak Tumbuh langsung di tab browser sendiri.'
   if (e.name === 'NotAllowedError') return /system/i.test(e.message ?? '') ? 'Izin kamera dimatikan di komputer ini. Di Windows, buka Setelan > Privasi & keamanan > Kamera, lalu izinkan aplikasi desktop dan browser memakai kamera.' : 'Izin kamera ditolak. Izinkan kamera lewat ikon di bilah alamat browser, lalu coba lagi.'
   if (e.name === 'NotFoundError') return 'Kamera tidak ditemukan di perangkat ini.'
   if (e.name === 'NotReadableError') return 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi itu, lalu coba lagi.'
@@ -124,7 +124,7 @@ type KelasNfc = new () => { scan: (o: { signal: AbortSignal }) => Promise<void>;
 const Nfc = () => (globalThis as unknown as { NDEFReader?: KelasNfc }).NDEFReader
 /** Browser hanya menyediakan NFC di Chrome Android, pada halaman yang dibuka langsung (tidak di dalam bingkai seperti Google Apps Script). */
 export const adaNfc = () => !!Nfc() && window.self === window.top
-/** Isi teks SIMAS pada kartu bila ada, selain itu nomor seri chip. */
+/** Isi teks Jejak Tumbuh pada kartu bila ada, selain itu nomor seri chip. */
 export function kodeNfc(e: PesanNfc): string {
   for (const r of e.message?.records ?? []) if (r.recordType === 'text' && r.data) { const t = new TextDecoder(r.encoding || 'utf-8').decode(r.data); if (/^(SIS|PEG)-/i.test(t)) return t }
   return e.serialNumber ?? ''

@@ -1,4 +1,4 @@
-# SIMAS — Sistem Informasi Manajemen Administrasi Sekolah
+# Jejak Tumbuh — Sistem Informasi Manajemen Administrasi Sekolah
 
 Aplikasi administrasi sekolah untuk **PAUD, TK, SD, SMP, SMA/SMK** yang berjalan sebagai **aplikasi web** dan
 **aplikasi Windows (.exe)** dari satu kode sumber.
@@ -76,7 +76,7 @@ npm run electron:dev # jalankan sebagai aplikasi desktop
 npm run dist:win     # buat installer & portable .exe (jalankan di Windows)
 ```
 
-File **.exe** juga dibuat otomatis oleh GitHub Actions (workflow *SIMAS Sekolah*, job `windows-exe`) dan bisa
+File **.exe** juga dibuat otomatis oleh GitHub Actions (workflow *Jejak Tumbuh*, job `windows-exe`) dan bisa
 diunduh dari tab **Actions → artifact `simas-windows`**.
 
 ## Rencana iterasi berikutnya

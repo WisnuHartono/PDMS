@@ -1,4 +1,4 @@
-// Primitif kriptografi SIMAS.
+// Primitif kriptografi Jejak Tumbuh.
 // - Kata sandi: Argon2id (pemenang Password Hashing Competition, rekomendasi OWASP 2024+),
 //   parameter m=64 MiB, t=3, p=1. Cadangan otomatis PBKDF2-SHA-256 600.000 iterasi bila WASM tidak tersedia.
 // - Data: AES-256-GCM (WebCrypto) dengan kunci data (DEK) acak 256-bit; DEK dibungkus (wrap) per akun
@@ -166,6 +166,6 @@ export async function cekTotp(secret: string, kode: string, waktu = Date.now()):
   return null
 }
 
-export function otpauthUri(secret: string, akun: string, penerbit = 'SIMAS Sekolah') {
+export function otpauthUri(secret: string, akun: string, penerbit = 'Jejak Tumbuh') {
   return `otpauth://totp/${encodeURIComponent(`${penerbit}:${akun}`)}?secret=${secret}&issuer=${encodeURIComponent(penerbit)}&algorithm=SHA1&digits=6&period=30`
 }

@@ -172,7 +172,7 @@ export async function bukaPaket(text: string, sandi?: string): Promise<Paket> {
     const { kek } = await turunkan(sandi, parsed.kdf)
     try { parsed = await dekripsiJson(parsed.isi, kek, 'simas-cadangan') } catch { throw new Error('Kata sandi cadangan salah.') }
   }
-  if (parsed?.app !== 'simas-sekolah' || !parsed.data) throw new Error('Berkas bukan cadangan SIMAS')
+  if (parsed?.app !== 'simas-sekolah' || !parsed.data) throw new Error('Berkas bukan cadangan Jejak Tumbuh')
   return parsed
 }
 

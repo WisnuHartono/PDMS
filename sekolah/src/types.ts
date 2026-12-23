@@ -1,4 +1,4 @@
-// Model data inti SIMAS. Semua entitas memakai `id` string (UUID).
+// Model data inti Jejak Tumbuh. Semua entitas memakai `id` string (UUID).
 
 export type Jenjang = 'PAUD' | 'TK' | 'SD' | 'SMP' | 'SMA' | 'SMK' | 'PKBM'
 export const JENJANG: Jenjang[] = ['PAUD', 'TK', 'SD', 'SMP', 'SMA', 'SMK', 'PKBM']
@@ -444,7 +444,7 @@ export interface CloudSetting {
   /** Google Drive: OAuth Client ID milik sekolah (bukan rahasia). */
   gClientId?: string
   /** WebDAV (Nextcloud, ownCloud, Synology, Box, dll.) */
-  /** Tautan SIMAS sekolah di Google Script (…/exec). */
+  /** Tautan sekolah di Google Script (…/exec). */
   hub?: string
   davUrl?: string; davUser?: string; davSandi?: string
   /** Folder di perangkat (aplikasi Windows). */

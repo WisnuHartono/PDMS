@@ -11,3 +11,9 @@ it('berkas besar dikirim bertahap ke Android tanpa berubah isinya', async () => 
   expect(Buffer.concat(potong).equals(Buffer.from(asli))).toBe(true)
   expect(selesai).toBe('data.bin text/csv')
 })
+
+it('nama bawaan lama yang tersimpan ikut berganti; nama pilihan sekolah tetap', async () => {
+  const { tampilanDari } = await import('../src/logo')
+  expect(tampilanDari({ tampilan: { appNama: 'SIMAS' } }).appNama).toBe('Jejak Tumbuh')
+  expect(tampilanDari({ tampilan: { appNama: 'Sekolahku' } }).appNama).toBe('Sekolahku')
+})

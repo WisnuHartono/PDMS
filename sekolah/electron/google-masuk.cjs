@@ -12,15 +12,15 @@ const SCOPE_BOLEH = ['https://www.googleapis.com/auth/drive.file']
 
 function halaman(clientId, nonce, state, jenis = 'id', scope = '') {
   const cfg = JSON.stringify({ clientId, nonce, state, jenis, scope }).replace(/</g, '\\u003c')
-  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Masuk dengan Google · SIMAS</title>
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Masuk dengan Google · Jejak Tumbuh</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
 <style>body{font-family:Segoe UI,system-ui,sans-serif;background:#eef2f6;display:grid;place-items:center;min-height:100vh;margin:0}
 .k{background:#fff;border-radius:12px;padding:28px 32px;box-shadow:0 4px 18px rgba(0,0,0,.12);text-align:center;max-width:360px}
 h1{font-size:18px;margin:0 0 6px}p{color:#445;font-size:14px;margin:6px 0 16px}#s{font-size:14px;margin-top:14px}.e{color:#b3261e}.o{color:#157347}</style></head>
-<body><div class="k"><h1>${jenis === 'token' ? 'Izinkan akses Google Drive' : 'Masuk dengan Google'}</h1><p>${jenis === 'token' ? 'SIMAS hanya meminta akses ke berkas yang dibuatnya sendiri (folder SIMAS Cadangan). Tekan tombol, pilih akun, lalu setujui.' : 'Pilih akun Google Anda. Setelah berhasil, kembali ke aplikasi SIMAS.'}</p><div id="b" style="display:flex;justify-content:center"></div><div id="s"></div><p style="font-size:12px;color:#667;margin:14px 0 0">Client ID yang dipakai:<br><code>${esc(clientId.slice(0, 13))}…${esc(clientId.slice(-26))}</code></p></div>
+<body><div class="k"><h1>${jenis === 'token' ? 'Izinkan akses Google Drive' : 'Masuk dengan Google'}</h1><p>${jenis === 'token' ? 'Jejak Tumbuh hanya meminta akses ke berkas yang dibuatnya sendiri (folder SIMAS Cadangan). Tekan tombol, pilih akun, lalu setujui.' : 'Pilih akun Google Anda. Setelah berhasil, kembali ke aplikasi Jejak Tumbuh.'}</p><div id="b" style="display:flex;justify-content:center"></div><div id="s"></div><p style="font-size:12px;color:#667;margin:14px 0 0">Client ID yang dipakai:<br><code>${esc(clientId.slice(0, 13))}…${esc(clientId.slice(-26))}</code></p></div>
 <script>const C=${cfg};const s=document.getElementById('s');
 function kirim(r){fetch('/kredensial/'+C.state,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(C.jenis==='token'?{access_token:r.access_token,expires_in:r.expires_in,error:r.error,error_description:r.error_description}:{credential:r.credential})})
- .then(x=>x.ok?(s.className='o',s.textContent='Berhasil. Anda dapat menutup halaman ini dan kembali ke SIMAS.'):Promise.reject()).catch(()=>{s.className='e';s.textContent='Gagal mengirim ke aplikasi SIMAS. Tutup halaman ini lalu ulangi dari aplikasi.'})}
+ .then(x=>x.ok?(s.className='o',s.textContent='Berhasil. Anda dapat menutup halaman ini dan kembali ke Jejak Tumbuh.'):Promise.reject()).catch(()=>{s.className='e';s.textContent='Gagal mengirim ke aplikasi Jejak Tumbuh. Tutup halaman ini lalu ulangi dari aplikasi.'})}
 const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
 sc.onload=()=>{if(C.jenis==='token'){const tc=google.accounts.oauth2.initTokenClient({client_id:C.clientId,scope:C.scope,callback:kirim,error_callback:e=>{s.className='e';s.textContent='Izin tidak diberikan: '+(e.message||e.type||'dibatalkan')}});
   const bt=document.createElement('button');bt.textContent='Berikan izin Google Drive';bt.style.cssText='font:600 14px Segoe UI,sans-serif;padding:10px 18px;border-radius:999px;border:1px solid #888;background:#fff;cursor:pointer';bt.onclick=()=>tc.requestAccessToken({prompt:'consent'});document.getElementById('b').appendChild(bt)}

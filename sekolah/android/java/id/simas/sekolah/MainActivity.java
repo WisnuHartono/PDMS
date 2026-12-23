@@ -45,7 +45,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import org.json.JSONObject;
 
-/** SIMAS untuk Android: seluruh aplikasi ada di dalam APK (assets), data bersama lewat tautan Google Script sekolah. */
+/** Jejak Tumbuh untuk Android: seluruh aplikasi ada di dalam APK (assets), data bersama lewat tautan Google Script sekolah. */
 public class MainActivity extends Activity {
   // Domain khusus Android untuk isi lokal; tidak pernah diakses ke internet karena dicegat di bawah.
   private static final String ASAL = "https://appassets.androidplatform.net/";
@@ -98,7 +98,7 @@ public class MainActivity extends Activity {
 
   private void tanyaKeluar() {
     if (isFinishing()) return;
-    new AlertDialog.Builder(this).setTitle("Tutup SIMAS?")
+    new AlertDialog.Builder(this).setTitle("Tutup Jejak Tumbuh?")
       .setPositiveButton("Tutup", new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { finish(); } })
       .setNegativeButton("Batal", null).show();
   }
@@ -250,7 +250,7 @@ public class MainActivity extends Activity {
     }
     @JavascriptInterface public void notif(String judul, String isi) {
       NotificationManager m = getSystemService(NotificationManager.class);
-      m.createNotificationChannel(new NotificationChannel("simas", "Pemberitahuan SIMAS", NotificationManager.IMPORTANCE_DEFAULT));
+      m.createNotificationChannel(new NotificationChannel("simas", "Pemberitahuan Jejak Tumbuh", NotificationManager.IMPORTANCE_DEFAULT));
       PendingIntent p = PendingIntent.getActivity(MainActivity.this, 0, new Intent(MainActivity.this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
       m.notify(judul.hashCode(), new Notification.Builder(MainActivity.this, "simas").setSmallIcon(R.drawable.ic_notif).setColor(Color.rgb(28, 70, 53))
         .setContentTitle(judul).setContentText(isi).setStyle(new Notification.BigTextStyle().bigText(isi)).setContentIntent(p).setAutoCancel(true).build());

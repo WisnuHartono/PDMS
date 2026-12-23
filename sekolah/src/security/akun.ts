@@ -566,7 +566,7 @@ export async function gabungAkun(p: PaketAkun | undefined): Promise<boolean> {
 /** Perangkat baru bergabung ke data bersama: pakai akun yang sudah ada di sana. Ditandai sementara sampai pengguna berhasil masuk. */
 export async function pasangDariPaket(p: PaketAkun | undefined) {
   if (await adaAkun()) throw new Error('Perangkat ini sudah memiliki akun.')
-  if (!p?.akun?.length) throw new Error('Data bersama belum memuat akun. Buka SIMAS versi terbaru di perangkat utama, lalu tekan "Sinkronkan sekarang" di sana.')
+  if (!p?.akun?.length) throw new Error('Data bersama belum memuat akun. Buka Jejak Tumbuh versi terbaru di perangkat utama, lalu tekan "Sinkronkan sekarang" di sana.')
   await setMeta('gabungTunda', true)
   await setMeta('idKunci', p.kunci)
   await gabungAkun(p)

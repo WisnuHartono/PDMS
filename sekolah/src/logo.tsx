@@ -9,7 +9,7 @@ export const TAMPILAN_DEFAULT: Required<TampilanSetting> = {
   dokFont: 'times', dokUkuran: 11.5, dokJarak: 135, tandaAir: true, tandaAirUkuran: 55, tandaAirOpasitas: 18,
   tandaAirIsi: 'logo', tandaAirTeks: '', tandaAirPosisi: 'tengah', tandaAirPutar: 0, tandaAirAbu: false, tandaAirWarna: '#1f3a5f', tandaAirDok: {},
   pengamanRapor: false, pengamanKuitansi: false, pengamanWarna: 'hijau', pengamanOpasitas: 40, appFont: 'segoe', appUkuran: 14,
-  appNama: 'SIMAS', appSub: 'Administrasi Sekolah', appLogo: '', appLogoUkuran: 48, appLogoBentuk: 'sudut', appLogoLatar: 'kuning',
+  appNama: 'Jejak Tumbuh', appSub: 'Administrasi Sekolah', appLogo: '', appLogoUkuran: 48, appLogoBentuk: 'sudut', appLogoLatar: 'kuning',
   appNamaUkuran: 19, appSubUkuran: 11, appNamaFont: 'segoe', appNamaTebal: true, appNamaWarna: '', appNamaSpasi: 2,
   appTampilSub: true, appTampilVersi: true, appTampilLampu: true,
   tema: 'sekolah', temaPilih: false, temaAksen: '', temaSudut: -1, temaBayangan: 'tema', temaSidebar: 'tema', temaLatar: '',
@@ -17,6 +17,7 @@ export const TAMPILAN_DEFAULT: Required<TampilanSetting> = {
 }
 export const tampilanDari = (s: Pick<Sekolah, 'tampilan'>): Required<TampilanSetting> => {
   const t = { ...TAMPILAN_DEFAULT, ...Object.fromEntries(Object.entries(s.tampilan ?? {}).filter(([, v]) => v !== undefined)) }
+  if (t.appNama === 'SIMAS') t.appNama = TAMPILAN_DEFAULT.appNama // nama lama yang tersimpan sebagai bawaan
   // 'modern' dulu tersimpan sebagai bawaan, bukan pilihan: ikut tema Sekolah sampai pengguna memilih sendiri.
   return t.tema === 'modern' && !t.temaPilih ? { ...t, tema: 'sekolah' } : t
 }
@@ -39,6 +40,12 @@ export function LogoSekolah({ logo, t }: { logo?: string; t: Required<TampilanSe
   )
 }
 
+/** Logo Jejak Tumbuh: dua telapak kaki sebagai daun tunas. `hijau` = ubin hijau (halaman terang); tanpa itu untuk latar krem. */
+export function LogoJejak({ hijau }: { hijau?: boolean }) {
+  const [batang, kiri, kanan] = hijau ? ['#fff', '#b7e07a', '#fbbf24'] : ['#1b6b4c', '#5fa93f', '#eb9f0f']
+  return <svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true">{hijau && <rect width="64" height="64" fill="#1b6b4c" />}<g transform="translate(32 33) scale(.93) translate(-32 -32.5)"><path d="M32 55V41M32 47C31.500 42 28.500 39.500 25 37.500M32 42C32.500 37 35.500 33.500 38.500 31" stroke={batang} strokeWidth="3.400" strokeLinecap="round" fill="none"/><path d="M19 55.500c4-2.600 8.300-3.600 13-3.600s9 1 13 3.600" stroke={batang} strokeWidth="3.400" strokeLinecap="round" fill="none"/><g transform="translate(19 29.500) rotate(-40) scale(.86)"><path d="M-7.200-3.600c0-5.200 3.200-7.900 7-7.900 4.200 0 7.300 2.900 7.300 7.600 0 4.300-2.500 5.700-2.900 9.500C3.800 9.400 2.700 13 0 13S-3.700 9.600-4 6C-4.300 2.200-7.200 .7-7.200-3.600z" fill={kiri}/><g fill={kiri}><ellipse cx="5" cy="-15.600" rx="2.900" ry="3.500"/><circle cx="-.9" cy="-16.300" r="2.200"/><circle cx="-5.500" cy="-14.600" r="1.900"/><circle cx="-8.900" cy="-11.600" r="1.650"/></g></g><g transform="translate(44.300 23.500) rotate(38) scale(-1.06 1.06)"><path d="M-7.200-3.600c0-5.200 3.200-7.900 7-7.900 4.200 0 7.300 2.900 7.300 7.600 0 4.300-2.500 5.700-2.900 9.500C3.800 9.400 2.700 13 0 13S-3.700 9.600-4 6C-4.300 2.200-7.200 .7-7.200-3.600z" fill={kanan}/><g fill={kanan}><ellipse cx="5" cy="-15.600" rx="2.900" ry="3.500"/><circle cx="-.9" cy="-16.300" r="2.200"/><circle cx="-5.500" cy="-14.600" r="1.900"/><circle cx="-8.900" cy="-11.600" r="1.650"/></g></g></g></svg>
+}
+
 export const VERSI_APP = 'v0.4'
 
 /** Nama + logo aplikasi (pojok kiri atas); `bawah` ditampilkan tepat di bawahnya (mis. lampu status koneksi). */
@@ -49,11 +56,11 @@ export function BrandApp({ t, bawah }: { t: Required<TampilanSetting>; bawah?: R
   return (
     <div className="brand brand-app">
       <div className="brand-row">
-        <span className="brand-mark" style={{ width: t.appLogoUkuran, height: t.appLogoUkuran, borderRadius: r, background: latar }}>
-          {t.appLogo ? <img src={t.appLogo} alt="" draggable={false} /> : <Icon name="school" size={Math.round(t.appLogoUkuran * 0.6)} />}
+        <span className="brand-mark" style={{ width: t.appLogoUkuran, height: t.appLogoUkuran, borderRadius: r, background: t.appLogo ? latar : '#fffaf0' }}>
+          {t.appLogo ? <img src={t.appLogo} alt="" draggable={false} /> : <LogoJejak />}
         </span>
         <div className="brand-teks">
-          <b style={{ fontSize: t.appNamaUkuran, fontFamily: (FONT_APP[t.appNamaFont] ?? FONT_APP.segoe).css, fontWeight: t.appNamaTebal ? 800 : 500, color: t.appNamaWarna || undefined, letterSpacing: t.appNamaSpasi * 0.5 }}>{t.appNama || 'SIMAS'}</b>
+          <b style={{ fontSize: t.appNamaUkuran, fontFamily: (FONT_APP[t.appNamaFont] ?? FONT_APP.segoe).css, fontWeight: t.appNamaTebal ? 800 : 500, color: t.appNamaWarna || undefined, letterSpacing: t.appNamaSpasi * 0.5 }}>{t.appNama || 'Jejak Tumbuh'}</b>
           {sub && <span className="brand-sub" style={{ fontSize: t.appSubUkuran, fontFamily: (FONT_APP[t.appNamaFont] ?? FONT_APP.segoe).css }}>{sub}</span>}
           {bawah}
         </div>

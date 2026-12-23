@@ -1,10 +1,10 @@
 {
   "name": "simas-sekolah",
-  "productName": "SIMAS Sekolah",
+  "productName": "Jejak Tumbuh",
   "private": true,
   "version": "0.1.0",
-  "description": "SIMAS - Sistem Informasi Manajemen Administrasi Sekolah (PAUD s.d. SMA)",
-  "author": "SIMAS",
+  "description": "Jejak Tumbuh - Sistem Informasi Manajemen Administrasi Sekolah (PAUD s.d. SMA)",
+  "author": "Jejak Tumbuh",
   "main": "electron/main.cjs",
   "type": "module",
   "scripts": {
@@ -17,7 +17,7 @@
   },
   "build": {
     "appId": "id.simas.sekolah",
-    "productName": "SIMAS Sekolah",
+    "productName": "Jejak Tumbuh",
     "directories": {
       "output": "release"
     },

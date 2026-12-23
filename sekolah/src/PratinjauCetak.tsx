@@ -24,7 +24,7 @@ function halamanDari(d: HTMLElement) {
   return { land, w, h, polos: !!t, m: t ? { y: t, b: t, x: t } : m }
 }
 
-const aman = (s: string) => s.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Dokumen SIMAS'
+const aman = (s: string) => s.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Dokumen Jejak Tumbuh'
 
 /** CSS yang dipakai dokumen, disalin ke berkas Word/arsip agar tampilannya sama. */
 function cssDokumen() {
@@ -282,7 +282,7 @@ export function PrintHost() {
     return () => { st?.remove() }
   }, [node, ukuranKw])
 
-  const judul = () => aman(body.current?.querySelector('.doc-title')?.textContent ?? body.current?.querySelector('h1')?.textContent ?? 'Dokumen SIMAS')
+  const judul = () => aman(body.current?.querySelector('.doc-title')?.textContent ?? body.current?.querySelector('h1')?.textContent ?? 'Dokumen Jejak Tumbuh')
   const namaBerkas = () => `${judul()} ${today()}`
   const isi = () => {
     const c = body.current?.cloneNode(true) as HTMLElement | undefined
@@ -315,7 +315,7 @@ export function PrintHost() {
     const data = `data:text/html;charset=utf-8;base64,${btoa(unescape(encodeURIComponent(html)))}`
     await put('arsip', {
       id: uid(), register: 'arsip', dibuat: new Date().toISOString(), oleh: getSesi()?.akun.username,
-      data: { tanggal: today(), nama: judul(), kategori: 'Lainnya', lokasi: 'Arsip digital SIMAS', retensi: 'Aktif 2 th' },
+      data: { tanggal: today(), nama: judul(), kategori: 'Lainnya', lokasi: 'Arsip digital Jejak Tumbuh', retensi: 'Aktif 2 th' },
       lampiran: [{ nama: `${namaBerkas()}.html`, ukuran: html.length, tipe: 'text/html', data }],
     })
     toast('Dokumen disimpan ke Administrasi TU → Daftar Arsip')

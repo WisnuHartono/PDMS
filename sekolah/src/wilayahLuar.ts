@@ -1,4 +1,4 @@
-/** Pengganti wilayahData untuk versi satu berkas: data wilayah (0,4 MB) diambil saat isian alamat dibuka, supaya SIMAS cepat tampil di HP. */
+/** Pengganti wilayahData untuk versi satu berkas: data wilayah (0,4 MB) diambil saat isian alamat dibuka, supaya Jejak Tumbuh cepat tampil di HP. */
 import { adaAppsScript, gas } from './cloud'
 
 const g = globalThis as { simasWilayahB64?: string }

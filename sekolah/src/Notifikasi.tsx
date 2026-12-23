@@ -161,7 +161,7 @@ export function Lonceng({ aktif }: { aktif: PageId }) {
           </div>
           <footer className="nt-atur">
             <label><input type="checkbox" checked={suara} onChange={(e) => { setSuara(e.target.checked); try { localStorage.setItem(SUARA, e.target.checked ? 'nyala' : 'mati') } catch { /* diblokir */ } if (e.target.checked) dering() }} />Suara</label>
-            {izin === 'default' ? <Btn onClick={() => void NOTIF!.requestPermission().then((i) => { setIzin(i); keLayar('Notifikasi SIMAS aktif', 'Kabar baru akan muncul di perangkat ini.') })}>Izinkan notifikasi perangkat</Btn> : <span>{izin === 'granted' ? 'Notifikasi perangkat aktif' : 'Notifikasi perangkat diblokir atau tidak tersedia di sini'}</span>}
+            {izin === 'default' ? <Btn onClick={() => void NOTIF!.requestPermission().then((i) => { setIzin(i); keLayar('Notifikasi Jejak Tumbuh aktif', 'Kabar baru akan muncul di perangkat ini.') })}>Izinkan notifikasi perangkat</Btn> : <span>{izin === 'granted' ? 'Notifikasi perangkat aktif' : 'Notifikasi perangkat diblokir atau tidak tersedia di sini'}</span>}
           </footer>
         </div>
       )}

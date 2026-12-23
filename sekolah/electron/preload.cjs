@@ -12,5 +12,5 @@ contextBridge.exposeInMainWorld('simas', {
   folderBaca: (r) => ipcRenderer.invoke('simas:folder-baca', r),
   lisensiBaca: () => ipcRenderer.invoke('simas:lisensi-baca'),
   lisensiTulis: (s) => ipcRenderer.invoke('simas:lisensi-tulis', String(s)),
-  simpanPdf: (nama, kiri, polos) => ipcRenderer.invoke('simas:simpan-pdf', String(nama || 'Dokumen SIMAS.pdf'), String(kiri || ''), !!polos),
+  simpanPdf: (nama, kiri, polos) => ipcRenderer.invoke('simas:simpan-pdf', String(nama || 'Dokumen Jejak Tumbuh.pdf'), String(kiri || ''), !!polos),
 })

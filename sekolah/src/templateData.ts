@@ -149,7 +149,7 @@ export function buatTemplate(jenis: JenisData, a: Acuan, isi: Dok[] = []): Uint8
     `Sel kosong tidak menghapus data yang sudah tersimpan. Untuk menghapus satu isian, ketik ${HAPUS} di sel itu.`,
     'NIK, NISN, NIP, NUPTK, dan nomor telepon sudah berformat teks agar angka nol di depan tidak hilang. Bila menyalin dari berkas lain, gunakan Tempel Nilai (Paste Values).',
     'Jangan mengubah judul kolom di baris 4. Kolom yang tidak dipakai boleh dihapus dan urutannya boleh diubah.',
-    `Simpan sebagai .xlsx, lalu di SIMAS buka ${jenis === 'siswa' ? 'Peserta Didik' : 'Guru & Pegawai'} → Template & Unggah, pilih berkas ini, periksa pratinjau, dan simpan.`,
+    `Simpan sebagai .xlsx, lalu di Jejak Tumbuh buka ${jenis === 'siswa' ? 'Peserta Didik' : 'Guru & Pegawai'} → Template & Unggah, pilih berkas ini, periksa pratinjau, dan simpan.`,
   ]
   const r0 = langkah.length + 4
   const petunjuk = lembarXml({
@@ -319,7 +319,7 @@ const cocokKepala = (jenis: JenisData, sel: SelBaca[]) => {
   sel.forEach((s, i) => {
     const n = rapat(s?.v ?? '')
     if (!n) return
-    if (n === rapat(KOLOM_ID)) { peta.set(i, 'id'); return }
+    if (n === rapat(KOLOM_ID) || n === rapat('Kode SIMAS')) { peta.set(i, 'id'); return }
     const c = KOLOM[jenis].find((k) => [k.l, ...(k.alias ?? [])].some((x) => rapat(x) === n))
     if (c && !pakai.has(c.k)) { peta.set(i, c); pakai.add(c.k) }
   })

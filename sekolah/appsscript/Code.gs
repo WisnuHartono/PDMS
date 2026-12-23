@@ -1,13 +1,13 @@
-// SIMAS Sekolah - backend Google Apps Script. Berkas cadangan/sinkronisasi disimpan di Google Drive
+// Jejak Tumbuh - backend Google Apps Script. Berkas cadangan/sinkronisasi disimpan di Google Drive
 // pemilik skrip (deploy: jalankan sebagai "Saya", akses "Siapa saja"). Web, APK, dan aplikasi Windows memakai tautan .../exec yang sama.
 // Fungsi yang bisa dipanggil dari luar hanya simasApi, doPost, dan simasWilayah. simasApi menolak permintaan tanpa kunci
-// yang diturunkan dari kata sandi enkripsi, dan isi berkas sudah dienkripsi SIMAS sebelum dikirim.
+// yang diturunkan dari kata sandi enkripsi, dan isi berkas sudah dienkripsi Jejak Tumbuh sebelum dikirim.
 var FOLDER = 'SIMAS Cadangan';
 var NAMA_OK = /^[\w .()\-]+\.(simas\.json|xlsx|zip|json)$/i;
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('SIMAS Sekolah')
+    .setTitle('Jejak Tumbuh')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
@@ -42,7 +42,7 @@ function simasApi(m) {
   var p = PropertiesService.getUserProperties(), ada = p.getProperty('KUNCI'), k = String((m && m.kunci) || ''), a = m.args || [];
   if (k.length < 40) throw new Error('Kunci tidak valid.');
   if (!ada && m.fn === 'aktifkan') { p.setProperty('KUNCI', sidik_(k)); return true; }
-  if (!ada) throw new Error('Data bersama belum aktif. Buka SIMAS di perangkat utama dan tunggu statusnya Tersinkron.');
+  if (!ada) throw new Error('Data bersama belum aktif. Buka Jejak Tumbuh di perangkat utama dan tunggu statusnya Tersinkron.');
   if (ada !== sidik_(k)) throw new Error('Kata sandi enkripsi tidak cocok dengan data bersama.');
   switch (m.fn) {
     case 'aktifkan': return true;

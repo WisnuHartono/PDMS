@@ -101,8 +101,8 @@ function Ringkasan({ onTab }: { onTab: (t: Tab) => void }) {
         <div className="guide">
           <ol>
             <li><b>Persiapan.</b> Periksa data prasarana yang tercatat, pastikan objek (tanah, bangunan, atau ruang) dan jenis pengajuan (penambahan, perbaikan, atau penghapusan), siapkan alasan dan dokumen pendukung.</li>
-            <li><b>Isi data di SIMAS.</b> Catat atau perbaiki data di tab Tanah, Bangunan, atau Ruang. SIMAS memeriksa ketentuan pengisian, misalnya luas lahan tersedia tidak melebihi luas tanah, luas tapak tidak melebihi luas tanah, kode pos 5 digit, dan kode ruang tidak ganda.</li>
-            <li><b>Buat pengajuan.</b> Pilih <i>Ajukan perubahan</i> pada baris data. SIMAS menampilkan dokumen wajib sesuai matriks, dan dokumen harus PDF maksimal 2 MB.</li>
+            <li><b>Isi data di Jejak Tumbuh.</b> Catat atau perbaiki data di tab Tanah, Bangunan, atau Ruang. Jejak Tumbuh memeriksa ketentuan pengisian, misalnya luas lahan tersedia tidak melebihi luas tanah, luas tapak tidak melebihi luas tanah, kode pos 5 digit, dan kode ruang tidak ganda.</li>
+            <li><b>Buat pengajuan.</b> Pilih <i>Ajukan perubahan</i> pada baris data. Jejak Tumbuh menampilkan dokumen wajib sesuai matriks, dan dokumen harus PDF maksimal 2 MB.</li>
             <li><b>Daftar periksa.</b> Centang 7 butir pemeriksaan mandiri dan cetak lembar pengajuan untuk diperiksa kepala sekolah.</li>
             <li><b>Ajukan.</b> Setelah kepala sekolah memeriksa lembar pengajuan, serahkan berkas kepada pihak yang berwenang (yayasan atau dinas), lalu tandai pengajuan sebagai <i>Diajukan</i>.</li>
             <li><b>Pantau verifikasi.</b> Pihak yang berwenang memverifikasi pengajuan. Selama status <i>Diajukan</i> atau <i>Proses Verifikasi</i>, pengajuan baru tidak dapat dibuat.</li>

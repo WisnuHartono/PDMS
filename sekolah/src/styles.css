@@ -2652,3 +2652,10 @@ button.pj-kartu { cursor: pointer; transition: transform .15s, box-shadow .15s; 
   .hp-app .hp-nav { padding-top: 2px; padding-bottom: calc(2px + env(safe-area-inset-bottom)); } .hp-app .hp-nav button { min-height: 48px; }
   .hp-app .chip-trial, .hp-app .chip-trial:hover { height: 22px; font-size: 11.5px; bottom: calc(53px + env(safe-area-inset-bottom)); }
 }
+
+/* Logo Jejak Tumbuh memenuhi ubinnya di semua tempat. */
+.brand-mark > svg { display: block; width: 100% !important; height: 100% !important; }
+.lg-sekolah .brand-mark { background: none; padding: 0; }
+.lg-aman b { white-space: nowrap; }
+@media screen and (max-width: 430px) { .topbar .brand-app .brand-teks > b { font-size: 17px !important; letter-spacing: 0 !important; white-space: nowrap; } }
+@media screen and (max-width: 375px) { .topbar .brand-app .brand-mark { width: 36px !important; height: 36px !important; } .topbar .brand-app .brand-teks > b { font-size: 15.5px !important; } }

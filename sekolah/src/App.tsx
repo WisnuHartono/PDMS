@@ -159,7 +159,7 @@ export default function App() {
   // Halaman masuk selalu terang.
   useEffect(() => () => terapkanTema(tampilanDari({})), [])
   const tinggiTop = Math.max(60, tm.logoUkuran + 16, tinggiBrand(tm))
-  useEffect(() => { document.title = `${tm.appNama || 'SIMAS'} - ${tm.appSub || 'Administrasi Sekolah'}` }, [tm.appNama, tm.appSub])
+  useEffect(() => { document.title = `${tm.appNama || 'Jejak Tumbuh'} - ${tm.appSub || 'Administrasi Sekolah'}` }, [tm.appNama, tm.appSub])
   const menu = MENU.filter((m) => boleh(m.id))
 
   const [asal, setAsal] = useState<AsalNav | null>(null)

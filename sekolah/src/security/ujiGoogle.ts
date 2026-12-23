@@ -70,7 +70,7 @@ export async function ujiKonfigurasi(c: { clientId: string; domain?: string }, d
     return out
   }
   if (/^https:\/\//.test(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) out.push(ok('origin', 'Alamat aplikasi', `${origin} — daftarkan alamat ini pada Authorized JavaScript origins.`))
-  else out.push({ id: 'origin', judul: 'Alamat aplikasi', status: 'peringatan', detail: `Alamat saat ini (${origin || 'tidak diketahui'}) tidak dapat didaftarkan di Google.`, saran: 'Buka SIMAS lewat HTTPS (atau http://localhost), atau pakai aplikasi desktop terbaru yang membuka login Google di browser.' })
+  else out.push({ id: 'origin', judul: 'Alamat aplikasi', status: 'peringatan', detail: `Alamat saat ini (${origin || 'tidak diketahui'}) tidak dapat didaftarkan di Google.`, saran: 'Buka Jejak Tumbuh lewat HTTPS (atau http://localhost), atau pakai aplikasi desktop terbaru yang membuka login Google di browser.' })
 
   let gis: Awaited<ReturnType<NonNullable<DepUji['muat']>>>
   try { gis = await dgnBatas((d.muat ?? muatGis)() as Promise<typeof gis>, 'Pustaka Google tidak termuat (waktu habis).'); out.push(ok('gis', 'Pustaka Google Identity Services', 'Berhasil dimuat.')) } catch (e) { return [...out, gagal('gis', 'Pustaka Google Identity Services', (e as Error).message, 'Periksa internet/firewall lalu ulangi.')] }
@@ -90,13 +90,13 @@ export async function ujiKonfigurasi(c: { clientId: string; domain?: string }, d
   return out
 }
 
-/** Uji sinkron akun (tanpa mengubah data): bandingkan profil Google yang sudah terverifikasi dengan akun SIMAS. */
+/** Uji sinkron akun (tanpa mengubah data): bandingkan profil Google yang sudah terverifikasi dengan akun Jejak Tumbuh. */
 export function ujiSinkronAkun(akun: { nama: string; email?: string; foto?: string; google?: { sub: string; email: string } }, g: ProfilGoogle, cfg: { domain?: string }): Langkah[] {
   const out: Langkah[] = [ok('token', 'Token Google', `Tanda tangan, Client ID, masa berlaku, nonce, dan email terverifikasi lolos (${g.email}).`)]
   const dom = cfg.domain?.trim().toLowerCase()
   const domEmail = g.email.split('@')[1]
   out.push(dom && domEmail !== dom && g.domain?.toLowerCase() !== dom ? gagal('domain', 'Domain email', `Akun @${domEmail} tidak termasuk domain yang diizinkan (@${dom}).`, 'Pakai akun Google sekolah, atau ubah batas domain di Google & Email.') : ok('domain', 'Domain email', dom ? `Sesuai batas @${dom}.` : 'Tidak dibatasi.'))
-  if (!akun.google) out.push({ id: 'tautan', judul: 'Tautan akun', status: 'peringatan', detail: 'Akun SIMAS ini belum terhubung ke Google.', saran: 'Tekan tombol Google di bagian "Hubungkan" untuk menautkan.' })
+  if (!akun.google) out.push({ id: 'tautan', judul: 'Tautan akun', status: 'peringatan', detail: 'Akun Jejak Tumbuh ini belum terhubung ke Google.', saran: 'Tekan tombol Google di bagian "Hubungkan" untuk menautkan.' })
   else if (akun.google.sub !== g.sub) out.push(gagal('tautan', 'Tautan akun', `Akun Google ini (${g.email}) berbeda dengan yang terhubung (${akun.google.email}).`, 'Masuk dengan akun Google yang sama, atau putuskan dan hubungkan ulang.'))
   else out.push(ok('tautan', 'Tautan akun', 'Identitas Google sama dengan yang terhubung.'))
   const ubah: string[] = []
@@ -123,14 +123,14 @@ export function skripPengaturan(os: 'bash' | 'powershell', o: { origin: string; 
   const origin = /^https?:\/\/[\w.:-]+$/.test(o.origin) ? o.origin : 'https://alamat-aplikasi-anda'
   const dom0 = (o.domain ?? '').trim().toLowerCase()
   const dom = /^[a-z0-9.-]+\.[a-z]{2,}$/.test(dom0) ? dom0 : ''
-  if (os === 'powershell') return `# Skrip bantu integrasi Google untuk SIMAS (Windows PowerShell)
+  if (os === 'powershell') return `# Skrip bantu integrasi Google untuk Jejak Tumbuh (Windows PowerShell)
 # Butuh: Google Cloud CLI (https://cloud.google.com/sdk/docs/install). Skrip ini TIDAK menyimpan kata sandi apa pun.
 $ErrorActionPreference = 'Stop'
 $Origin = '${origin}'
 $Domain = '${dom}'
 $ProjectId = Read-Host 'ID proyek Google Cloud (huruf kecil, 6-30 karakter, mis. simas-sekolah-123)'
 gcloud auth login
-gcloud projects create $ProjectId --name='SIMAS Sekolah'
+gcloud projects create $ProjectId --name='Jejak Tumbuh'
 if ($LASTEXITCODE -ne 0) { Write-Host 'Proyek sudah ada atau tidak dapat dibuat; dilanjutkan dengan proyek tersebut.' }
 gcloud config set project $ProjectId
 gcloud services enable drive.googleapis.com people.googleapis.com
@@ -147,17 +147,17 @@ do { $ClientId = (Read-Host 'Tempel Client ID (….apps.googleusercontent.com)')
 $cfg = @{ aktif = $true; clientId = $ClientId }
 if ($Domain) { $cfg.domain = $Domain }
 $cfg | ConvertTo-Json | Set-Content -Encoding UTF8 'simas-google.json'
-Write-Host 'Selesai. Di SIMAS: Akun & Keamanan > Google & Email > Impor konfigurasi, pilih simas-google.json, lalu Uji koneksi.'
+Write-Host 'Selesai. Di Jejak Tumbuh: Akun & Keamanan > Google & Email > Impor konfigurasi, pilih simas-google.json, lalu Uji koneksi.'
 `
   return `#!/usr/bin/env bash
-# Skrip bantu integrasi Google untuk SIMAS (Linux/macOS/WSL)
+# Skrip bantu integrasi Google untuk Jejak Tumbuh (Linux/macOS/WSL)
 # Butuh: Google Cloud CLI (https://cloud.google.com/sdk/docs/install). Skrip ini TIDAK menyimpan kata sandi apa pun.
 set -euo pipefail
 ORIGIN='${origin}'
 DOMAIN='${dom}'
 read -r -p 'ID proyek Google Cloud (huruf kecil, 6-30 karakter, mis. simas-sekolah-123): ' PROJECT_ID
 gcloud auth login
-gcloud projects create "$PROJECT_ID" --name='SIMAS Sekolah' || echo 'Proyek sudah ada atau tidak dapat dibuat; dilanjutkan dengan proyek tersebut.'
+gcloud projects create "$PROJECT_ID" --name='Jejak Tumbuh' || echo 'Proyek sudah ada atau tidak dapat dibuat; dilanjutkan dengan proyek tersebut.'
 gcloud config set project "$PROJECT_ID"
 gcloud services enable drive.googleapis.com people.googleapis.com
 echo
@@ -177,6 +177,6 @@ if [ -n "$DOMAIN" ]; then
 else
   printf '{"aktif":true,"clientId":"%s"}\\n' "$CLIENT_ID" > simas-google.json
 fi
-echo 'Selesai. Di SIMAS: Akun & Keamanan > Google & Email > Impor konfigurasi, pilih simas-google.json, lalu Uji koneksi.'
+echo 'Selesai. Di Jejak Tumbuh: Akun & Keamanan > Google & Email > Impor konfigurasi, pilih simas-google.json, lalu Uji koneksi.'
 `
 }

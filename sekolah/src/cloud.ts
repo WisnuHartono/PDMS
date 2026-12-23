@@ -183,7 +183,7 @@ export const gas = <T,>(fn: string, ...args: unknown[]) => new Promise<T>((ok, g
   r.withSuccessHandler((v) => ok(v as T)).withFailureHandler((e) => gagal(new Error(e?.message || 'Apps Script gagal.')))[fn](...args)
 })
 
-// ---------- Tautan SIMAS sekolah: dari luar halaman Apps Script (APK, aplikasi Windows), tanpa login Google ----------
+// ---------- Tautan sekolah: dari luar halaman Apps Script (APK, aplikasi Windows), tanpa login Google ----------
 /** Ambil tautannya saja dari teks tempelan (mis. pesan WhatsApp, atau kode sambungan lama …/exec#kode). */
 export const rapikanTautan = (x = '') => x.match(/https:\/\/script\.google\.com\/\S+?\/exec(?![\w-])/)?.[0] ?? x.trim()
 export const tautanSah = (x = '') => /^https:\/\/script\.google\.com\/\S+\/exec$/.test(rapikanTautan(x))
@@ -191,16 +191,16 @@ const SEBAB: [RegExp, string][] = [
   [/doPost/, 'Google Script sekolah belum diperbarui. Admin perlu mengganti Code.gs, lalu menerapkan Versi baru.'],
   [/accounts\.google\.com|ServiceLogin|Sign in|Login/i, 'Google Script sekolah masih meminta login Google. Admin perlu mengubah deployment: jalankan sebagai "Saya", akses "Siapa saja".'],
 ]
-/** Jawaban Google yang bukan data SIMAS diterjemahkan menjadi langkah perbaikan. */
+/** Jawaban Google yang bukan data Jejak Tumbuh diterjemahkan menjadi langkah perbaikan. */
 export function bacaJawaban<T>(status: number, teks: string): T {
   let r: { hasil?: T; galat?: string } | undefined
   try { r = JSON.parse(teks) } catch { /* halaman HTML dari Google */ }
   if (r?.galat) throw new Error(r.galat)
   if (r && 'hasil' in r) return r.hasil as T
-  throw new Error(SEBAB.find(([p]) => p.test(teks))?.[1] ?? (status === 401 || status === 403 ? SEBAB[1][1] : undefined) ?? (status === 404 ? 'Tautan SIMAS sekolah tidak ditemukan. Salin ulang tautan yang berakhiran /exec.' : `Google Script menjawab dengan kesalahan (kode ${status}). Coba lagi sebentar.`))
+  throw new Error(SEBAB.find(([p]) => p.test(teks))?.[1] ?? (status === 401 || status === 403 ? SEBAB[1][1] : undefined) ?? (status === 404 ? 'Tautan sekolah tidak ditemukan. Salin ulang tautan yang berakhiran /exec.' : `Google Script menjawab dengan kesalahan (kode ${status}). Coba lagi sebentar.`))
 }
 async function lewatTautan<T>(url: string | undefined, isi: object): Promise<T> {
-  if (!tautanSah(url)) throw new Error('Tautan SIMAS sekolah harus berupa https://script.google.com/…/exec')
+  if (!tautanSah(url)) throw new Error('Tautan sekolah harus berupa https://script.google.com/…/exec')
   const alamat = rapikanTautan(url), body = JSON.stringify(isi)
   if (adaHp()) { const j = await kirimHp(alamat, body); return bacaJawaban(j.status, j.teks) }
   let j: Response

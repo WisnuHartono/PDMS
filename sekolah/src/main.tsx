@@ -38,7 +38,7 @@ async function bukaData(s: Sesi, demo = false, gabung?: Gabungan) {
 function Menyiapkan() {
   const [lama, setLama] = useState(false)
   useEffect(() => { const t = setTimeout(() => setLama(true), 8000); return () => clearTimeout(t) }, [])
-  return <div className="welcome">{lama && <div className="welcome-card" role="status"><h1>Data belum terbuka</h1><p>Penyimpanan browser tidak menjawab. Tutup tab SIMAS lain, matikan mode samaran, lalu muat ulang.</p><button className="btn btn-primary" onClick={() => location.reload()}>Muat ulang</button></div>}</div>
+  return <div className="welcome">{lama && <div className="welcome-card" role="status"><h1>Data belum terbuka</h1><p>Penyimpanan browser tidak menjawab. Tutup tab Jejak Tumbuh lain, matikan mode samaran, lalu muat ulang.</p><button className="btn btn-primary" onClick={() => location.reload()}>Muat ulang</button></div>}</div>
 }
 
 function Root() {
