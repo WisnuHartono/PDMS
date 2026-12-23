@@ -1,3 +1,4 @@
+import { mulaiTabelHp } from './tabelHp'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Icon } from './icons'
 import { buangSampahLama, exportTerenkripsi, pantauHapus, pasangPenghapus, pulihkanSampah, put, useCol, useSekolah } from './store'
@@ -151,6 +152,7 @@ export default function App() {
   const cloudRef = useRef(sekolah.cloud)
   cloudRef.current = sekolah.cloud
   useEffect(() => mulaiSinkron(() => cloudRef.current), [])
+  useEffect(mulaiTabelHp, [])
   useEffect(() => { void sinkronSekarang(sekolah.cloud) }, [sekolah.cloud?.sinkron, sekolah.cloud?.tujuan, sekolah.cloud?.sandiOto])
   const gelap = useGelap()
   useEffect(() => { terapkanTema(tampilanDari({ tampilan: sekolah.tampilan }), gelap) }, [sekolah.tampilan, gelap])

@@ -111,7 +111,7 @@ export default function Keuangan() {
 
       {tab === 'ringkas' && (
         <>
-          <div className="grid-3">
+          <div className="grid-3 kas-ring">
             <Card title="Total tagihan"><b style={{ fontSize: 22 }}>{rp(totTagihan)}</b></Card>
             <Card title="Sudah dibayar"><b style={{ fontSize: 22 }}>{rp(totBayar)}</b><div className="muted small">Diterima bulan ini: {rp(bayarBulanIni)}</div></Card>
             <Card title="Tunggakan"><b style={{ fontSize: 22 }} className={totTunggak ? 'bad-t' : ''}>{rp(totTunggak)}</b><div className="muted small">{tunggak.length} siswa menunggak</div></Card>

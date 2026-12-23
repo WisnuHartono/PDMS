@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from './icons'
 
@@ -127,8 +127,11 @@ export function Sel<T>({ obj, k, set, options, empty }: { obj: T; k: keyof T; se
 }
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: [T, string][]; value: T; onChange: (t: T) => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  // Di HP deretan tab bisa digeser; tab yang dibuka selalu dibawa ke tengah.
+  useEffect(() => { const w = ref.current, t = w?.querySelector<HTMLElement>('.on'); if (w && t) w.scrollLeft = t.offsetLeft - w.offsetLeft - (w.clientWidth - t.offsetWidth) / 2 }, [value])
   return (
-    <div className="subtabs" role="tablist">
+    <div className="subtabs" role="tablist" ref={ref}>
       {tabs.map(([id, l]) => (
         <button key={id} role="tab" aria-selected={value === id} className={value === id ? 'on' : ''} onClick={() => onChange(id)}>{l}</button>
       ))}

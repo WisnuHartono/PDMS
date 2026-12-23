@@ -85,7 +85,7 @@ export default function Persetujuan() {
         <select aria-label="Jenis ajuan" value={jenis} onChange={(e) => setJenis(e.target.value)}><option value="">Semua jenis</option>{['RPP', 'Cuti', 'Surat', 'Rapor'].map((j) => <option key={j}>{j}</option>)}</select>
       </div>}>
         {!tampil.length ? <Empty icon="setuju">{tab === 'tunggu' ? <>Tidak ada ajuan yang menunggu. RPP diajukan dari menu RPP, rapor dari menu Cetak Rapor, dan surat dari buku suratnya di Administrasi Sekolah.</> : 'Belum ada keputusan.'}</Empty> : (
-          <div className="table-wrap"><table className="tbl tumpuk">
+          <div className="table-wrap"><table className="tbl">
             <thead><tr><th className="num">No</th><th>Ajuan</th><th>Jenis</th><th>Pengaju</th><th>Diajukan</th><th className="c">Status</th><th></th></tr></thead>
             <tbody>{tampil.map((x, i) => (
               <tr key={x.kunci}>
