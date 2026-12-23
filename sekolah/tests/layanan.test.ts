@@ -3,7 +3,7 @@ import { butirUntuk, periksaBukti } from '../src/akreditasi'
 import { BANK_RPP, kelasCocok } from '../src/bankRpp'
 import { KOLOM_DAPODIK, barisDapodik, kurangDapodik, rtRw } from '../src/dapodik'
 import { nilaiLulus, tempelNilai } from '../src/kelulusan'
-import { peringkat } from '../src/latarPiagam'
+import { DESAIN_BATIK, DESAIN_PIAGAM, WARNA_PIAGAM, latarPiagam, peringkat } from '../src/latarPiagam'
 import { calonAlumni, mutasiTabungan, penjemputSah, periksaJemput, periksaObat, periksaTabungan, stokObat } from '../src/layananSiswa'
 import type { Arsip, Mapel, Rombel, Siswa } from '../src/types'
 
@@ -31,6 +31,13 @@ describe('layanan siswa', () => {
 })
 
 describe('kelulusan dan piagam', () => {
+  it('latar piagam tidak menutup seluruh kertas agar tanda air tetap tampak di bagian kosong', () => {
+    for (const k of Object.keys({ ...DESAIN_BATIK, ...DESAIN_PIAGAM })) {
+      const v = decodeURIComponent(latarPiagam(k, WARNA_PIAGAM.navy)).split('</defs>')[1]
+      expect(v, k).not.toMatch(/undefined|NaN/)
+      if (k !== 'ceria') expect(v.replace(/<g class="alas"[\s\S]*?<\/g>/g, ''), k).not.toMatch(/<rect x="0" y="0" width="287" height="199"/)
+    }
+  })
   const m = { id: 'm', kode: '', nama: 'Matematika', jenjang: ['SD'], urutan: 1 } as Mapel
   it('menggabungkan nilai rapor dan ujian menurut bobot', () => {
     const n = (d: Arsip['data']) => nilaiLulus(s(), [], [], new Map(), [m], d, 60)[0].akhir

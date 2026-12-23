@@ -1,12 +1,12 @@
 // Piagam dan sertifikat: juara lomba, penghargaan, dan kelulusan. Penerima diambil dari kelas, Buku Prestasi, pegawai, atau ditulis sendiri.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Atur, Centang, usePilihKelas } from './AlatDasar'
-import { DESAIN_PIAGAM, WARNA_PIAGAM, gambarLambang, latarPiagam, peringkat, type Lambang } from './latarPiagam'
-import { MOTIF } from './motifNusantara'
+import { DESAIN_BATIK, DESAIN_PIAGAM, WARNA_PIAGAM, gambarLambang, latarPiagam, peringkat, type Lambang } from './latarPiagam'
+import { MOTIF, PALET } from './motifNusantara'
 import { TandaTangan, alamatLengkap, pejabat } from './print'
-import { useCol, useSekolah } from './store'
-import { Btn, Card, Empty, Field, printDoc } from './ui'
-import { fmtTanggal, namaPegawai, today } from './util'
+import { put, remove, useCol, useSekolah } from './store'
+import { Btn, Card, Empty, Field, printDoc, tanya, toast } from './ui'
+import { fmtTanggal, fotoKecil, namaPegawai, today, uid } from './util'
 
 type Dua = [string, string] // Indonesia, Inggris
 interface JenisPiagam { nama: string; judul: Dua; antar: Dua; sebagai: Dua; uraian: Dua; lambang: Lambang; desain?: string }
@@ -33,6 +33,7 @@ export const isiPiagam = (t: string, v: Record<string, string | undefined>, koso
 /** Penerima lembar kosong: ruang tulis tangan tanpa titik-titik. */
 const KOSONG: Penerima = { id: 'kosong', nama: '\u00a0', sebagai: '\u00a0' }
 
+const REG_LATAR = '_latar'
 /** Lembar pertama dalam ukuran yang mengikuti lebar kartu. */
 function Lihat({ children }: { children: ReactNode }) {
   const r = useRef<HTMLDivElement>(null), [z, setZ] = useState(0.5)
@@ -42,7 +43,7 @@ function Lihat({ children }: { children: ReactNode }) {
 
 export function Piagam() {
   const { r, isi, pilih } = usePilihKelas(), sekolah = useSekolah(), pegawai = useCol('pegawai'), siswa = useCol('siswa'), rombel = useCol('rombel'), arsip = useCol('arsip')
-  const [jenis, setJenis] = useState('juara'), [bhs, setBhs] = useState<0 | 1>(0), [desain, setDesain] = useState('klasik'), [warna, setWarna] = useState('navy'), [motif, setMotif] = useState('megamendung'), [huruf, setHuruf] = useState('klasik')
+  const [jenis, setJenis] = useState('juara'), [bhs, setBhs] = useState<0 | 1>(0), [desain, setDesain] = useState('klasik'), [warna, setWarna] = useState('navy'), [motif, setMotif] = useState('megamendung'), [palet, setPalet] = useState(''), [huruf, setHuruf] = useState('klasik')
   const [t, setT] = useState({ judul: JENIS_PIAGAM.juara.judul[0], antar: 'sebagai', sebagai: 'Juara 1', uraian: JENIS_PIAGAM.juara.uraian[0], nomor: '', lomba: 'Lomba Cerdas Cermat', tingkat: 'Sekolah', penyelenggara: '', tgl: today() })
   const [foto, setFoto] = useState(false), [alamat, setAlamat] = useState(true), [kiri, setKiri] = useState<'' | 'wali' | 'lain'>(''), [jab, setJab] = useState('Ketua Panitia'), [namaKiri, setNamaKiri] = useState('')
   const [sumber, setSumber] = useState<'siswa' | 'prestasi' | 'pegawai' | 'tulis'>('siswa'), [pakai, setPakai] = useState<string[]>([]), [tulis, setTulis] = useState(''), [khusus, setKhusus] = useState<Record<string, string>>({})
@@ -61,8 +62,22 @@ export function Piagam() {
       }) : tulis.split('\n').map((x) => x.trim()).filter(Boolean).map((x, i) => { const [nama, seb] = x.split(';').map((y) => y.trim()); return { id: String(i), nama, sebagai: seb } })
   const terpilih = sumber === 'tulis' ? calon : calon.filter((c) => pakai.includes(c.id))
   const semua = calon.length > 0 && calon.every((c) => pakai.includes(c.id))
-  const w = WARNA_PIAGAM[warna], J = JENIS_PIAGAM[jenis], latar = useMemo(() => latarPiagam(desain, w, motif), [desain, w, motif])
-  const contohLatar = useMemo(() => Object.entries(DESAIN_PIAGAM).map(([k, n]) => [k, n, latarPiagam(k, w, motif)]), [w, motif]), samping = desain === 'panel' || desain === 'pita'
+  const w = WARNA_PIAGAM[warna], J = JENIS_PIAGAM[jenis], latar = useMemo(() => latarPiagam(desain, w, motif, palet), [desain, w, motif, palet])
+  const contohLatar = useMemo(() => [DESAIN_BATIK, DESAIN_PIAGAM].map((x) => Object.entries(x).map(([k, n]) => [k, n, latarPiagam(k, w, motif, palet)])), [w, motif, palet])
+  const latarSendiri = arsip.filter((a) => a.register === REG_LATAR).sort((a, b) => a.dibuat.localeCompare(b.dibuat)), sendiri = latarSendiri.find((a) => a.id === desain)
+  const [geser, setGeser] = useState<{ pudar?: number; tepi?: number }>({}), pudar = geser.pudar ?? (Number(sendiri?.data.pudar) || 0), tepi = geser.tepi ?? (Number(sendiri?.data.tepi) || 30)
+  const pilihDesain = (k: string) => { setGeser({}); setDesain(k) }
+  const simpanGeser = async () => { if (sendiri && Object.keys(geser).length) await put('arsip', { ...sendiri, data: { ...sendiri.data, pudar, tepi } }) }
+  const unggah = async (f?: File) => {
+    if (!f) return
+    try {
+      const id = `${REG_LATAR}|${uid()}`
+      await put('arsip', { id, register: REG_LATAR, dibuat: new Date().toISOString(), data: { nama: f.name.replace(/\.\w+$/, '').slice(0, 40), gambar: await fotoKecil(f, 1700, 287 / 199), pudar: 0, tepi: 30 } })
+      pilihDesain(id)
+    } catch { toast('Gambar tidak bisa dibaca') }
+  }
+  const ubin = ([k, n, gambar]: string[]) => <button key={k} type="button" className={desain === k ? 'on' : ''} aria-pressed={desain === k} onClick={() => pilihDesain(k)}><img src={gambar} alt="" /><span>{n}</span></button>
+  const samping = desain === 'panel' || desain === 'pita'
   const wali = pegawai.find((p) => p.id === r?.waliKelasId)
 
   const lembar = (p: Penerima, i: number) => {
@@ -72,10 +87,10 @@ export function Piagam() {
     const lambang = gambarLambang(J.lambang, w, peringkat(seb))
     return (
       <div key={p.id + i} className="doc landscape pg-doc" data-ukuran="297x210" data-tepi="5">
-        <div className={`pg pg-${desain}`} style={{ '--t': w.tua, '--m': w.muda, '--a': w.aksen, '--hn': HURUF_NAMA[huruf][1] } as CSSProperties}>
-          <img className="pg-latar" src={latar} alt="" />
+        <div className={`pg pg-${sendiri ? 'sendiri' : desain}`} style={{ '--t': w.tua, '--m': w.muda, '--a': w.aksen, '--hn': HURUF_NAMA[huruf][1] } as CSSProperties}>
+          <img className="pg-latar" src={sendiri ? String(sendiri.data.gambar) : latar} style={sendiri && { opacity: 1 - pudar / 100 }} alt="" />
           {samping && <div className="pg-samping">{desain === 'panel' && sekolah.logo && <img src={sekolah.logo} alt="" />}<img className="pg-lambang" src={lambang} alt="" /><span>{v.tahun}</span></div>}
-          <div className="pg-isi">
+          <div className="pg-isi" style={sendiri && { padding: `${Math.round(tepi * 0.6)}mm ${tepi}mm ${Math.round(tepi * 0.55)}mm` }}>
             <header>{desain !== 'panel' && sekolah.logo && <img src={sekolah.logo} alt="" />}<div className="pg-sek">{sekolah.nama}</div>{alamat && <small>{alamatLengkap(sekolah)}</small>}</header>
             <h1>{t.judul}</h1>
             {t.nomor && <div className="pg-no">{bhs ? 'No.' : 'Nomor:'} {t.nomor.replace('{no}', String(i + 1).padStart(3, '0'))}</div>}
@@ -126,12 +141,19 @@ export function Piagam() {
       <div>
         <Card title="Desain" actions={<><Btn icon="print" title="Cetak lembar tanpa nama untuk ditulis tangan" onClick={() => printDoc(lembar(KOSONG, 0))}>Lembar kosong</Btn><Btn icon="print" kind="primary" onClick={() => printDoc(<>{terpilih.map(lembar)}</>)} disabled={!terpilih.length}>{terpilih.length ? `Pratinjau ${terpilih.length} lembar` : 'Pilih penerima dulu'}</Btn></>}>
           <Lihat>{lembar(contoh, 0)}</Lihat>
-          <div className="pg-pilih" role="group" aria-label="Desain piagam">{contohLatar.map(([k, n, gambar]) => <button key={k} type="button" className={desain === k ? 'on' : ''} aria-pressed={desain === k} onClick={() => setDesain(k)}><img src={gambar} alt="" /><span>{n}</span></button>)}</div>
+          <h4 className="pg-sub">Batik nusantara</h4>
+          <div className="pg-pilih" role="group" aria-label="Desain batik nusantara">{contohLatar[0].map(ubin)}</div>
+          <h4 className="pg-sub">Desain lain dan gambar sendiri</h4>
+          <div className="pg-pilih" role="group" aria-label="Desain lain dan gambar sendiri">{contohLatar[1].map(ubin)}{latarSendiri.map((a) => ubin([a.id, String(a.data.nama || 'Gambar sendiri'), String(a.data.gambar)]))}
+            <label className="pg-unggah" title="JPG atau PNG mendatar, dipotong mengikuti ukuran lembar">+<span>Gambar sendiri</span><input type="file" accept="image/*" aria-label="Tambah gambar latar sendiri" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void unggah(f) }} /></label></div>
           <div className="pg-atur">
             <Field label="Warna"><select value={warna} onChange={(e) => setWarna(e.target.value)}>{Object.entries(WARNA_PIAGAM).map(([k, x]) => <option key={k} value={k}>{x.nama}</option>)}</select></Field>
-            {desain === 'batik' && <Field label="Motif batik"><select value={motif} onChange={(e) => setMotif(e.target.value)}>{Object.entries(MOTIF).filter(([, m]) => !m.awal).map(([k, m]) => <option key={k} value={k}>{m.nama} ({m.asal})</option>)}</select></Field>}
+            {desain in DESAIN_BATIK && <Field label="Motif batik"><select value={motif} onChange={(e) => setMotif(e.target.value)}>{Object.entries(MOTIF).filter(([, m]) => !m.awal).map(([k, m]) => <option key={k} value={k}>{m.nama} ({m.asal})</option>)}</select></Field>}
             <Field label="Huruf nama"><select value={huruf} onChange={(e) => setHuruf(e.target.value)}>{Object.entries(HURUF_NAMA).map(([k, [n]]) => <option key={k} value={k}>{n}</option>)}</select></Field>
-            <div className="pg-centang"><Centang v={alamat} set={setAlamat}>Alamat sekolah</Centang><Centang v={foto} set={setFoto}>Foto penerima</Centang></div>
+            {desain in DESAIN_BATIK && <Field label="Warna batik"><select value={palet} onChange={(e) => setPalet(e.target.value)}><option value="">Asli motif</option><option value="piagam">Ikut warna piagam</option>{Object.entries(PALET).map(([k, x]) => <option key={k} value={k}>{x.nama}</option>)}</select></Field>}
+            {sendiri && <><Field label={`Pudarkan gambar: ${pudar}%`}><input type="range" min={0} max={85} step={5} value={pudar} onChange={(e) => setGeser({ ...geser, pudar: Number(e.target.value) })} onPointerUp={simpanGeser} onBlur={simpanGeser} /></Field>
+              <Field label={`Jarak tulisan dari tepi: ${tepi} mm`}><input type="range" min={16} max={60} value={tepi} onChange={(e) => setGeser({ ...geser, tepi: Number(e.target.value) })} onPointerUp={simpanGeser} onBlur={simpanGeser} /></Field></>}
+            <div className="pg-centang"><Centang v={alamat} set={setAlamat}>Alamat sekolah</Centang><Centang v={foto} set={setFoto}>Foto penerima</Centang>{sendiri && <Btn icon="trash" onClick={async () => { if (await tanya(`Hapus latar ${sendiri.data.nama}?`, 'Hapus')) { await remove('arsip', sendiri.id); pilihDesain('klasik') } }}>Hapus gambar ini</Btn>}</div>
           </div>
           {J.lambang === 'toga' && <p className="muted small">Piagam ini kenang-kenangan dari sekolah dan tidak menggantikan ijazah.</p>}
         </Card>

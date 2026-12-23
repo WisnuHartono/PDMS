@@ -56,7 +56,7 @@ export function susunLembar(data: { [K in CollectionName]?: unknown }): Lembar[]
       const per = new Map<string, typeof docs>()
       for (const a of docs) { const r = a.register ?? '-'; (per.get(r) ?? per.set(r, []).get(r)!).push(a) }
       for (const [r, list] of per) {
-        const nama = r.startsWith('_') ? ({ _dok: 'Dokumen Wajib', _dokdef: 'Daftar Dokumen Wajib', _bidang: 'Daftar Bidang', '_riwayat-nilai': 'Riwayat Nilai', _soal: 'Bank Soal', _naskah: 'Naskah Ujian', _ujian: 'Ujian Digital', '_tarif-gaji': 'Tarif Gaji' } as Record<string, string>)[r] ?? r : registerById(r)?.nama ?? r
+        const nama = r.startsWith('_') ? ({ _dok: 'Dokumen Wajib', _dokdef: 'Daftar Dokumen Wajib', _bidang: 'Daftar Bidang', '_riwayat-nilai': 'Riwayat Nilai', _soal: 'Bank Soal', _naskah: 'Naskah Ujian', _ujian: 'Ujian Digital', _latar: 'Latar Piagam', '_tarif-gaji': 'Tarif Gaji' } as Record<string, string>)[r] ?? r : registerById(r)?.nama ?? r
         const l = lembarDari(unik(nama), list.map((a) => ({ ...a, register: undefined })))
         l.kolom = l.kolom.filter((k) => k !== 'register'); out.push(l)
       }

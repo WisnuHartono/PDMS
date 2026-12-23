@@ -8,7 +8,7 @@ import { Btn, Card, Empty, tanya, toast } from './ui'
 import { fmtTanggal } from './util'
 
 type Isi = Record<string, unknown> & { data?: Record<string, unknown>; register?: string }
-const NAMA_REG: Record<string, string> = { _soal: 'Bank Soal', _naskah: 'Naskah Ujian', _ujian: 'Ujian Digital', _dok: 'Dokumen Wajib', _dokdef: 'Dokumen Wajib', _bidang: 'Bidang Administrasi' }
+const NAMA_REG: Record<string, string> = { _soal: 'Bank Soal', _naskah: 'Naskah Ujian', _ujian: 'Ujian Digital', _latar: 'Latar Piagam', _dok: 'Dokumen Wajib', _dokdef: 'Dokumen Wajib', _bidang: 'Bidang Administrasi' }
 export const jenisSampah = (s: Sampah) => { const r = (s.isi as Isi).register; return r ? NAMA_REG[r] ?? registerById(r)?.nama ?? NAMA_KOLEKSI[s.col] : NAMA_KOLEKSI[s.col] }
 export function namaSampah(s: Sampah): string {
   const x = s.isi as Isi, d = x.data ?? {}

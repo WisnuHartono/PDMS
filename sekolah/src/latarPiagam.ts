@@ -1,5 +1,5 @@
 // Latar dan lambang piagam sebagai SVG. Bidangnya 287 x 199 mm: A4 mendatar dikurangi tepi 5 mm yang tidak terjangkau pencetak.
-import { MOTIF, PALET, isiWarna } from './motifNusantara'
+import { MOTIF, PALET, campur, isiWarna, type Palet } from './motifNusantara'
 
 export interface WarnaPiagam { nama: string; tua: string; muda: string; aksen: string }
 export const WARNA_PIAGAM: Record<string, WarnaPiagam> = {
@@ -10,7 +10,9 @@ export const WARNA_PIAGAM: Record<string, WarnaPiagam> = {
   toska: { nama: 'Toska dan jingga', tua: '#0c5560', muda: '#239aa0', aksen: '#e08a34' },
   hitam: { nama: 'Hitam dan emas', tua: '#1f2227', muda: '#5b616b', aksen: '#b98f35' },
 }
-export const DESAIN_PIAGAM: Record<string, string> = { klasik: 'Klasik berukir', batik: 'Bingkai batik', gelombang: 'Gelombang modern', panel: 'Panel samping', deko: 'Garis elegan', diploma: 'Diploma berharga', mahkota: 'Kepala lengkung', pita: 'Pita kehormatan', geometri: 'Geometris modern', songket: 'Songket emas', botani: 'Dedaunan halus', ceria: 'Ceria (TK dan PAUD)' }
+/** Desain yang seluruhnya memakai kain batik; motif dan warnanya bisa dipilih. */
+export const DESAIN_BATIK: Record<string, string> = { batik: 'Bingkai batik', batiksisi: 'Batik sisi kiri', batikombak: 'Ombak batik', batikselendang: 'Selendang batik', batiksudut: 'Sudut batik', batikhalus: 'Batik halus' }
+export const DESAIN_PIAGAM: Record<string, string> = { klasik: 'Klasik berukir', gelombang: 'Gelombang modern', panel: 'Panel samping', deko: 'Garis elegan', diploma: 'Diploma berharga', mahkota: 'Kepala lengkung', pita: 'Pita kehormatan', geometri: 'Geometris modern', songket: 'Songket emas', botani: 'Dedaunan halus', ceria: 'Ceria (TK dan PAUD)' }
 
 const L = 287, T = 199
 const deret = (n: number, f: (i: number) => string) => Array.from({ length: n }, (_, i) => f(i)).join('')
@@ -22,15 +24,38 @@ const logam = (id: string, a: string, b: string, c: string) => `<linearGradient 
 const EMAS: [string, string, string] = ['#c9982f', '#f6e3a1', '#94691a']
 const bintang = (x: number, y: number, r: number, f: string, putar = 0) => `<polygon fill="${f}" points="${Array.from({ length: 10 }, (_, i) => { const a = ((i * 36 - 90 + putar) * Math.PI) / 180, q = i % 2 ? r * 0.42 : r; return `${(x + q * Math.cos(a)).toFixed(2)},${(y + q * Math.sin(a)).toFixed(2)}` }).join(' ')}"/>`
 /** Mawar garis halus seperti pada kertas berharga. */
-const mawar = (x: number, y: number, r: number, warna: string, kuat: number) => `<g fill="none" stroke="${warna}" stroke-width=".18" opacity="${kuat}">${deret(24, (i) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.42}" transform="rotate(${i * 7.5} ${x} ${y})"/>`)}</g>`
+const mawar = (x: number, y: number, r: number, warna: string, kuat: number) => `<g class="alas" fill="none" stroke="${warna}" stroke-width=".18" opacity="${kuat}">${deret(24, (i) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.42}" transform="rotate(${i * 7.5} ${x} ${y})"/>`)}</g>`
 
-export function latarPiagam(desain: string, w: WarnaPiagam, motif = 'megamendung'): string {
-  let def = lereng('g', w.tua, w.muda) + logam('e', ...EMAS), isi = `<rect width="${L}" height="${T}" fill="#fffdf7"/>`
-  if (desain === 'batik') {
-    const m = MOTIF[motif] ?? MOTIF.megamendung, p = PALET[m.palet] ?? PALET.sogan
+const KERTAS = '#fffdf7'
+/** Bayangan sewarna kertas dari semua gambar, supaya tanda air di bawahnya tidak tembus lewat bagian yang setengah transparan. */
+const siluet = (isi: string) => isi.replace(/<g class="alas"[\s\S]*?<\/g>/g, '').replace(/ (?:fill-)?opacity="[^"]*"/g, '').replace(/(fill|stroke)="(?!none)[^"]*"/g, `$1="${KERTAS}"`)
+/** Bingkai berlubang: bagian tengah tetap kertas. */
+const bingkai = (j: number, f: string) => `<path fill="${f}" fill-rule="evenodd" d="M0 0H${L}V${T}H0ZM${j} ${j}V${T - j}H${L - j}V${j}Z"/>`
+
+/** Latar tembus pandang untuk ditaruh di atas kertas dan tanda air. `palet`: kunci PALET, 'piagam' (ikut warna piagam), atau kosong (warna asli motif). */
+export function latarPiagam(desain: string, w: WarnaPiagam, motif = 'megamendung', palet = ''): string {
+  let def = lereng('g', w.tua, w.muda) + logam('e', ...EMAS), isi = ''
+  if (desain.startsWith('batik')) {
+    const m = MOTIF[motif] ?? MOTIF.megamendung, p: Palet = palet === 'piagam' ? { nama: '', A: w.tua, B: w.aksen, C: '#fff8e6', D: campur(w.muda, '#ffffff', 0.68), D2: campur(w.muda, '#ffffff', 0.3) } : PALET[palet] ?? PALET[m.palet] ?? PALET.sogan
     def += `<pattern id="m" width="${m.w}" height="${m.h}" patternUnits="userSpaceOnUse"${m.putar ? ` patternTransform="rotate(${m.putar})"` : ''}>${isiWarna(m.isi, p)}</pattern>` + lereng('d', p.D, p.D2)
-    isi = kotak(0, 'fill="url(#d)"') + kotak(0, 'fill="url(#m)"') + kotak(0.6, 'fill="none" stroke="url(#e)" stroke-width="1.2"')
-      + kotak(15, 'fill="#fffdf7" stroke="url(#e)" stroke-width="1.4"', 3) + kotak(17.6, `fill="none" stroke="${w.tua}" stroke-width=".35"`, 2) + mawar(L / 2, T / 2, 62, w.muda, 0.16)
+    const kain = (d: string) => `<path fill="url(#d)" d="${d}"/><path fill="url(#m)" d="${d}"/>`, garis = (j: number) => kotak(j, 'fill="none" stroke="url(#e)" stroke-width=".9"') + kotak(j + 2, `fill="none" stroke="${w.tua}" stroke-width=".25"`)
+    if (desain === 'batiksisi') {
+      const tepi = (x: number) => `M0 0H${x}C${x + 11} 46 ${x - 13} 104 ${x - 1} 150S${x + 3} 186 ${x - 3} ${T}H0Z`
+      isi = mawar(174, T / 2, 68, w.muda, 0.13) + `<path d="M40 6H${L - 6}V${T - 6}H40" fill="none" stroke="url(#e)" stroke-width=".9"/><path d="M40 8H${L - 8}V${T - 8}H40" fill="none" stroke="${w.tua}" stroke-width=".25"/>` + `<path d="${tepi(55)}" fill="${w.aksen}" opacity=".3"/><path d="${tepi(52.5)}" fill="url(#e)"/><path d="${tepi(50.5)}" fill="${w.tua}"/>` + kain(tepi(48.5))
+    } else if (desain === 'batikombak') {
+      const atas = (t: number) => `M${104 + t * 2} 0C${150 + t} 30 ${198 + t} 4 ${230 + t} 27S${266 + t * 0.5} 74 ${L} ${80 - t * 1.6}V0Z`, putar = (x: string) => `<g transform="translate(${L} ${T}) rotate(180)">${x}</g>`
+      const satu = `<path d="${atas(-6)}" fill="${w.aksen}" opacity=".3"/><path d="${atas(-2)}" fill="url(#e)"/><path d="${atas(0)}" fill="${w.tua}"/>` + kain(atas(2))
+      isi = mawar(L / 2, T / 2, 70, w.muda, 0.13) + garis(5) + satu + putar(satu)
+    } else if (desain === 'batikselendang') {
+      const pita = kain(`M0 0H${L}V19H0Z`) + `<path d="M0 19H${L}V20.400H0Z" fill="url(#e)"/><path d="M0 20.400H${L}V21.600H0Z" fill="${w.tua}"/><path d="M0 23H${L}" stroke="${w.aksen}" stroke-width=".35"/>`
+      isi = mawar(L / 2, T / 2, 66, w.muda, 0.13) + `<path d="M6 20V${T - 20}M${L - 6} 20V${T - 20}" stroke="url(#e)" stroke-width="1.1"/><path d="M8.500 20V${T - 20}M${L - 8.5} 20V${T - 20}" stroke="${w.tua}" stroke-width=".3"/>` + pita + `<g transform="translate(0 ${T}) scale(1 -1)">${pita}</g>`
+    } else if (desain === 'batiksudut') {
+      const pojok = (z: number) => `M0 0H${z}C${z * 0.72} ${z * 0.05} ${z * 0.62} ${z * 0.3} ${z * 0.4} ${z * 0.4}S${z * 0.05} ${z * 0.72} 0 ${z}Z`
+      isi = mawar(L / 2, T / 2, 70, w.muda, 0.13) + garis(5) + sudut(`<path d="${pojok(78)}" fill="${w.aksen}" opacity=".3"/><path d="${pojok(74.5)}" fill="url(#e)"/><path d="${pojok(72)}" fill="${w.tua}"/>` + kain(pojok(69)))
+    } else if (desain === 'batikhalus') {
+      isi = `<g class="alas" opacity=".13">${kotak(0, 'fill="url(#m)"')}</g>` + bingkai(4, w.tua) + kotak(4.6, 'fill="none" stroke="url(#e)" stroke-width="1.2"') + kotak(8, `fill="none" stroke="${w.aksen}" stroke-width=".4"`)
+        + sudut(`<path d="M4 4H26L4 26Z" fill="${w.tua}"/><path d="M4 27.500L27.500 4" stroke="url(#e)" stroke-width="1"/><path d="M8.500 8.500l3-3l3 3l-3 3z" fill="url(#e)"/>`)
+    } else isi = mawar(L / 2, T / 2, 62, w.muda, 0.16) + bingkai(15, 'url(#d)') + bingkai(15, 'url(#m)') + kotak(0.6, 'fill="none" stroke="url(#e)" stroke-width="1.2"') + kotak(15, 'fill="none" stroke="url(#e)" stroke-width="1.4"') + kotak(17.6, `fill="none" stroke="${w.tua}" stroke-width=".35"`, 2)
   } else if (desain === 'gelombang') {
     const atas = (dx: number, f: string, o = 1) => `<path fill="${f}" opacity="${o}" d="M${118 + dx} 0C${150 + dx} 26 ${196 + dx} 6 ${226 + dx} 25S${262 + dx * 0.4} 66 ${L} ${70 - dx}V0Z"/>`
     const bawah = (dx: number, f: string, o = 1) => `<path fill="${f}" opacity="${o}" d="M0 ${126 + dx}C14 ${146 + dx} 16 ${182 + dx * 0.6} 62 ${186 + dx * 0.6}S${128 - dx} 188 ${158 - dx * 1.4} ${T}H0Z"/>`
@@ -49,7 +74,7 @@ export function latarPiagam(desain: string, w: WarnaPiagam, motif = 'megamendung
     // Pita guilloche: gelombang yang saling menyilang di keempat sisi, ditutup roset di sudut.
     const gel = (n: number, dari: number, sampai: number, f: (u: number, v: number) => string) => deret(n, (k) => { let d = ''; for (let u = dari; u <= sampai; u += 1.25) d += `${d ? 'L' : 'M'}${f(u, 7.75 + 3.9 * Math.sin((u * Math.PI) / 9 + (k * 2 * Math.PI) / n))}`; return `<path d="${d}" stroke="${k % 2 ? w.aksen : w.muda}"/>` })
     const n = (x: number) => x.toFixed(2), kertas = '#fffcf2'
-    isi = kotak(0, `fill="${kertas}"`) + kotak(1.2, 'fill="none" stroke="url(#e)" stroke-width="1.6"') + `<g fill="none" stroke-width=".32" opacity=".9">${gel(8, 12, L - 12, (u, v) => `${n(u)} ${n(v)}`)}${gel(8, 12, L - 12, (u, v) => `${n(u)} ${n(T - v)}`)}${gel(8, 12, T - 12, (u, v) => `${n(v)} ${n(u)}`)}${gel(8, 12, T - 12, (u, v) => `${n(L - v)} ${n(u)}`)}</g>`
+    isi = kotak(1.2, 'fill="none" stroke="url(#e)" stroke-width="1.6"') + `<g fill="none" stroke-width=".32" opacity=".9">${gel(8, 12, L - 12, (u, v) => `${n(u)} ${n(v)}`)}${gel(8, 12, L - 12, (u, v) => `${n(u)} ${n(T - v)}`)}${gel(8, 12, T - 12, (u, v) => `${n(v)} ${n(u)}`)}${gel(8, 12, T - 12, (u, v) => `${n(L - v)} ${n(u)}`)}</g>`
       + kotak(3.2, `fill="none" stroke="${w.tua}" stroke-width=".5"`) + kotak(12.6, `fill="none" stroke="${w.tua}" stroke-width=".9"`) + kotak(14, 'fill="none" stroke="url(#e)" stroke-width=".5"')
       + sudut(`<circle cx="9" cy="9" r="8.6" fill="${kertas}" stroke="url(#e)" stroke-width=".9"/><circle cx="9" cy="9" r="7.4" fill="${w.tua}"/><g fill="none" stroke="${w.aksen}" stroke-width=".22">${deret(12, (i) => `<ellipse cx="9" cy="9" rx="6.8" ry="2.6" transform="rotate(${i * 15} 9 9)"/>`)}</g><circle cx="9" cy="9" r="1.5" fill="url(#e)"/>`)
       + mawar(L / 2, T / 2, 66, w.muda, 0.17) + mawar(L / 2, T / 2, 40, w.aksen, 0.2)
@@ -87,8 +112,9 @@ export function latarPiagam(desain: string, w: WarnaPiagam, motif = 'megamendung
     const cerah = ['#ef5b5b', '#f7b32b', '#3aa76d', '#3f8efc', '#9b5de5'], awan = (x: number, y: number, z: number) => `<g transform="translate(${x} ${y}) scale(${z})" fill="#fff"><circle cx="0" cy="0" r="7"/><circle cx="9" cy="-4" r="9"/><circle cx="19" cy="0" r="7"/><rect x="-5" y="0" width="29" height="7" rx="3.500"/></g>`
     const balon = (x: number, y: number, f: string) => `<path d="M${x} ${y + 9}q3 9 -1 17" fill="none" stroke="#7b8794" stroke-width=".4"/><ellipse cx="${x}" cy="${y}" rx="7" ry="8.600" fill="${f}"/><path d="M${x - 1.6} ${y + 10}L${x} ${y + 8.2}L${x + 1.6} ${y + 10}Z" fill="${f}"/><ellipse cx="${x - 2.4}" cy="${y - 3}" rx="1.500" ry="2.500" fill="#fff" opacity=".6"/>`
     def += lereng('l', '#d6efff', '#fff8e4', 'x2="0" y2="1"')
-    isi = kotak(0, 'fill="url(#l)"', 6) + `<g fill="none" stroke-width="5">${cerah.map((f, i) => `<circle cx="0" cy="${T}" r="${58 - i * 5}" stroke="${f}"/><circle cx="${L}" cy="${T}" r="${58 - i * 5}" stroke="${f}"/>`).join('')}</g>` + awan(24, 52, 0.9) + awan(L - 44, 58, 0.8)
-      + kotak(13, 'fill="#ffffff" fill-opacity=".94"', 9) + kotak(13, `fill="none" stroke="${w.muda}" stroke-width="1.1" stroke-dasharray="4 2.400"`, 9)
+    def += `<clipPath id="q"><path clip-rule="evenodd" d="M0 0H${L}V${T}H0ZM13 13V${T - 13}H${L - 13}V13Z"/></clipPath>`
+    isi = '<g clip-path="url(#q)">' + kotak(0, 'fill="url(#l)"') + `<g fill="none" stroke-width="5">${cerah.map((f, i) => `<circle cx="0" cy="${T}" r="${58 - i * 5}" stroke="${f}"/><circle cx="${L}" cy="${T}" r="${58 - i * 5}" stroke="${f}"/>`).join('')}</g>` + awan(24, 52, 0.9) + awan(L - 44, 58, 0.8) + '</g>'
+      + kotak(13, `fill="none" stroke="${w.muda}" stroke-width="1.1" stroke-dasharray="4 2.400"`)
       + `<path d="M0 3Q${L / 4} 21 ${L / 2} 5T${L} 3" fill="none" stroke="#7b8794" stroke-width=".5"/>` + deret(17, (i) => { const x = 6 + i * 16.6, u = x / (L / 2), y = u < 1 ? 3 + 2 * u * (1 - u) * 18 + 2 * u * u : 5 - 2 * (u - 1) * (2 - u) * 14 - 2 * (u - 1) ** 2; return `<path transform="translate(${x} ${y.toFixed(1)})" d="M-5.500 0H5.500L0 10Z" fill="${cerah[i % 5]}"/>` })
       + balon(24, 74, cerah[3]) + balon(33, 88, cerah[0]) + balon(L - 25, 78, cerah[1]) + balon(L - 34, 91, cerah[4])
       + [[42, 34, 3.4], [L - 44, 33, 3.4], [72, 27, 2], [L - 74, 27, 2]].map(([x, y, r], i) => bintang(x, y, r, cerah[(i + 1) % 5], i * 12)).join('')
@@ -101,7 +127,7 @@ export function latarPiagam(desain: string, w: WarnaPiagam, motif = 'megamendung
       + sudut(`<path d="M0 0H26A26 26 0 0 1 0 26Z" fill="${w.tua}"/><path d="M0 27A27 27 0 0 0 27 0" fill="none" stroke="url(#e)" stroke-width="1.300"/><path d="M0 23A23 23 0 0 0 23 0" fill="none" stroke="${w.aksen}" stroke-width=".4"/><g transform="translate(9 9)">${deret(8, (i) => `<ellipse rx="5.600" ry="1.500" transform="rotate(${i * 45}) translate(4 0)" fill="${w.aksen}" opacity=".9"/>`)}<circle r="2.200" fill="#fff6da"/></g>`)
       + sudut(`<g fill="none" stroke="${w.aksen}" stroke-width=".9" stroke-linecap="round"><path d="M30 17C44 15 50 25 43 29C38 31 35 26 39 24M46 27C56 26 62 18 74 17"/><path d="M17 30C15 44 25 50 29 43C31 38 26 35 24 39M27 46C26 56 18 62 17 74"/></g><g fill="${w.aksen}">${daun(48, 26.500, -30, 0.8)}${daun(57, 23, -38, 0.7)}${daun(65, 18.500, 20, 0.7)}${daun(26.500, 48, 120, 0.8)}${daun(23, 57, 128, 0.7)}${daun(18.500, 65, 70, 0.7)}</g>`, true)
   }
-  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L} ${T}" width="${L * 4}" height="${T * 4}"><defs>${def}</defs>${isi}</svg>`)}`
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L} ${T}" width="${L * 4}" height="${T * 4}"><defs>${def}</defs>${siluet(isi)}${isi}</svg>`)}`
 }
 
 /** Peringkat 1 sampai 3 dari tulisan "Juara 1", "Juara I", atau "Juara Pertama". Juara harapan dan tulisan lain: tidak ada. */

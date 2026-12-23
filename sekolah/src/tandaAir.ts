@@ -55,7 +55,8 @@ export function cssTandaAir(t: Tampilan, gambar: (abu: boolean) => GambarTA, tek
     const ubin = (w: number, h: number, ukur = s.tandaAirUkuran) => { const v = svgTandaAir(w, h, { ...s, tandaAirUkuran: ukur }, gambar(s.tandaAirAbu), teks); return v ? `url("data:image/svg+xml,${encodeURIComponent(v)}")` : 'none' }
     const bg = (k: { w: number; h: number }, o: string) => `background:${ubin(k.w, k.h)} ${o}/${k.w}mm ${k.h}mm repeat-y`
     // Piagam memakai kertas A4 sendiri dengan tepi 5 mm: satu gambar di tengah lembar, sama di layar dan kertas.
-    if (jenis === 'piagam') return `${d}.landscape.landscape.landscape::before,${p}.landscape::before{background:${ubin(287, 199)} 50% 50%/287mm 199mm no-repeat}`
+    // Letaknya di antara kertas dan gambar desain, sehingga bingkai, pita, dan lambang menutupinya. Latar gambar sendiri menutup seluruh lembar.
+    if (jenis === 'piagam') return `${d}.landscape.landscape.landscape::before,${p}.landscape::before{display:none}${d} .pg:not(.pg-sendiri)::before{content:"";position:absolute;inset:0;background:${ubin(287, 199)} 50% 50%/287mm 199mm no-repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact}`
     // Layar: satu halaman penuh per ubin. Cetak: isi halaman tanpa margin, sehingga tanda air tepat di tengah halaman fisik.
     const satu = (land: boolean, akhir: string) => {
       const c = land ? cetakL : cetakP
