@@ -6,13 +6,15 @@ import { KopSurat, TandaTangan, pejabat } from '../print'
 import { BULAN, buatTagihan, daftarTunggakan, namaPeriode, nomorKuitansi, rp, sisa, status, tagihanBersih, teleponOrtu, terbayar, type StatusTagihan } from '../keuangan'
 import { useTab } from '../kelas'
 import { kirimPengingat } from '../Notifikasi'
+import { PanelAnggaran } from '../PanelAnggaran'
+import { PanelGaji } from '../PanelGaji'
 import LaporanKeuangan from './LaporanKeuangan'
 import { put, remove, useCol, useSekolah } from '../store'
 import { JENJANG, METODE_BAYAR, type JenisBayar, type Pembayaran, type Siswa, type Tagihan } from '../types'
 import { Btn, Card, Empty, Field, Inp, Modal, PageHead, Sel, Tabs, printDoc, tanya, toast } from '../ui'
 import { fmtTanggal, isoDate, today, uid } from '../util'
 
-type Tab = 'ringkas' | 'tagihan' | 'tunggak' | 'bayar' | 'laporan' | 'jenis'
+type Tab = 'ringkas' | 'tagihan' | 'tunggak' | 'bayar' | 'gaji' | 'anggaran' | 'laporan' | 'jenis'
 const PILL: Record<StatusTagihan, string> = { Lunas: 'ok', Sebagian: 'warn', 'Belum bayar': '', Menunggak: 'bad' }
 const bulanIni = () => today().slice(0, 7)
 
@@ -105,7 +107,7 @@ export default function Keuangan() {
       <PageHead title="Keuangan & SPP" sub={`Tagihan, pembayaran, tunggakan, kuitansi, dan pengingat · TA ${sekolah.tahunAjaranAktif}`}>
         <Btn kind="primary" icon="plus" onClick={() => { if (!jenis.some((j) => j.aktif)) { setTab('jenis'); return toast('Tambahkan jenis pembayaran (mis. SPP) lebih dulu.') } setBuat(true) }}>Buat tagihan</Btn>
       </PageHead>
-      <Tabs<Tab> value={tab} onChange={setTab} tabs={[['ringkas', 'Ringkasan'], ['tagihan', `Tagihan (${tagihan.length})`], ['tunggak', `Tunggakan (${tunggak.length})`], ['bayar', `Pembayaran (${bayar.length})`], ['laporan', 'Laporan'], ['jenis', 'Jenis pembayaran']]} />
+      <Tabs<Tab> value={tab} onChange={setTab} tabs={[['ringkas', 'Ringkasan'], ['tagihan', `Tagihan (${tagihan.length})`], ['tunggak', `Tunggakan (${tunggak.length})`], ['bayar', `Pembayaran (${bayar.length})`], ['gaji', 'Gaji & Honor'], ['anggaran', 'Anggaran'], ['laporan', 'Laporan'], ['jenis', 'Jenis pembayaran']]} />
 
       {tab === 'ringkas' && (
         <>
@@ -197,6 +199,8 @@ export default function Keuangan() {
         </Card>
       )}
 
+      {tab === 'gaji' && <PanelGaji />}
+      {tab === 'anggaran' && <PanelAnggaran />}
       {tab === 'laporan' && <LaporanKeuangan />}
       {tab === 'jenis' && <PanelJenis jenis={jenis} />}
       {buat && <ModalBuat jenis={jenis.filter((j) => j.aktif)} onClose={() => setBuat(false)} />}

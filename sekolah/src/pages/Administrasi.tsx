@@ -122,7 +122,7 @@ function Beranda({ bidang, tersembunyi, onOpen }: { bidang: Bidang[]; tersembuny
       </div>
       {tersembunyi.length > 0 && (
         <p className="muted small mt">Bidang disembunyikan: {tersembunyi.map((b, i) => (
-          <span key={b.id}>{i ? ', ' : ''}{b.nama} <button className="link" onClick={() => remove('arsip', bidangDefId(b.id))}>tampilkan</button></span>
+          <span key={b.id}>{i ? ', ' : ''}{b.nama} <button className="link" onClick={() => remove('arsip', bidangDefId(b.id), true)}>tampilkan</button></span>
         ))}</p>
       )}
       {formB && <FormBidang awal={formB} onClose={() => setFormB(null)} />}

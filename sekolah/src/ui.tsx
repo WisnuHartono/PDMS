@@ -165,13 +165,19 @@ export function Avatar({ nama, foto, size = 32 }: { nama: string; foto?: string;
 // ---------- Toast ----------
 let toastFn: (m: string) => void = () => {}
 export const toast = (m: string) => toastFn(m)
+let urungFn: (f: () => void) => void = () => {}
+/** Tampilkan pesan terhapus dengan tombol Urungkan. */
+export const tawarkanUrung = (f: () => void) => urungFn(f)
 export function ToastHost() {
-  const [msg, setMsg] = useState<string | null>(null)
+  const [t, setT] = useState<{ msg: string; urung?: () => void } | null>(null)
   useEffect(() => {
-    let t: ReturnType<typeof setTimeout>
-    toastFn = (m) => { setMsg(m); clearTimeout(t); t = setTimeout(() => setMsg(null), 2600) }
+    let jam: ReturnType<typeof setTimeout>, urung: (() => void) | undefined, sejak = 0
+    const tampil = (msg: string, u?: () => void) => { setT({ msg, urung: u }); clearTimeout(jam); jam = setTimeout(() => setT(null), u ? 8000 : 2600) }
+    // Pesan "… dihapus" datang sesaat setelah penghapusan: tombol Urungkan ikut menempel padanya.
+    toastFn = (m) => tampil(m, Date.now() - sejak < 1000 ? urung : undefined)
+    urungFn = (f) => { urung = f; sejak = Date.now(); tampil('Data dihapus', f) }
   }, [])
-  return msg ? <div className="toast" role="status">{msg}</div> : null
+  return t ? <div className="toast" role="status">{t.msg}{t.urung && <button type="button" onClick={() => { setT(null); t.urung!() }}>Urungkan</button>}</div> : null
 }
 
 // ---------- Cetak ----------

@@ -7,7 +7,7 @@ export type Sel = string | number | boolean | undefined
 export interface Lembar { nama: string; kolom: string[]; baris: Sel[][]; /** kolom (mulai 0) berisi rupiah: ditampilkan dengan pemisah ribuan */ rupiah?: number[] }
 
 export const NAMA_KOLEKSI: Record<CollectionName, string> = {
-  rpp: 'RPP', buku: 'Katalog Buku', pinjam: 'Peminjaman Buku',
+  sampah: 'Tempat Sampah', rpp: 'RPP', buku: 'Katalog Buku', pinjam: 'Peminjaman Buku',
   sekolah: 'Profil Sekolah', siswa: 'Peserta Didik', pegawai: 'GTK', rombel: 'Rombel', mapel: 'Mata Pelajaran', absensi: 'Absensi',
   nilai: 'Nilai', rapor: 'Catatan Rapor', ekskul: 'Ekstrakurikuler', tanah: 'Tanah', bangunan: 'Bangunan', ruang: 'Ruang',
   pengajuan: 'Pengajuan Prasarana', arsip: 'Administrasi', jenisBayar: 'Jenis Pembayaran', tagihan: 'Tagihan', pembayaran: 'Pembayaran',
@@ -50,12 +50,13 @@ export function susunLembar(data: { [K in CollectionName]?: unknown }): Lembar[]
   const unik = (n: string) => { let x = bersihNama(n), i = 2; while (pakai.has(x.toLowerCase())) x = bersihNama(n).slice(0, 28) + ' ' + i++; pakai.add(x.toLowerCase()); return x }
   for (const c of Object.keys(NAMA_KOLEKSI) as CollectionName[]) {
     const docs = (data[c] ?? []) as { id?: string; register?: string }[]
+    if (c === 'sampah') continue
     if (!docs.length && c !== 'siswa' && c !== 'pegawai') continue
     if (c === 'arsip') {
       const per = new Map<string, typeof docs>()
       for (const a of docs) { const r = a.register ?? '-'; (per.get(r) ?? per.set(r, []).get(r)!).push(a) }
       for (const [r, list] of per) {
-        const nama = r.startsWith('_') ? ({ _dok: 'Dokumen Wajib', _dokdef: 'Daftar Dokumen Wajib', _bidang: 'Daftar Bidang', '_riwayat-nilai': 'Riwayat Nilai', _soal: 'Bank Soal', _naskah: 'Naskah Ujian' } as Record<string, string>)[r] ?? r : registerById(r)?.nama ?? r
+        const nama = r.startsWith('_') ? ({ _dok: 'Dokumen Wajib', _dokdef: 'Daftar Dokumen Wajib', _bidang: 'Daftar Bidang', '_riwayat-nilai': 'Riwayat Nilai', _soal: 'Bank Soal', _naskah: 'Naskah Ujian', _ujian: 'Ujian Digital', '_tarif-gaji': 'Tarif Gaji' } as Record<string, string>)[r] ?? r : registerById(r)?.nama ?? r
         const l = lembarDari(unik(nama), list.map((a) => ({ ...a, register: undefined })))
         l.kolom = l.kolom.filter((k) => k !== 'register'); out.push(l)
       }

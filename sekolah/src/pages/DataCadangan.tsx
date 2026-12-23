@@ -4,6 +4,7 @@ import { MIME_XLSX, NAMA_KOLEKSI, buatXlsx, buatZip, csvDari, susunLembar } from
 import { ambilDariCloud, gabungCloud, lupakanCloud, sinkronSekarang, timpaCloud, useStatusSinkron } from '../sinkron'
 import { LampuKoneksi } from '../koneksi'
 import { IsianLokasi, TUJUAN, lokasiLengkap } from '../lokasiCloud'
+import { TempatSampah } from '../TempatSampah'
 import { seedDemo } from '../seed'
 import { DEFAULT_SEKOLAH, cadanganTerenkripsi, exportTerenkripsi, getSekolah, getState, importJson, put, resetAll, ujiCadangan, useSekolah, type HasilUji } from '../store'
 import type { CloudSetting, TujuanCadangan } from '../types'
@@ -188,6 +189,8 @@ export default function DataCadangan() {
           <p className="small muted">Cadangan berkala (riwayat berkas bertanggal) hanya untuk Folder/WebDAV dan memakai kata sandi enkripsi di atas. Terakhir: {tersimpan.terakhir ? `${fmtTanggal(tersimpan.terakhir.slice(0, 10))} · ${tersimpan.hasilTerakhir ?? ''}` : 'belum ada'}{jatuhTempo(tersimpan) ? ' · segera dijalankan' : ''}</p>
         </Card>
       </div>
+
+      <TempatSampah />
 
       <Card title="Data contoh & penghapusan" className="mt">
         <div className="btn-row">

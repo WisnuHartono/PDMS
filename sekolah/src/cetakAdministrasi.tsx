@@ -1,4 +1,5 @@
 // Dokumen cetak untuk buku/register administrasi.
+import { rinciHonor } from './gaji'
 import { fieldTahun, predikatSupervisi, type FieldDef, type RegisterDef } from './administrasi'
 import { KuitansiDoc } from './kuitansi'
 import { Isian, alamatLengkap, KopSurat, TandaTangan, pejabat } from './print'
@@ -409,6 +410,7 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
     }
     case 'slipGaji': {
       const p = st.pegawai.find((x) => x.id === d.pegawai)
+      const rinci = rinciHonor(d)
       const bersih = (Number(d.pokok) || 0) + (Number(d.tunjangan) || 0) - (Number(d.potongan) || 0)
       return (
         <div className="doc kuitansi">
@@ -423,9 +425,11 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
           <table className="nilai">
             <thead><tr><th>Komponen</th><th style={{ width: 160 }}>Jumlah</th></tr></thead>
             <tbody>
+              {rinci.length ? rinci.map((r) => <tr key={r.l}><td>{r.l}</td><td className="r">{r.jenis === 'potong' ? `(${rp(r.v)})` : rp(r.v)}</td></tr>) : <>
               <tr><td>Honor / gaji pokok</td><td className="r">{rp(d.pokok) || rp(0)}</td></tr>
               <tr><td>Tunjangan</td><td className="r">{rp(d.tunjangan) || rp(0)}</td></tr>
               <tr><td>Potongan</td><td className="r">({rp(d.potongan) || rp(0)})</td></tr>
+              </>}
               <tr><td><b>Diterima bersih</b></td><td className="r"><b>{rp(bersih)}</b></td></tr>
             </tbody>
           </table>

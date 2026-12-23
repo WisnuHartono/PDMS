@@ -1,3 +1,4 @@
+import { realisasiAnggaran } from '../anggaran'
 import { belumTercatat } from '../hadir'
 import { useCakupan } from '../security/cakupan'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -167,6 +168,7 @@ export default function Dashboard() {
   const ultahHariIni = ultah.filter((u) => parseIso(u.tgl).getDate() === new Date().getDate()).length
   const uang = boleh('keuangan')
   const ingat = useMemo(() => (uang ? ringkasPengingat(tagihan, bayar, jenisBayar, kini) : undefined), [uang, tagihan, bayar, jenisBayar, kini])
+  const posKritis = useMemo(() => (uang ? realisasiAnggaran(arsip, Number(kini.slice(0, 4))).pos.filter((p) => p.status === 'hampir' || p.status === 'lebih').length : 0), [uang, arsip, kini])
   const pid = sesi?.akun.pegawaiId, pengesah = sesi?.peran.id === 'admin' || sesi?.peran.id === 'kepsek' || (!!pid && pid === sekolah.wakaKurikulumId)
   const rppku = rpp.filter((r) => r.tahunAjaran === sekolah.tahunAjaranAktif && (pengesah || !cak.terbatas || r.guruId === pid))
   const bentrok = useMemo(() => { const id = new Set(rombel.filter((r) => r.tahunAjaran === sekolah.tahunAjaranAktif).map((r) => r.id)); return semuaBentrok(arsip.filter((a) => a.register === 'jadwal' && id.has(String(a.data.rombel))), rombel).length }, [arsip, rombel, sekolah.tahunAjaranAktif])
@@ -192,6 +194,7 @@ export default function Dashboard() {
     ingat && { k: 'tunggak', n: ingat.tunggak.length, teks: 'Siswa menunggak', ket: `Total ${rp(ingat.tunggak.reduce((a, t) => a + t.total, 0))}`, ikon: 'uang', level: 'merah', buka: ke('keuangan', 'tunggak') },
     ingat && { k: 'segera', n: ingat.segera.siswa, teks: 'Tagihan segera jatuh tempo', ket: `Dalam 3 hari, total ${rp(ingat.segera.total)}`, ikon: 'uang', level: 'biru', buka: ke('keuangan') },
     ingat && { k: 'buat', n: ingat.belumDibuat.length, teks: 'Tagihan bulan ini belum dibuat', ket: ingat.belumDibuat.join(', '), ikon: 'uang', level: 'kuning', buka: ke('keuangan', 'jenis') },
+    uang && { k: 'pos', n: posKritis, teks: 'Pos anggaran hampir habis atau lewat', ket: 'Bandingkan RKAS dengan pengeluaran', ikon: 'uang', level: 'kuning', buka: ke('keuangan', 'anggaran') },
     boleh('perpus') && { k: 'buku', n: pinjam.filter((p) => !p.kembali && p.tempo < kini).length, teks: 'Buku terlambat kembali', ket: 'Hubungi peminjam', ikon: 'mapel', level: 'kuning', buka: ke('perpus') },
     bolehBidang('guru') && !cak.terbatas && { k: 'bentrok', n: bentrok, teks: 'Jadwal bentrok', ket: 'Guru atau kelas pada jam yang sama', ikon: 'absensi', level: 'merah', buka: () => { keBuku('guru', 'jadwal'); nav.open('administrasi') } },
     boleh('prasarana') && { k: 'sarpras', n: pengajuan.filter((p) => p.status === 'Disetujui' && !p.tarikData).length, teks: 'Pengajuan prasarana disetujui', ket: 'Perlu direalisasikan', ikon: 'prasarana', level: 'biru', buka: ke('prasarana') },

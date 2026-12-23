@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 import { IndexedDbBackend, type Backend } from './db'
 import { catat, gabungSemua, kunciJejak, type Data, type HasilGabung, type PetaJejak } from './gabung'
 import { dekripsiJson, enkripsiJson, kdfBaru, turunkan } from './security/crypto'
-import { COLLECTIONS, type CollectionName, type Collections, type Sekolah } from './types'
+import { COLLECTIONS, type CollectionName, type Collections, type Sampah, type Sekolah } from './types'
 
 type State = { [K in CollectionName]: Collections[K][] }
 
@@ -76,12 +76,39 @@ export async function putMany<K extends CollectionName>(col: K, docs: Collection
   for (const d of docs) await put(col, d)
 }
 
-export async function remove(col: CollectionName, id: string) {
+export const HARI_SAMPAH = 30
+let grup = '', hapusAkhir = 0
+let saatHapus: (grup: string) => void = () => undefined
+/** Dipanggil setiap dokumen masuk tempat sampah, agar tampilan bisa menawarkan Urungkan. */
+export const pantauHapus = (f: (grup: string) => void) => { saatHapus = f }
+let siapa: () => string | undefined = () => undefined
+export const pasangPenghapus = (f: () => string | undefined) => { siapa = f }
+
+/** Hapus dokumen. Isinya disimpan di tempat sampah, kecuali `tetap` (penanda atau data turunan yang bisa dibuat lagi). */
+export async function remove(col: CollectionName, id: string, tetap = false) {
+  const isi = (state[col] as { id: string }[]).find((d) => d.id === id)
+  if (isi && !tetap && col !== 'sampah') {
+    // Tagihan, pembayaran, dan baris kasnya terhapus berurutan dalam sekejap: satu tindakan, satu kelompok.
+    if (Date.now() - hapusAkhir > 400) grup = crypto.randomUUID()
+    await put('sampah', { id: `${col}|${id}`, grup, waktu: new Date().toISOString(), oleh: siapa(), col, isi })
+    hapusAkhir = Date.now()
+    saatHapus(grup)
+  }
   state = { ...state, [col]: (state[col] as { id: string }[]).filter((d) => d.id !== id) } as State
   const h = jam()
   jejak[kunciJejak(col, id)] = { t: h, h }
   emit()
   await simpan(col, id)
+}
+
+/** Kembalikan dokumen dari tempat sampah. Yang idnya sudah dipakai lagi dibiarkan di tempat sampah. */
+export async function pulihkanSampah(pilih: (s: Sampah) => boolean) {
+  const kena = state.sampah.filter(pilih), bisa = kena.filter((s) => !(state[s.col] as { id: string }[]).some((d) => d.id === s.isi.id))
+  for (const s of bisa) { await put(s.col, s.isi as never); await remove('sampah', s.id) }
+  return { pulih: bisa.length, lewat: kena.length - bisa.length }
+}
+export async function buangSampahLama(kini = Date.now()) {
+  for (const s of state.sampah) if (kini - Date.parse(s.waktu) > HARI_SAMPAH * 864e5) await remove('sampah', s.id)
 }
 
 export function byId<K extends CollectionName>(col: K, id: string | undefined): Collections[K] | undefined {

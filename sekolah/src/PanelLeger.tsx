@@ -123,7 +123,7 @@ export function PanelRemedial({ r, sem, mapel, anggota }: Prop) {
 export async function terapkanRemedial(l: Parameters<typeof selarasRemedial>[0], r: Rombel, m: Mapel) {
   const ada = new Set(getState().arsip.map((a) => a.id)), { tulis, hapus } = selarasRemedial(l, r, m.kkm ?? 70, getState().arsip, today())
   for (const a of tulis) await put('arsip', a)
-  for (const id of hapus) await remove('arsip', id)
+  for (const id of hapus) await remove('arsip', id, true)
   return tulis.filter((a) => !ada.has(a.id)).length
 }
 

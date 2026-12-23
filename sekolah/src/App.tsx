@@ -1,15 +1,15 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Icon } from './icons'
-import { exportTerenkripsi, put, useCol, useSekolah } from './store'
+import { buangSampahLama, exportTerenkripsi, pantauHapus, pasangPenghapus, pulihkanSampah, put, useCol, useSekolah } from './store'
 import { awalanBerkas, jatuhTempo, unggah } from './cloud'
 import { mulaiSinkron, sinkronSekarang } from './sinkron'
 import { LampuKoneksi } from './koneksi'
-import { Avatar, Btn, IkonHalaman, KonfirmasiHost, Nav, ToastHost, useNav, type AsalNav, type PageId } from './ui'
+import { Avatar, Btn, IkonHalaman, KonfirmasiHost, Nav, ToastHost, tawarkanUrung, toast, useNav, type AsalNav, type PageId } from './ui'
 import { PrintHost } from './PratinjauCetak'
 import Validasi, { useValidasi } from './pages/Validasi'
 import AkunPage, { ProfilSaya } from './pages/Akun'
 import { useCakupan } from './security/cakupan'
-import { boleh, keluar, useSesi } from './security/sesi'
+import { boleh, getSesi, keluar, useSesi } from './security/sesi'
 import { namaPegawai } from './util'
 import { terapkanTema } from './tema'
 import { kertasDari, MARGIN } from './kertas'
@@ -142,6 +142,11 @@ export default function App() {
     })()
   }, [sekolah, otoJalan])
   // Sinkronisasi otomatis ke cloud (saat online) dengan penyimpanan lokal sebagai sumber utama
+  useEffect(() => {
+    pasangPenghapus(() => getSesi()?.akun.nama)
+    pantauHapus((g) => tawarkanUrung(async () => { const r = await pulihkanSampah((s) => s.grup === g); toast(r.pulih ? 'Penghapusan diurungkan' : 'Data ini sudah dikembalikan') }))
+    void buangSampahLama()
+  }, [])
   const cloudRef = useRef(sekolah.cloud)
   cloudRef.current = sekolah.cloud
   useEffect(() => mulaiSinkron(() => cloudRef.current), [])

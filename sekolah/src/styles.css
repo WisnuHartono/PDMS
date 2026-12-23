@@ -217,6 +217,8 @@ h4.sec { font-size: 13px; color: var(--accent-2); margin: 14px 0 8px; padding-bo
 .pick-list label.on { background: var(--accent-soft); border-color: var(--accent); }
 .pick-list label span:nth-of-type(1) { flex: 1; }
 
+.toast button { margin: -4px -8px -4px 14px; padding: 5px 12px; border: 1px solid rgba(255, 255, 255, 0.5); border-radius: 5px; background: rgba(255, 255, 255, 0.14); color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.toast button:hover { background: rgba(255, 255, 255, 0.26); }
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1c4635; color: #fff; padding: 10px 18px; border-radius: 6px; z-index: 60; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2); }
 
 /* ---------- Dashboard ---------- */
@@ -2315,3 +2317,16 @@ button.pj-kartu { cursor: pointer; transition: transform .15s, box-shadow .15s; 
 .ak-cetak td { vertical-align: top; }
 .ak-cetak tr { break-inside: avoid; }
 @media (max-width: 720px) { .ak-b { grid-template-columns: 30px minmax(0, 1fr); } .ak-isi { grid-column: 2; } }
+
+/* ---------- Gaji, honor, dan anggaran ---------- */
+.gj-atur { display: grid; grid-template-columns: minmax(200px, 280px) minmax(160px, 220px) 1fr; gap: 12px; align-items: end; margin: 12px 0; }
+.gj-aksi { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.gj-juga { display: flex; gap: 8px; align-items: center; margin-top: 14px; }
+.gj-rinci td { background: var(--accent-soft); }
+.gj-rinci .pill { margin: 2px 6px 2px 0; }
+.gj-rinci ul { margin: 0; padding-left: 18px; }
+.ga-lebar { width: 150px; }
+.ga-bar { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
+.ga-bar i { display: block; height: 100%; background: var(--ok); }
+.ga-bar.hampir i { background: var(--warn); } .ga-bar.lebih i { background: var(--bad); }
+@media (max-width: 760px) { .gj-atur { grid-template-columns: 1fr; } .gj-aksi { justify-content: flex-start; } }

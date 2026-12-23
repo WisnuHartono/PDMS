@@ -8,6 +8,7 @@ import { NAMA_RUMPUN } from './bankMapel'
 import { BAGIAN_BANK, NAMA_TINGKAT } from './deskripsiRapor'
 import { getSekolah, getState, put } from './store'
 import { bkuDariRegister, hapusBku } from './bku'
+import { saranKode } from './anggaran'
 import { bacaJam, bentrokDengan } from './jadwal'
 import { JENJANG, type Arsip, type NilaiArsip, type Sekolah } from './types'
 import type { PageId } from './ui'
@@ -566,7 +567,7 @@ const keuangan: Bidang = {
       kas: { masuk: 'masuk', keluar: 'keluar', kelompok: 'sumber' },
       fields: [
         { k: 'tanggal', l: 'Tanggal', t: 'date', wajib: true, daftar: true }, { k: 'bukti', l: 'No. bukti', daftar: true },
-        { k: 'kode', l: 'Kode rekening / kegiatan', daftar: true }, { k: 'uraian', l: 'Uraian', span: 2, wajib: true, daftar: true },
+        { k: 'kode', l: 'Pos anggaran (kode RKAS)', daftar: true, ph: 'Pilih atau ketik kode', saran: () => saranKode(getState().arsip) }, { k: 'uraian', l: 'Uraian', span: 2, wajib: true, daftar: true },
         { k: 'sumber', l: 'Sumber dana', t: 'select', opsi: SUMBER_DANA, wajib: true, daftar: true },
         { k: 'masuk', l: 'Penerimaan', t: 'rupiah', daftar: true }, { k: 'keluar', l: 'Pengeluaran', t: 'rupiah', daftar: true },
       ],
@@ -582,8 +583,9 @@ const keuangan: Bidang = {
     reg({
       id: 'rkas', nama: 'Rencana Kegiatan dan Anggaran Sekolah (RKAS)', ket: 'Anggaran per kegiatan dan sumber dana', total: ['jumlah'],
       hitung: (d) => ({ jumlah: n(d.volume) * n(d.harga) || undefined }), kolomHitung: [{ k: 'jumlah', l: 'Jumlah', rupiah: true }],
+      prasimpan: (d) => (d.tahun ? d : { ...d, tahun: new Date().getFullYear() }),
       fields: [
-        { k: 'kode', l: 'Kode', daftar: true }, { k: 'kegiatan', l: 'Kegiatan / komponen', span: 2, wajib: true, daftar: true },
+        { k: 'tahun', l: 'Tahun anggaran', t: 'number', daftar: true, ph: 'Kosongkan = tahun ini' }, { k: 'kode', l: 'Kode', daftar: true, ph: 'mis. 5.1.02' }, { k: 'kegiatan', l: 'Kegiatan / komponen', span: 2, wajib: true, daftar: true },
         { k: 'sumber', l: 'Sumber dana', t: 'select', opsi: SUMBER_DANA, daftar: true }, { k: 'volume', l: 'Volume', t: 'number', daftar: true },
         { k: 'satuan', l: 'Satuan', daftar: true }, { k: 'harga', l: 'Harga satuan', t: 'rupiah', daftar: true },
         { k: 'tw', l: 'Triwulan', t: 'select', opsi: ['I', 'II', 'III', 'IV'], daftar: true },
@@ -607,7 +609,7 @@ const keuangan: Bidang = {
         { k: 'noKw', l: 'No. bukti', daftar: true }, { k: 'tanggal', l: 'Tanggal', t: 'date', wajib: true, daftar: true },
         { k: 'penerima', l: 'Dibayarkan kepada', span: 2, wajib: true, daftar: true }, { k: 'uraian', l: 'Untuk pembayaran', span: 3, wajib: true, daftar: true },
         { k: 'jumlah', l: 'Jumlah', t: 'rupiah', wajib: true, daftar: true }, { k: 'sumber', l: 'Sumber dana', t: 'select', opsi: SUMBER_DANA, daftar: true },
-        { k: 'kode', l: 'Kode rekening / kegiatan' },
+        { k: 'kode', l: 'Pos anggaran (kode RKAS)', ph: 'Pilih atau ketik kode', saran: () => saranKode(getState().arsip) },
       ],
     }),
     reg({

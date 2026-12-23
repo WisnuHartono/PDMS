@@ -498,6 +498,9 @@ export interface Rpp {
   status: StatusRpp; catatan?: string; pemeriksa?: string; tanggalStatus?: string; diubah?: string
 }
 
+/** Dokumen yang dihapus pengguna; `grup` menyatukan yang terhapus oleh satu tindakan. */
+export interface Sampah { id: string; grup: string; waktu: string; oleh?: string; col: CollectionName; isi: { id: string } }
+
 export interface Collections {
   rpp: Rpp
   buku: Buku
@@ -519,9 +522,10 @@ export interface Collections {
   ruang: Ruang
   pengajuan: PengajuanPrasarana
   arsip: Arsip
+  sampah: Sampah
 }
 export type CollectionName = keyof Collections
-export const COLLECTIONS: CollectionName[] = ['sekolah', 'siswa', 'pegawai', 'rombel', 'mapel', 'absensi', 'nilai', 'rapor', 'ekskul', 'tanah', 'bangunan', 'ruang', 'pengajuan', 'arsip', 'jenisBayar', 'tagihan', 'pembayaran', 'buku', 'pinjam', 'rpp']
+export const COLLECTIONS: CollectionName[] = ['sekolah', 'siswa', 'pegawai', 'rombel', 'mapel', 'absensi', 'nilai', 'rapor', 'ekskul', 'tanah', 'bangunan', 'ruang', 'pengajuan', 'arsip', 'jenisBayar', 'tagihan', 'pembayaran', 'buku', 'pinjam', 'rpp', 'sampah']
 
 // ---------- Prasarana ----------
 

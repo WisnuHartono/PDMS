@@ -22,7 +22,7 @@ export function GuruPengganti() {
   const belum = kosong.filter((k) => !k.tugas)
   // Penugasan yang tersisa setelah guru aslinya ternyata hadir
   const lebih = bahan.arsip.filter((a) => a.register === REG_PENGGANTI && a.id.startsWith(`${REG_PENGGANTI}|${tgl}|`) && !kosong.some((k) => k.tugas?.id === a.id))
-  const pilih = async (k: JamKosong, id: string) => { if (id) await put('arsip', buatTugas(tgl, k, id)); else await remove('arsip', idPengganti(tgl, k.jadwal.id)) }
+  const pilih = async (k: JamKosong, id: string) => { if (id) await put('arsip', buatTugas(tgl, k, id)); else await remove('arsip', idPengganti(tgl, k.jadwal.id), true) }
   const otomatis = async () => {
     const baru = isiPengganti(bahan)
     for (const a of baru) await put('arsip', a)
