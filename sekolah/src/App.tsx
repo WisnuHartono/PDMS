@@ -16,6 +16,7 @@ import { setBatasGrade } from './curricula'
 import { setBankSekolah, setGayaDeskripsi } from './deskripsiRapor'
 import { keTab } from './kelas'
 import { CariCepat } from './CariCepat'
+import { catatHalaman, halamanTerakhir } from './security/lanjutSesi'
 import { Lonceng } from './Notifikasi'
 import { ChipTrial } from './pages/Lisensi'
 import { adaTandaAirTengah } from './tandaAir'
@@ -101,7 +102,7 @@ const PAGES: Record<PageId, () => ReactNode> = {
 }
 
 export default function App() {
-  const [active, setActive] = useState<PageId>('dashboard')
+  const [active, setActive] = useState<PageId>(() => (halamanTerakhir() as PageId | null) ?? 'dashboard')
   const [expanded, setExpanded] = useState(() => { try { const v = localStorage.getItem('simas-menu'); if (v && innerWidth > 700) return v === 'buka' } catch { /* penyimpanan diblokir */ } return innerWidth >= 1280 })
   const [menuAkun, setMenuAkun] = useState(false)
   const sesi = useSesi()!
@@ -173,7 +174,8 @@ export default function App() {
     ...(boleh('administrasi') && bolehBidang('guru') ? [{ l: 'Jurnal', i: 'edit', p: 'administrasi' as PageId, reg: 'jurnal', buka: buku('jurnal') }, { l: 'Jadwal', i: 'alKaldik', p: 'administrasi' as PageId, reg: 'jadwal', buka: buku('jadwal') }] : []),
   ]
   let lastGroup = ''
-  const halaman = boleh(active) ? active : 'dashboard'
+  const halaman = boleh(active) && PAGES[active] ? active : 'dashboard'
+  useEffect(() => catatHalaman(halaman), [halaman])
 
   return (
     <Nav.Provider value={nav}>
@@ -185,7 +187,7 @@ export default function App() {
           <ChipTrial />
           <CariCepat menu={menu} />
           <button type="button" className="icon-btn light" aria-pressed={gelap} aria-label="Mode gelap" title={gelap ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'} onClick={() => setGelap(!gelap)}><Icon name={gelap ? 'matahari' : 'bulan'} size={19} /></button>
-          <Lonceng />
+          <Lonceng aktif={halaman} />
           <div className="top-sekolah" title={[`TA ${sekolah.tahunAjaranAktif} Semester ${sekolah.semesterAktif === 1 ? 'Ganjil' : 'Genap'}`, sekolah.jenjang.join(' · '), sekolah.alamat].filter(Boolean).join(' · ')}>
             <LogoSekolah logo={sekolah.logo} t={tm} />
             {tm.tampilNama && (

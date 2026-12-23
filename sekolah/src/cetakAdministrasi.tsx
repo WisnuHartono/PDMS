@@ -1,4 +1,5 @@
 // Dokumen cetak untuk buku/register administrasi.
+import type { ReactNode } from 'react'
 import { rinciHonor } from './gaji'
 import { fieldTahun, predikatSupervisi, type FieldDef, type RegisterDef } from './administrasi'
 import { KuitansiDoc } from './kuitansi'
@@ -270,35 +271,27 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
       const p = st.pegawai.find((x) => x.id === d.pegawai)
       const lama = d.mulai ? Math.max(1, Math.round((new Date(String(d.selesai || d.mulai)).getTime() - new Date(String(d.mulai)).getTime()) / 86400000) + 1) : 0
       const jenis = String(d.jenis ?? 'Cuti')
+      const dua = (a: [string, ReactNode], b: [string, ReactNode]) => <tr><td>{a[0]}</td><td><span className="kl">:&nbsp;</span>{a[1]}</td><td>{b[0]}</td><td><span className="kl">:&nbsp;</span>{b[1]}</td></tr>
       const centang = (x: string) => <span key={x} style={{ marginRight: 16, whiteSpace: 'nowrap' }}>{jenis === x ? '☑' : '☐'} {x}</span>
       return (
-        <div className="doc surat">
+        <div className="doc surat ct">
           <KopSurat jenis="surat" judul="FORMULIR PERMOHONAN CUTI / IZIN" />
-          <p style={{ marginBottom: 4 }}>Kepada Yth. Kepala {s.nama}<br />di tempat</p>
+          <p>Kepada Yth. Kepala {s.nama}, di tempat</p>
           <p>Yang bertanda tangan di bawah ini:</p>
-          <table className="ident">
-            <tbody>
-              <tr><td style={{ width: 190 }}>Nama</td><td><span className="kl">:&nbsp;</span><b>{p ? namaPegawai(p) : ''}</b></td></tr>
-              <tr><td>NIP / NUPTK</td><td><span className="kl">:&nbsp;</span>{[p?.nip, p?.nuptk].filter(Boolean).join(' / ') || '-'}</td></tr>
-              <tr><td>Jabatan</td><td><span className="kl">:&nbsp;</span>{p?.jabatan ?? p?.jenis ?? ''}</td></tr>
-              <tr><td>Status kepegawaian</td><td><span className="kl">:&nbsp;</span>{p?.statusKepegawaian ?? '-'}</td></tr>
-              <tr><td>Unit kerja</td><td><span className="kl">:&nbsp;</span>{s.nama}</td></tr>
-            </tbody>
-          </table>
+          <table className="ident"><tbody>
+            {dua(['Nama', <b key="n">{p ? namaPegawai(p) : ''}</b>], ['Jabatan', p?.jabatan ?? p?.jenis ?? ''])}
+            {dua(['NIP / NUPTK', [p?.nip, p?.nuptk].filter(Boolean).join(' / ') || '-'], ['Status', p?.statusKepegawaian ?? '-'])}
+          </tbody></table>
           <p>Dengan ini mengajukan permohonan:</p>
-          <p style={{ lineHeight: 2 }}>{['Cuti tahunan', 'Cuti sakit', 'Cuti melahirkan', 'Cuti alasan penting', 'Izin', 'Dinas luar'].map(centang)}</p>
-          <table className="ident">
-            <tbody>
-              <tr><td style={{ width: 190 }}>Alasan</td><td><span className="kl">:&nbsp;</span>{f('alasan')}</td></tr>
-              <tr><td>Lamanya</td><td><span className="kl">:&nbsp;</span>{lama ? `${lama} (${terbilang(lama)}) hari` : '-'}</td></tr>
-              <tr><td>Mulai tanggal</td><td><span className="kl">:&nbsp;</span>{f('mulai')}</td></tr>
-              <tr><td>Sampai dengan</td><td><span className="kl">:&nbsp;</span>{f('selesai') || f('mulai')}</td></tr>
-              <tr><td>Alamat selama cuti</td><td><span className="kl">:&nbsp;</span>{f('alamatCuti') || (p && alamatLengkap(p)) || '-'}</td></tr>
-              <tr><td>Telepon</td><td><span className="kl">:&nbsp;</span>{f('telpCuti') || p?.telepon || '-'}</td></tr>
-            </tbody>
-          </table>
-          <p>Demikian permohonan ini saya ajukan, atas perhatian dan persetujuan Bapak/Ibu saya ucapkan terima kasih.</p>
-          <div className="box" style={{ marginTop: 14 }}>
+          <p className="ct-jenis">{['Cuti tahunan', 'Cuti sakit', 'Cuti melahirkan', 'Cuti alasan penting', 'Izin', 'Dinas luar'].map(centang)}</p>
+          <table className="ident"><tbody>
+            {dua(['Mulai tanggal', f('mulai')], ['Sampai', f('selesai') || f('mulai')])}
+            {dua(['Lamanya', lama ? `${lama} (${terbilang(lama)}) hari` : '-'], ['Telepon', f('telpCuti') || p?.telepon || '-'])}
+            <tr><td>Alasan</td><td colSpan={3}><span className="kl">:&nbsp;</span>{f('alasan')}</td></tr>
+            <tr><td>Alamat selama cuti</td><td colSpan={3}><span className="kl">:&nbsp;</span>{f('alamatCuti') || (p && alamatLengkap(p)) || '-'}</td></tr>
+          </tbody></table>
+          <p>Demikian permohonan ini saya ajukan. Atas perhatian dan persetujuan Bapak/Ibu, saya ucapkan terima kasih.</p>
+          <div className="box">
             <div className="box-h">Pertimbangan dan keputusan atasan</div>
             <div className="box-b">
               <Isian lebar={90} baris={[['Catatan', f('catatan') || '................................................................'], ['Keputusan', ['Disetujui', 'Ditolak'].map((x) => <span key={x} style={{ marginRight: 18 }}>{d.status === x ? '☑' : '☐'} {x}</span>)]]} />

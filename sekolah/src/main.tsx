@@ -10,6 +10,7 @@ import { alamatLengkap } from './print'
 import { simpanSampul } from './pages/LoginSuasana'
 import { seedDemo } from './seed'
 import { adaAkun, batalkanGabungTunda, kebijakan, selesaiGabung, type Sesi } from './security/akun'
+import { lupakanSesi, pulihkanSesi, simpanSesi } from './security/lanjutSesi'
 import { pasangIdle, setSesi } from './security/sesi'
 import { ambilDariCloud } from './sinkron'
 import { DEFAULT_SEKOLAH, getState, initStore, put, tutupStore } from './store'
@@ -28,6 +29,7 @@ async function bukaData(s: Sesi, demo = false, gabung?: Gabungan) {
   const sekolah = getState().sekolah[0]
   if (sekolah) simpanSampul({ ...sekolah, alamat: alamatLengkap(sekolah) })
   setSesi(s)
+  await simpanSesi(s).catch(() => undefined) // tanpa ini tetap jalan, hanya perlu masuk lagi setelah disegarkan
   pasangIdle((await kebijakan()).idleMenit)
 }
 
@@ -35,7 +37,11 @@ function Root() {
   const [tahap, setTahap] = useState<'muat' | 'pasang' | 'masuk' | 'app'>('muat')
   const [galat, setGalat] = useState('')
   useEffect(() => {
-    const awal = () => batalkanGabungTunda().then(adaAkun).then((ada) => setTahap(ada ? 'masuk' : 'pasang')).catch((e) => setGalat(String(e)))
+    const awal = () => batalkanGabungTunda().then(adaAkun).then(async (ada) => {
+      const s = ada ? await pulihkanSesi() : undefined
+      if (s) try { await bukaData(s); return setTahap('app') } catch { lupakanSesi(); await tutupStore() }
+      setTahap(ada ? 'masuk' : 'pasang')
+    }).catch((e) => setGalat(String(e)))
     // Tampilan dilepas dulu, baru datanya dibuang
     const ulang = () => {
       flushSync(() => { setGabung(undefined); setGalat(''); setTahap('muat') })

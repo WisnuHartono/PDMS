@@ -1,6 +1,7 @@
 // Sesi login aktif + logout otomatis saat tidak ada aktivitas.
 import { useSyncExternalStore } from 'react'
 import { logAudit, type Sesi } from './akun'
+import { catatAktif, lupakanSesi } from './lanjutSesi'
 
 let sesi: Sesi | null = null
 const subs = new Set<() => void>()
@@ -22,6 +23,7 @@ export function mulaiUlang() {
 export async function keluar(alasan = 'Keluar') {
   if (sesi) await logAudit(sesi.akun.username, alasan, true).catch(() => undefined)
   sesi = null
+  lupakanSesi()
   clearTimeout(timer); pantau?.abort()
   mulaiUlang()
 }
@@ -33,6 +35,7 @@ export function pasangIdle(menit: number) {
   pantau = new AbortController()
   const { signal } = pantau
   const reset = () => {
+    catatAktif()
     clearTimeout(timer)
     timer = setTimeout(() => keluar('Keluar otomatis (tidak ada aktivitas)'), menit * 60_000)
   }

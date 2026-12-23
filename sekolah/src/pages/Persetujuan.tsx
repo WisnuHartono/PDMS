@@ -4,6 +4,7 @@ import { bidangEfektif, type RegisterDef } from '../administrasi'
 import { bolehSahkan, daftarAjuan, LABEL_AJUAN, registerSurat, sidikRapor, type Ajuan, type JenisAjuan, type StatusAjuan } from '../aturanPersetujuan'
 import { CetakItem } from '../cetakAdministrasi'
 import { RppDoc } from '../cetakRpp'
+import { useTab } from '../kelas'
 import { Isian } from '../print'
 import { RaporDoc } from '../rapor'
 import { periksaRpp } from '../rpp'
@@ -37,7 +38,7 @@ function lihat(x: Ajuan) {
   if (reg) printDoc(<CetakItem reg={reg} a={a} d={{ ...a.data, ...reg.hitung?.(a.data) }} />)
 }
 
-async function putuskan(x: Ajuan, status: Exclude<StatusAjuan, 'diajukan'>, catatan: string) {
+export async function putuskan(x: Ajuan, status: Exclude<StatusAjuan, 'diajukan'>, catatan: string) {
   const sesi = getSesi()
   if (!bolehSahkan(x.jenis, sesi, getState().sekolah[0] ?? {})) return false
   if (status !== 'disetujui' && !catatan.trim()) { toast('Tulis alasan atau catatan perbaikannya terlebih dahulu.'); return false }
@@ -62,7 +63,7 @@ async function putuskan(x: Ajuan, status: Exclude<StatusAjuan, 'diajukan'>, cata
 export default function Persetujuan() {
   const sesi = useSesi(), sekolah = useSekolah(), semua = useAjuan()
   useCol('nilai'); useCol('rapor') // tanda "berubah setelah disetujui" ikut diperbarui
-  const [tab, setTab] = useState<'tunggu' | 'riwayat'>('tunggu'), [jenis, setJenis] = useState(''), [q, setQ] = useState(''), [buka, setBuka] = useState<Ajuan | null>(null), [cuti, setCuti] = useState(false)
+  const [tab, setTab] = useTab<'tunggu' | 'riwayat'>('persetujuan', 'tunggu'), [jenis, setJenis] = useState(''), [q, setQ] = useState(''), [buka, setBuka] = useState<Ajuan | null>(null), [cuti, setCuti] = useState(false)
   const pengesah = (['RPP', 'Cuti', 'Surat', 'Rapor'] as JenisAjuan[]).filter((j) => bolehSahkan(j, sesi, sekolah)), cari = q.trim().toLowerCase()
   const hitung = (s: StatusAjuan) => semua.filter((x) => x.status === s).length
   const tampil = semua.filter((x) => (tab === 'tunggu') === (x.status === 'diajukan') && (!jenis || x.jenis === jenis) && (!cari || `${x.judul} ${x.ket} ${x.pengaju}`.toLowerCase().includes(cari)))
@@ -106,7 +107,7 @@ export default function Persetujuan() {
   )
 }
 
-function Periksa({ x, onClose }: { x: Ajuan; onClose: () => void }) {
+export function Periksa({ x, onClose }: { x: Ajuan; onClose: () => void }) {
   const [catatan, setCatatan] = useState(x.status === 'diajukan' ? '' : x.catatan ?? '')
   const kerja = async (s: Exclude<StatusAjuan, 'diajukan'>) => { if (await putuskan(x, s, catatan)) onClose() }
   return (
