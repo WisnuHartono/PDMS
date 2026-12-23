@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 import { createHash } from 'node:crypto'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { aktifkanAkses, bacaJawaban, cariBerkas, daftar, gantiAkses, rapikanTautan, tautanSah, timpa, unduh, unggah } from '../src/cloud'
+import { aktifkanAkses, bacaJawaban, cariBerkas, daftar, gantiAkses, pangkas, rapikanTautan, tautanSah, timpa, unduh, unggah } from '../src/cloud'
 import type { CloudSetting } from '../src/types'
 
 // Code.gs yang asli dijalankan dengan Drive tiruan; fetch diteruskan ke doPost, google.script.run ke simasApi.
@@ -60,6 +60,15 @@ it('menolak sandi salah, fungsi lain, berkas di luar folder, dan perebutan kunci
   expect(api({ kunci, fn: 'simasUnduh', args: ['id0'] })).toThrow('bukan bagian')
   // google.script.run hanya bisa memanggil fungsi tanpa garis bawah di akhir namanya.
   expect(Object.keys(x).filter((k) => typeof x[k] === 'function' && !k.endsWith('_')).sort()).toEqual(['doGet', 'doPost', 'simasApi', 'simasWilayah'])
+})
+it('cadangan harian lama dipangkas tanpa menyentuh data bersama', async () => {
+  await aktifkanAkses(c()); await timpa(c(), N, '{}', 'application/json')
+  for (const t of ['21', '23', '22', '20']) await timpa(c(), `simas-cadangan-2026-12-${t}.simas.json`, '{}', 'application/json')
+  await pangkas({ ...c(), simpanTerbaru: 2 })
+  expect((await daftar(c())).map((b) => b.nama).sort()).toEqual(['simas-cadangan-2026-12-22.simas.json', 'simas-cadangan-2026-12-23.simas.json', N])
+  const kunci = JSON.parse(terkirim[0]).kunci
+  expect(() => x.simasApi({ kunci, fn: 'simasPangkas', args: ['', 1] })).toThrow('tidak valid')
+  expect(() => x.simasApi({ kunci, fn: 'simasPangkas', args: ['simas-cadangan-', 0] })).toThrow('tidak valid')
 })
 it('ganti kata sandi memindahkan akses ke sandi baru', async () => {
   await aktifkanAkses(c()); await gantiAkses(c(), c('sandi-sekolah-2'))

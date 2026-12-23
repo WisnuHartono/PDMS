@@ -52,6 +52,7 @@ function simasApi(m) {
     case 'simasCari': return simasCari_(a[0]);
     case 'simasDaftar': return simasDaftar_();
     case 'simasUnduh': return simasUnduh_(a[0]);
+    case 'simasPangkas': return simasPangkas_(a[0], a[1]);
   }
   throw new Error('Permintaan tidak dikenal.');
 }
@@ -87,6 +88,16 @@ function simasDaftar_() {
   while (it.hasNext()) out.push(info_(it.next()));
   out.sort(function (a, b) { return a.waktu < b.waktu ? 1 : -1; });
   return out.slice(0, 50);
+}
+// Cadangan bertanggal yang melewati jumlah simpan dipindah ke Sampah Drive (masih bisa diambil selama 30 hari).
+function simasPangkas_(awalan, simpan) {
+  awalan = String(awalan || ''); simpan = Math.floor(Number(simpan));
+  if (!/^[\w-]+-cadangan-$/.test(awalan) || !(simpan >= 1)) throw new Error('Permintaan tidak valid.');
+  var out = [], it = folder_().getFiles();
+  while (it.hasNext()) { var f = it.next(); if (f.getName().indexOf(awalan) === 0) out.push(f); }
+  out.sort(function (a, b) { return a.getName() < b.getName() ? 1 : -1; });
+  out.slice(simpan).forEach(function (f) { f.setTrashed(true); });
+  return Math.max(0, out.length - simpan);
 }
 function simasUnduh_(id) {
   var f = DriveApp.getFileById(String(id));

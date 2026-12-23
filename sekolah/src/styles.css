@@ -2658,3 +2658,54 @@ button.pj-kartu { cursor: pointer; transition: transform .15s, box-shadow .15s; 
 .lg-aman b { white-space: nowrap; }
 @media screen and (max-width: 430px) { .topbar .brand-app .brand-teks > b { font-size: 17px !important; letter-spacing: 0 !important; white-space: nowrap; } }
 @media screen and (max-width: 375px) { .topbar .brand-app .brand-mark { width: 36px !important; height: 36px !important; } .topbar .brand-app .brand-teks > b { font-size: 15.5px !important; } }
+
+/* ---------- HP: isian dan tombol dibuat tegas ----------
+   Garis dipertegas lewat --line pada kontrolnya saja, jadi warna khusus (salah isi, status hadir, skor) tetap berlaku. */
+@media screen and (max-width: 760px) {
+  :is(.content, .modal, .lg-form) :is(button, .btn, .chip, .radio, .pick-list label, input, select, textarea):not(.doc *, .terang *) { --line: color-mix(in srgb, color-mix(in srgb, var(--accent) 35%, var(--muted)) 82%, var(--panel)); --line-2: color-mix(in srgb, color-mix(in srgb, var(--accent) 35%, var(--muted)) 60%, var(--panel)); }
+  :is(.content, .modal, .lg-form) :is(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file]), select, textarea):not(.doc *, .terang *) { border-width: 1.5px; color: var(--text); font-weight: 500; }
+  :is(.content, .modal, .lg-form) ::placeholder { color: var(--muted); font-weight: 400; opacity: 1; }
+  :is(.content, .modal, .lg-form) :is(input:not([type=checkbox], [type=radio]), select, textarea):focus { border-color: var(--accent); outline: 3px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+  :is(.content, .modal, .lg-form) :is(input[type=checkbox], input[type=radio]):not([hidden], .doc *) { accent-color: var(--accent); min-width: 20px; min-height: 20px; }
+  :is(.content, .modal, .lg-form) .field-l { color: var(--text); font-weight: 600; }
+
+  :is(.content, .modal, .lg-form) .btn { border-width: 1.5px; font-weight: 600; }
+  :is(.content, .modal, .lg-form) .btn:not(.btn-primary, .btn-danger, :disabled) { color: var(--accent-2); }
+  :is(.content, .modal, .lg-form) .btn-danger:not(:disabled) { border-color: var(--bad); }
+  :is(.content, .modal, .lg-form) .btn-ghost:not(:disabled) { border-color: var(--line); background: var(--accent-soft); }
+  :is(.content, .modal) .icon-btn { border: 1.5px solid var(--line); background: var(--panel); color: var(--accent-2); }
+  .modal-h .icon-btn { min-width: 38px; min-height: 38px; margin-right: 0; border-color: currentColor; border-radius: 8px; background: transparent; color: inherit; }
+  /* Belum bisa ditekan: abu-abu dengan tulisan terbaca, tidak dipudarkan. */
+  :is(.content, .modal, .lg-form) .btn:disabled { opacity: 1; background: #e3e7e5; border: 1.5px dashed #7f8b86; color: #4c5853; box-shadow: none; }
+
+  :is(.content, .modal) button.link { display: inline-flex; align-items: center; min-height: 36px; font-weight: 600; color: var(--accent-2); text-decoration: underline; text-underline-offset: 3px; }
+  .logo-col .btn { height: 40px; padding: 0 18px; font-size: 14px; } .logo-col { gap: 8px; }
+
+  .setelan-nav { gap: 6px; padding: 8px; }
+  .setelan-nav button { justify-content: center; min-height: 44px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .setelan-nav button.on { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .subtabs { gap: 6px; padding-bottom: 8px; }
+  .subtabs button { border: 1.5px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font-weight: 600; }
+  .subtabs button.on { border-color: var(--accent); background: var(--accent); color: #fff; }
+
+  :is(.content, .modal) { --garis-isi: color-mix(in srgb, color-mix(in srgb, var(--accent) 35%, var(--muted)) 82%, var(--panel)); }
+  .fb-menu button, .rpp-nav button { border: 1.5px solid var(--line); background: var(--panel); color: var(--text); }
+  .fb-menu button.on { border-color: var(--accent); background: var(--accent-soft); } .rpp-nav button.on { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .fb-lengkap button { border: 1.5px solid var(--line); }
+  .ph-pilih { border: 1.5px solid var(--garis-isi); } .ph-pilih [aria-pressed=true] { background: var(--accent); color: #fff; }
+  .ph-tambah { min-height: 36px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 8px; font-weight: 600; }
+
+  /* Mode gelap: hijau tombol sedikit lebih tua supaya tulisan putihnya terbaca. */
+  [data-gelap] :is(.content, .modal, .lg-form) .btn-primary:not(:disabled), [data-gelap] :is(.subtabs, .setelan-nav, .rpp-nav) button.on, [data-gelap] .ph-pilih [aria-pressed=true] { background: color-mix(in srgb, var(--accent) 78%, #000); }
+  [data-gelap] :is(.content, .modal, .lg-form) :is(.btn:not(.btn-primary, .btn-danger, :disabled), .icon-btn, button.link, .fb-menu button.on) { color: color-mix(in srgb, var(--accent-2) 45%, #fff); }
+  .page-actions > .pill { flex: none !important; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 8px; }
+}
+/* Lembar yang diperbesar melebar ke samping; bilah tombol tetap selebar layar dan tidak ikut tergeser. */
+@media screen { #print-root.open { display: grid; grid-template-columns: minmax(100%, max-content); align-content: start; touch-action: pan-x pan-y; } #print-root.open > .pp-bar { left: 0; justify-self: start; width: var(--pp-w, 100%); } }
+
+/* Cadangan harian */
+.ch-daftar { list-style: none; margin: 8px 0 0; padding: 0; max-height: 330px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.ch-daftar li { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--line); } .ch-daftar li:last-child { border-bottom: 0; }
+.ch-daftar li > span { flex: 1; min-width: 0; } .ch-daftar small { display: block; color: var(--muted); font-size: 12px; }
+.ch-kel { border: 1px solid var(--line); border-radius: 8px; margin-top: 8px; } .ch-kel summary { display: flex; align-items: center; gap: 8px; padding: 9px 10px; cursor: pointer; }
+.ch-kel ul { list-style: none; margin: 0; padding: 0 10px 8px 34px; max-height: 260px; overflow: auto; } .ch-kel li label { display: flex; align-items: center; gap: 8px; padding: 5px 0; min-height: 32px; } .ch-kel p { padding: 0 10px; }

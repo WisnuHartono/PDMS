@@ -179,6 +179,8 @@ export function LembarKertas({ children }: { children: ReactNode }) {
   return <div className="doc-preview"><div ref={asal} className="pp-asal" aria-hidden>{children}</div><div ref={salinan} className="pp-asal" aria-hidden /><div ref={out} className="pp-halaman" /></div>
 }
 
+const batasZoom = (z: number) => Math.max(0.25, Math.min(3, z))
+
 export function PrintHost() {
   const [node, setNode] = useState<ReactNode>(null)
   const [sibuk, setSibuk] = useState(false)
@@ -203,13 +205,35 @@ export function PrintHost() {
       const zl = (root.clientWidth - 48) / W
       z = m === 'auto' ? Math.min(1, zl) : m === 'lebar' ? zl : Math.min(zl, (root.clientHeight - bar - 62) / H)
     }
-    z = Math.max(0.25, Math.min(z, 3))
+    z = batasZoom(z)
     skalakan(out, z); zKini.current = z
     if (z !== zLama) root.scrollTop = atas * (z / zLama) // tetap di bagian dokumen yang sama saat zoom berubah
     setPersen(Math.round(z * 100))
   }
   const terapkanRef = useRef(terapkan); terapkanRef.current = terapkan
-  const ubahZoom = (d: number) => setZm(Math.max(0.25, Math.min(3, Math.round((zKini.current + d) * 10) / 10)))
+  /** Titik dokumen (lembar + letak di dalamnya) yang sedang berada di posisi layar x, y. */
+  const titikDi = (x: number, y: number) => {
+    const semua = Array.from(halaman.current?.querySelectorAll<HTMLElement>('.pp-kertas') ?? [])
+    const k = semua.find((e) => e.getBoundingClientRect().bottom >= y) ?? semua[semua.length - 1]
+    if (!k) return null
+    const b = k.getBoundingClientRect()
+    return { k, fx: (x - b.left) / b.width, fy: (y - b.top) / b.height }
+  }
+  /** Zoom ke z dengan titik dokumen itu tetap (atau berpindah) di posisi layar x, y. */
+  const zoomKe = (z: number, titik: ReturnType<typeof titikDi>, x: number, y: number) => {
+    const root = document.getElementById('print-root')
+    if (!root || !halaman.current || !titik) return
+    z = batasZoom(z)
+    skalakan(halaman.current, z); zKini.current = z
+    const b = titik.k.getBoundingClientRect()
+    root.scrollLeft += b.left + titik.fx * b.width - x
+    root.scrollTop += b.top + titik.fy * b.height - y
+    setPersen(Math.round(z * 100)); setZm(z)
+  }
+  const ubahZoom = (d: number) => {
+    const x = window.innerWidth / 2, y = window.innerHeight / 2
+    zoomKe(Math.round((zKini.current + d) * 10) / 10, titikDi(x, y), x, y)
+  }
   useEffect(() => { terapkanRef.current() }, [zm, node])
   useEffect(() => { setAdaKw(!!body.current?.querySelector('.doc[data-ukuran]:not(.pg-doc)')) }, [node])
   useEffect(() => { _pasangPrint((n) => setNode(n)) }, [])
@@ -233,12 +257,44 @@ export function PrintHost() {
       else if (e.key === '-') { e.preventDefault(); ubahZoom(-0.1) }
       else if (e.key === '0') { e.preventDefault(); setZm(1) }
     }
-    const roda = (e: WheelEvent) => { if (e.ctrlKey) { e.preventDefault(); ubahZoom(e.deltaY < 0 ? 0.1 : -0.1) } }
-    const ubahUkuran = () => { if (typeof zmRef.current !== 'number') terapkanRef.current() }
+    // Ctrl + roda mouse; cubitan di touchpad juga datang sebagai wheel + ctrlKey dengan langkah yang jauh lebih kecil.
+    const roda = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return
+      e.preventDefault()
+      const d = Math.max(-12, Math.min(12, e.deltaMode ? e.deltaY * 16 : e.deltaY))
+      zoomKe(zKini.current * Math.exp(-d * 0.01), titikDi(e.clientX, e.clientY), e.clientX, e.clientY)
+    }
+    // Cubit dua jari: selama jari bergerak hanya digambar dengan transform (ringan di HP), ukuran lembar diterapkan saat jari diangkat.
+    let cubit: { jarak: number; x0: number; y0: number; x: number; y: number; z: number; titik: ReturnType<typeof titikDi> } | null = null
+    const ukurJari = (t: TouchList) => ({ jarak: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 })
+    const jariTurun = (e: TouchEvent) => {
+      if (e.touches.length !== 2 || cubit || !halaman.current) return
+      const u = ukurJari(e.touches), b = halaman.current.getBoundingClientRect()
+      cubit = { ...u, x0: u.x, y0: u.y, z: zKini.current, titik: titikDi(u.x, u.y) }
+      halaman.current.style.transformOrigin = `${u.x - b.left}px ${u.y - b.top}px`
+    }
+    const jariGeser = (e: TouchEvent) => {
+      if (!cubit || e.touches.length !== 2 || !halaman.current) return
+      if (e.cancelable) e.preventDefault()
+      const u = ukurJari(e.touches)
+      cubit.x = u.x; cubit.y = u.y; cubit.z = batasZoom(zKini.current * u.jarak / Math.max(1, cubit.jarak))
+      halaman.current.style.transform = `translate(${u.x - cubit.x0}px, ${u.y - cubit.y0}px) scale(${cubit.z / zKini.current})`
+      setPersen(Math.round(cubit.z * 100))
+    }
+    const jariAngkat = (e: TouchEvent) => {
+      if (!cubit || e.touches.length >= 2) return
+      const c = cubit; cubit = null
+      if (halaman.current) { halaman.current.style.transform = ''; halaman.current.style.transformOrigin = '' }
+      zoomKe(c.z, c.titik, c.x, c.y)
+    }
+    const ubahUkuran = () => { root?.style.setProperty('--pp-w', `${root.clientWidth}px`); if (typeof zmRef.current !== 'number') terapkanRef.current() }
+    ubahUkuran()
     window.addEventListener('keydown', k); window.addEventListener('keydown', kz); window.addEventListener('resize', ubahUkuran)
     root?.addEventListener('wheel', roda, { passive: false })
+    root?.addEventListener('touchstart', jariTurun, { passive: true }); root?.addEventListener('touchmove', jariGeser, { passive: false })
+    root?.addEventListener('touchend', jariAngkat); root?.addEventListener('touchcancel', jariAngkat)
     document.body.classList.add('pratinjau')
-    return () => { window.removeEventListener('keydown', k); window.removeEventListener('keydown', kz); window.removeEventListener('resize', ubahUkuran); root?.removeEventListener('wheel', roda); document.body.classList.remove('pratinjau') }
+    return () => { window.removeEventListener('keydown', k); window.removeEventListener('keydown', kz); window.removeEventListener('resize', ubahUkuran); root?.removeEventListener('wheel', roda); root?.removeEventListener('touchstart', jariTurun); root?.removeEventListener('touchmove', jariGeser); root?.removeEventListener('touchend', jariAngkat); root?.removeEventListener('touchcancel', jariAngkat); document.body.classList.remove('pratinjau') }
   }, [node])
 
   // Pratinjau berupa lembar-lembar kertas sesuai ukuran terpilih: isi dokumen dipotong per halaman di batas baris/paragraf
@@ -329,7 +385,7 @@ export function PrintHost() {
           <div className="pp-aksi">
             {adaKw && <select className="pp-ukuran" aria-label="Ukuran kwitansi" value={ukuranKw} onChange={(e) => setUkuranKw(e.target.value as UkuranKw)}>{Object.entries(UKURAN_KW).map(([v, u]) => <option key={v} value={v}>{u.nama}</option>)}</select>}
             <Btn kind="ghost" onClick={() => ubahZoom(-0.1)} title="Perkecil (Ctrl −)">−</Btn>
-            <Btn kind="ghost" onClick={() => setZm(1)} title="Ukuran asli (Ctrl 0)">{persen}%</Btn>
+            <Btn kind="ghost" onClick={() => setZm(1)} title="Ukuran asli (Ctrl 0). Zoom juga bisa dengan Ctrl + roda mouse atau cubit dua jari.">{persen}%</Btn>
             <Btn kind="ghost" onClick={() => ubahZoom(0.1)} title="Perbesar (Ctrl +)">+</Btn>
             <Btn kind="ghost" onClick={() => setZm('lebar')}>Fit lebar</Btn>
             <Btn kind="ghost" onClick={() => setZm('halaman')}>Fit halaman</Btn>

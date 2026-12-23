@@ -155,6 +155,7 @@ export function exportJson(): string {
 
 /** Cadangan terenkripsi: data dikunci dengan kata sandi cadangan (Argon2id → AES-256-GCM). */
 export const exportTerenkripsi = (sandi: string): Promise<string> => kunciPaket(JSON.parse(exportJson()), sandi)
+export const kunciCadangan = (data: Partial<Data>, sandi: string) => kunciPaket({ app: 'simas-sekolah', version: 1, exportedAt: new Date().toISOString(), data }, sandi)
 async function kunciPaket(isi_: unknown, sandi: string, luar: object = {}): Promise<string> {
   const kdf = await kdfBaru()
   const { kek } = await turunkan(sandi, kdf)

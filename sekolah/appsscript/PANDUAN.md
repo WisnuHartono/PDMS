@@ -48,6 +48,7 @@ Lisensi cukup dimasukkan sekali di perangkat utama. Perangkat lain ikut berlisen
 ## Keamanan
 - Siapa pun yang tahu tautannya bisa membuka halaman Jejak Tumbuh, tetapi data sekolah hanya bisa diambil dengan kata sandi enkripsi. Pakai kata sandi yang panjang dan jangan ditulis di tempat umum.
 - Data disimpan terenkripsi di folder **SIMAS Cadangan** pada Google Drive pemilik skrip. Kata sandinya tidak pernah dikirim ke Google.
+- Cadangan harian ke Google Drive: di satu perangkat admin buka **Pengaturan › Data & Cadangan**, pilih **Cadangan berkala ke cloud: Harian**, lalu Simpan. Berkas bertanggal masuk ke folder "SIMAS Cadangan"; yang melewati batas "Simpan terbaru" dipindah ke Sampah Drive (perlu `Code.gs` terbaru).
 - Mengganti kata sandi enkripsi di perangkat utama memutus perangkat lain sampai sandi barunya diisi.
 - Bila kata sandi enkripsi terdaftar salah atau lupa: di editor hapus garis bawah pada nama fungsi `resetKunci_`, simpan, pilih fungsi itu, tekan **Jalankan**, lalu kembalikan garis bawahnya. Setelah itu buka Jejak Tumbuh di perangkat utama sampai **Tersinkron**.
 - Akun Google Workspace sekolah kadang melarang akses **Siapa saja**. Bila pilihannya tidak ada, minta admin Workspace mengizinkannya atau pasang proyek ini dengan akun Gmail biasa.

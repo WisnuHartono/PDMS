@@ -1,8 +1,8 @@
 import { mulaiTabelHp } from './tabelHp'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Icon } from './icons'
-import { buangSampahLama, exportTerenkripsi, pantauHapus, pasangPenghapus, pulihkanSampah, put, useCol, useSekolah } from './store'
-import { awalanBerkas, jatuhTempo, unggah } from './cloud'
+import { buangSampahLama, pantauHapus, pasangPenghapus, pulihkanSampah, useCol, useSekolah } from './store'
+import { mulaiCadanganHarian } from './salinanHarian'
 import { mulaiSinkron, sinkronSekarang } from './sinkron'
 import { LampuKoneksi } from './koneksi'
 import { Avatar, Btn, IkonHalaman, KonfirmasiHost, Nav, ToastHost, tawarkanUrung, toast, type AsalNav, type PageId } from './ui'
@@ -130,19 +130,7 @@ export default function App() {
   useEffect(() => { terapkanHuruf(tampilanDari({ tampilan: sekolah.tampilan })) }, [sekolah.tampilan])
   useEffect(() => { void terapkanTandaAir(sekolah.logo, tampilanDari({ tampilan: sekolah.tampilan }), sekolah.nama, kertasDari(sekolah)) }, [sekolah.logo, sekolah.nama, sekolah.tampilan, sekolah.ukuranKertas])
   useEffect(() => { terapkanPengaman(tampilanDari({ tampilan: sekolah.tampilan }), [sekolah.nama, sekolah.npsn && `NPSN ${sekolah.npsn}`, 'DOKUMEN ASLI'].filter(Boolean).join(' • '), kertasDari(sekolah), (j) => adaTandaAirTengah(sekolah.tampilan, sekolah.logo, j)) }, [sekolah.nama, sekolah.npsn, sekolah.logo, sekolah.tampilan, sekolah.ukuranKertas])
-  // Cadangan otomatis terenkripsi (folder / WebDAV) saat aplikasi dibuka bila sudah waktunya
-  const [otoJalan, setOtoJalan] = useState(false)
-  useEffect(() => {
-    const c = sekolah.cloud
-    if (otoJalan || !c || !jatuhTempo(c)) return
-    setOtoJalan(true)
-    void (async () => {
-      let hasil: string
-      try { await unggah(c, `${awalanBerkas(c)}-cadangan-${new Date().toISOString().slice(0, 10)}.simas.json`, await exportTerenkripsi(c.sandiOto!), 'application/json'); hasil = 'Otomatis: berhasil' }
-      catch (e) { hasil = `Otomatis: gagal (${(e as Error).message})` }
-      await put('sekolah', { ...sekolah, cloud: { ...c, terakhir: hasil.includes('berhasil') ? new Date().toISOString() : c.terakhir, hasilTerakhir: hasil } })
-    })()
-  }, [sekolah, otoJalan])
+  useEffect(mulaiCadanganHarian, [])
   // Sinkronisasi otomatis ke cloud (saat online) dengan penyimpanan lokal sebagai sumber utama
   useEffect(() => {
     pasangPenghapus(() => getSesi()?.akun.nama)

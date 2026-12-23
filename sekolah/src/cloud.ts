@@ -368,9 +368,19 @@ export async function uji(c: CloudSetting): Promise<string> {
 
 // ---------- Cadangan otomatis ----------
 export const HARI = { harian: 1, mingguan: 7 } as const
+/** Jadwal harian terakhir yang sudah lewat: hari ini pada jam itu, atau kemarin bila jamnya belum tiba. */
+export function slotTerakhir(jam = '15:00', ref = new Date()) {
+  const [j, m] = jam.split(':').map(Number), d = new Date(ref)
+  d.setHours(j || 0, m || 0, 0, 0)
+  if (d > ref) d.setDate(d.getDate() - 1)
+  return d
+}
 export function jatuhTempo(c: CloudSetting | undefined, ref = new Date()) {
   if (!c || !c.otomatis || c.otomatis === 'mati' || !c.sandiOto || c.sandiOto.length < 12) return false
-  if (c.tujuan !== 'folder' && c.tujuan !== 'webdav') return false // Google Drive butuh persetujuan interaktif
+  if (c.tujuan === 'lokal' || c.tujuan === 'gdrive') return false // Google Drive butuh persetujuan interaktif
   if (!c.terakhir) return true
+  if (c.otomatis === 'harian') return Date.parse(c.terakhir) < slotTerakhir(c.jamCadangan, ref).getTime()
   return ref.getTime() - Date.parse(c.terakhir) >= HARI[c.otomatis] * 864e5 - 36e5
 }
+/** Google Drive sekolah: cadangan bertanggal yang melewati batas dipindah ke Sampah Drive. Code.gs lama belum mengenalnya; berkas lama dibiarkan. */
+export const pangkas = async (c: CloudSetting) => { await skrip(c)?.('simasPangkas', `${awalanBerkas(c)}-cadangan-`, c.simpanTerbaru ?? 10).catch(() => undefined) }

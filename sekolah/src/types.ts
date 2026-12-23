@@ -457,11 +457,15 @@ export interface CloudSetting {
   sinkron?: boolean
   /** Kata sandi cadangan untuk cadangan otomatis (disimpan di perangkat ini). */
   sandiOto?: string
+  /** Salinan harian di perangkat ini: aktif kecuali dimatikan. Jam (HH:MM) juga dipakai cadangan harian ke cloud. */
+  harianMati?: boolean
+  jamCadangan?: string
+  simpanHarian?: number
   terakhir?: string
   hasilTerakhir?: string
   /** Waktu cadangan terakhir kali berhasil diuji. */
   diuji?: string
-  /** Jumlah cadangan otomatis yang disimpan di folder/WebDAV sebelum yang lama dihapus (folder saja). */
+  /** Jumlah cadangan otomatis yang disimpan di folder atau Google Drive sekolah sebelum yang lama dihapus. */
   simpanTerbaru?: number
 }
 

@@ -5,8 +5,9 @@ import { ambilDariCloud, gabungCloud, lupakanCloud, sinkronSekarang, timpaCloud,
 import { LampuKoneksi } from '../koneksi'
 import { IsianLokasi, TUJUAN, tujuanTersedia, lokasiLengkap } from '../lokasiCloud'
 import { TempatSampah } from '../TempatSampah'
+import { BukaSalinan, CadanganHarian, type Salinan } from '../CadanganHarian'
 import { seedDemo } from '../seed'
-import { DEFAULT_SEKOLAH, cadanganTerenkripsi, exportTerenkripsi, getSekolah, getState, importJson, put, resetAll, ujiCadangan, useSekolah, type HasilUji } from '../store'
+import { DEFAULT_SEKOLAH, bukaPaket, cadanganTerenkripsi, kunciCadangan, exportTerenkripsi, getSekolah, getState, importJson, put, resetAll, ujiCadangan, useSekolah, type HasilUji } from '../store'
 import type { CloudSetting, TujuanCadangan } from '../types'
 import { Btn, Card, Field, toast, tanya } from '../ui'
 import { download, fmtTanggal, readFileAsText, today } from '../util'
@@ -32,6 +33,7 @@ export default function DataCadangan() {
   const [sandi, setSandi] = useState('')
   const [pilihan, setPilihan] = useState<BerkasCloud[] | null>(null)
   const [lembarDipilih, setLembarDipilih] = useState('')
+  const [salinan, setSalinan] = useState<Salinan | null>(null)
   const [pemisah, setPemisah] = useState<';' | ','>(';')
   const fileRef = useRef<HTMLInputElement>(null), ujiRef = useRef<HTMLInputElement>(null)
   const [hasilUji, setHasilUji] = useState<{ sumber: string; h?: HasilUji; galat?: string } | null>(null)
@@ -63,6 +65,11 @@ export default function DataCadangan() {
 
   return (
     <div className="dc">
+      <CadanganHarian onBuka={setSalinan} />
+      {salinan && <BukaSalinan salinan={salinan} onTutup={() => setSalinan(null)} onUnduh={() => jalan('salin', async () => {
+        if (kunci.length < 12) throw new Error('isi dulu kata sandi cadangan (min. 12 karakter) pada kartu Cadangan terenkripsi.')
+        download(`${awalanBerkas(c)}-${salinan.nama.replace(/[^\w]+/g, '-')}.simas.json`, await kunciCadangan(salinan.data, kunci), 'application/json'); toast('Salinan diunduh, terkunci dengan kata sandi cadangan')
+      })} />}
       <Card title="Data bersama & lokasi cloud" className="mb">
         <div className="dc-status">
           <LampuKoneksi />
@@ -168,20 +175,20 @@ export default function DataCadangan() {
                 <table className="tbl"><thead><tr><th>Berkas</th><th>Waktu</th><th>Ukuran</th><th /></tr></thead><tbody>
                   {pilihan.map((b) => (
                     <tr key={b.id}><td>{b.nama}</td><td className="nowrap">{b.waktu ? fmtTanggal(b.waktu.slice(0, 10)) : '-'}</td><td>{ukuran(b.ukuran)}</td>
-                      <td className="row-actions"><Btn kind="ghost" disabled={!!sibuk} onClick={() => jalan('ujicad', () => jalanUji(`Berkas ${b.nama}`, () => unduh(c, b)))}>Uji</Btn><Btn kind="ghost" disabled={!!sibuk} onClick={() => jalan('unduh', async () => { await pulihkan(await unduh(c, b)); setPilihan(null) })}>Pulihkan</Btn></td></tr>
+                      <td className="row-actions"><Btn kind="ghost" disabled={!!sibuk} onClick={() => jalan('buka', async () => { if (!kunci) throw new Error('isi kata sandi cadangan terlebih dahulu.'); setSalinan({ nama: b.nama, data: (await bukaPaket(await unduh(c, b), kunci)).data }) })}>Buka</Btn><Btn kind="ghost" disabled={!!sibuk} onClick={() => jalan('ujicad', () => jalanUji(`Berkas ${b.nama}`, () => unduh(c, b)))}>Uji</Btn><Btn kind="ghost" disabled={!!sibuk} onClick={() => jalan('unduh', async () => { await pulihkan(await unduh(c, b)); setPilihan(null) })}>Pulihkan</Btn></td></tr>
                   ))}
                 </tbody></table>
               )}
             </div>
           )}
           <div className="filters dc-gap">
-            <label className="small">Cadangan berkala:&nbsp;
-              <select value={c.otomatis ?? 'mati'} disabled={c.tujuan !== 'folder' && c.tujuan !== 'webdav'} onChange={(e) => ubah({ otomatis: e.target.value as CloudSetting['otomatis'] })}><option value="mati">Mati</option><option value="harian">Harian</option><option value="mingguan">Mingguan</option></select>
+            <label className="small">Cadangan berkala ke cloud:&nbsp;
+              <select value={c.otomatis ?? 'mati'} disabled={c.tujuan === 'lokal' || c.tujuan === 'gdrive'} onChange={(e) => ubah({ otomatis: e.target.value as CloudSetting['otomatis'] })}><option value="mati">Mati</option><option value="harian">Harian</option><option value="mingguan">Mingguan</option></select>
             </label>
-            {c.tujuan === 'folder' && <label className="small">Simpan terbaru&nbsp;<input type="number" min={1} max={100} style={{ width: 60 }} value={c.simpanTerbaru ?? 10} onChange={(e) => ubah({ simpanTerbaru: Math.max(1, Number(e.target.value) || 10) })} /></label>}
+            {(c.tujuan === 'folder' || c.tujuan === 'hub' || c.tujuan === 'appsscript') && <label className="small">Simpan terbaru&nbsp;<input type="number" min={1} max={100} style={{ width: 60 }} value={c.simpanTerbaru ?? 10} onChange={(e) => ubah({ simpanTerbaru: Math.max(1, Number(e.target.value) || 10) })} /></label>}
             <Btn disabled={!berubah} onClick={async () => { await simpanC(); toast('Disimpan') }}>Simpan</Btn>
           </div>
-          <p className="small muted">Cadangan berkala (riwayat berkas bertanggal) hanya untuk Folder/WebDAV dan memakai kata sandi enkripsi di atas. Terakhir: {tersimpan.terakhir ? `${fmtTanggal(tersimpan.terakhir.slice(0, 10))} · ${tersimpan.hasilTerakhir ?? ''}` : 'belum ada'}{jatuhTempo(tersimpan) ? ' · segera dijalankan' : ''}</p>
+          <p className="small muted">Cadangan berkala membuat satu berkas bertanggal di lokasi cloud pada jam cadangan harian, dikunci dengan kata sandi enkripsi di atas. Cukup aktifkan di satu perangkat admin. Google Drive dengan Client ID belum didukung. Terakhir: {tersimpan.terakhir ? `${fmtTanggal(tersimpan.terakhir.slice(0, 10))} · ${tersimpan.hasilTerakhir ?? ''}` : 'belum ada'}{jatuhTempo(tersimpan) ? ' · segera dijalankan' : ''}</p>
         </Card>
       </div>
 
