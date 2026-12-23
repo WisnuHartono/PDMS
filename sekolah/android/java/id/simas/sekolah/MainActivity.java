@@ -34,14 +34,18 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import org.json.JSONObject;
 
-/** SIMAS untuk Android: seluruh aplikasi ada di dalam APK (assets), data bersama lewat Penghubung.gs. */
+/** SIMAS untuk Android: seluruh aplikasi ada di dalam APK (assets), data bersama lewat tautan Google Script sekolah. */
 public class MainActivity extends Activity {
   // Domain khusus Android untuk isi lokal; tidak pernah diakses ke internet karena dicegat di bawah.
   private static final String ASAL = "https://appassets.androidplatform.net/";
@@ -194,6 +198,38 @@ public class MainActivity extends Activity {
         Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mime.isEmpty() ? "application/octet-stream" : mime).putExtra(Intent.EXTRA_TITLE, nama);
         try { startActivityForResult(i, SIMPAN_BERKAS); } catch (ActivityNotFoundException e) { pesan("HP ini tidak punya pengelola berkas."); }
       } });
+    }
+
+    /** POST ke Google Script; jawabannya berupa pengalihan ke googleusercontent.com. */
+    @JavascriptInterface public void kirim(final String id, final String url, final String isi) {
+      new Thread(new Runnable() { @Override public void run() {
+        int status = 0; String teks;
+        try {
+          if (!url.startsWith("https://script.google.com/")) throw new IOException("alamat tidak diizinkan");
+          HttpURLConnection k = (HttpURLConnection) new URL(url).openConnection();
+          k.setConnectTimeout(20000); k.setReadTimeout(60000);
+          k.setInstanceFollowRedirects(false); k.setRequestMethod("POST"); k.setDoOutput(true); k.setRequestProperty("Content-Type", "text/plain;charset=utf-8");
+          byte[] b = isi.getBytes("UTF-8");
+          k.setFixedLengthStreamingMode(b.length);
+          try (OutputStream o = k.getOutputStream()) { o.write(b); }
+          status = k.getResponseCode();
+          // Badan permintaan yang dialirkan tidak bisa diulang, jadi pengalihan jawaban diambil sendiri dengan GET.
+          for (int n = 0; n < 5 && status / 100 == 3; n++) {
+            URL baru = new URL(k.getURL(), k.getHeaderField("Location"));
+            if (!"https".equals(baru.getProtocol())) throw new IOException("pengalihan tidak aman");
+            k.disconnect();
+            k = (HttpURLConnection) baru.openConnection();
+            k.setConnectTimeout(20000); k.setReadTimeout(60000);
+            status = k.getResponseCode();
+          }
+          InputStream in = status >= 400 ? k.getErrorStream() : k.getInputStream();
+          ByteArrayOutputStream o = new ByteArrayOutputStream();
+          if (in != null) { byte[] c = new byte[65536]; for (int n; (n = in.read(c)) > 0; ) o.write(c, 0, n); in.close(); }
+          teks = o.toString("UTF-8");
+        } catch (IOException | RuntimeException e) { status = 0; teks = e.getClass().getSimpleName(); }
+        final String js = "window.__simasBalas['" + id.replaceAll("\\W", "") + "'](" + status + "," + JSONObject.quote(teks) + ")";
+        runOnUiThread(new Runnable() { @Override public void run() { web.evaluateJavascript(js, null); } });
+      } }).start();
     }
 
     @JavascriptInterface public void cetak(final String judul, final boolean mendatar) {

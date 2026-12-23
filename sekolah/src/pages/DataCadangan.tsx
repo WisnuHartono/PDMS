@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { adaAppsScript, adaDesktop, awalanBerkas, daftar, folderSiap, izinkanFolder, googleTerhubung, hubungkanGoogle, jatuhTempo, KOSONG, putusGoogle, siapkanFolderBersama, unduh, unggah, uji, type BerkasCloud } from '../cloud'
+import { adaDesktop, aktifkanAkses, awalanBerkas, daftar, folderSiap, gantiAkses, izinkanFolder, googleTerhubung, hubungkanGoogle, jatuhTempo, KOSONG, putusGoogle, unduh, unggah, uji, type BerkasCloud } from '../cloud'
 import { MIME_XLSX, NAMA_KOLEKSI, buatXlsx, buatZip, csvDari, susunLembar } from '../ekspor'
 import { ambilDariCloud, gabungCloud, lupakanCloud, sinkronSekarang, timpaCloud, useStatusSinkron } from '../sinkron'
 import { LampuKoneksi } from '../koneksi'
@@ -30,7 +30,6 @@ export default function DataCadangan() {
   useEffect(() => { if (tersimpan.tujuan === 'folder') void folderSiap(tersimpan).then(setIzinFolder) }, [tersimpan.tujuan, tersimpan.folder, st.fase])
   const [sibuk, setSibuk] = useState('')
   const [sandi, setSandi] = useState('')
-  const [folderUrl, setFolderUrl] = useState('')
   const [pilihan, setPilihan] = useState<BerkasCloud[] | null>(null)
   const [lembarDipilih, setLembarDipilih] = useState('')
   const [pemisah, setPemisah] = useState<';' | ','>(';')
@@ -42,7 +41,8 @@ export default function DataCadangan() {
   const simpanC = async (p: Partial<CloudSetting> = {}) => {
     const n = { ...c, ...p }
     // lokasi lain berarti berkas lain: mulai mengenali isinya dari awal
-    if ((['tujuan', 'folder', 'subfolder', 'davUrl', 'davUser', 'gClientId'] as const).some((k) => (n[k] ?? '') !== (tersimpan[k] ?? ''))) lupakanCloud()
+    if ((['tujuan', 'folder', 'subfolder', 'davUrl', 'davUser', 'gClientId', 'hub'] as const).some((k) => (n[k] ?? '') !== (tersimpan[k] ?? ''))) lupakanCloud()
+    await gantiAkses(tersimpan, n)
     await put('sekolah', { ...sekolah, cloud: n })
   }
   const jalan = async (nama: string, f: () => Promise<void>) => {
@@ -94,24 +94,18 @@ export default function DataCadangan() {
           </>}
         </div>
         <div className="filters">
-          <Btn kind="primary" disabled={!berubah} onClick={async () => { await simpanC(); toast('Pengaturan disimpan') }}>Simpan</Btn>
-          {(c.tujuan === 'webdav' || c.tujuan === 'folder' || c.tujuan === 'appsscript' || c.tujuan === 'hub' || (c.tujuan === 'gdrive' && gOk)) && <Btn disabled={!!sibuk} onClick={() => jalan('uji', async () => { await simpanC(); toast(await uji(c)) })}>{sibuk === 'uji' ? 'Menguji…' : 'Uji koneksi'}</Btn>}
+          <Btn kind="primary" disabled={!berubah} onClick={() => jalan('simpan', async () => { await simpanC(); toast('Pengaturan disimpan') })}>Simpan</Btn>
+          {(c.tujuan === 'webdav' || c.tujuan === 'folder' || c.tujuan === 'appsscript' || c.tujuan === 'hub' || (c.tujuan === 'gdrive' && gOk)) && <Btn disabled={!!sibuk} onClick={() => jalan('uji', async () => { await simpanC(); await aktifkanAkses(c); toast(await uji(c)) })}>{sibuk === 'uji' ? 'Menguji…' : 'Uji koneksi'}</Btn>}
           {c.tujuan === 'gdrive' && gOk && <><em className="pill ok">Google terhubung</em><Btn kind="ghost" onClick={() => { putusGoogle(); setGOk(false); toast('Izin Google dicabut') }}>Putuskan</Btn></>}
           {c.tujuan === 'gdrive' && !gOk && <Btn disabled={!c.gClientId || !!sibuk} onClick={() => jalan('g', async () => { await simpanC(); await hubungkanGoogle(c.gClientId!); setGOk(true); toast('Google Drive terhubung') })}>Hubungkan Google Drive</Btn>}
         </div>
-        {c.tujuan === 'appsscript' && adaAppsScript() && (
-          <div className="filters">
-            <Btn disabled={!!sibuk} onClick={() => jalan('fb', async () => setFolderUrl((await siapkanFolderBersama()).url))}>{sibuk === 'fb' ? 'Menyiapkan…' : 'Siapkan folder bersama'}</Btn>
-            {folderUrl ? <span className="small">Buka <a href={folderUrl} target="_blank" rel="noreferrer">folder ini</a>, tekan Bagikan, lalu tambahkan email guru sebagai <b>Editor</b>.</span> : <span className="small muted">Sekali saja oleh pemilik Apps Script, agar semua akun Google memakai data yang sama.</span>}
-          </div>
-        )}
         <details className="dc-det">
           <summary>Cara kerja &amp; panduan penyambungan</summary>
           <p className="small"><b>Cara kerja.</b> Data tersimpan lebih dulu di perangkat ini, sehingga aplikasi tetap bisa dipakai tanpa internet. Saat online, perubahan digabungkan dengan satu berkas terenkripsi di cloud: dikirim ±10 detik setelah Anda menyimpan, dan perubahan dari perangkat lain diterima sekitar satu menit sekali. Dua orang yang mengisi siswa atau isian berbeda tidak saling menimpa; bila isian yang sama diubah berdua, perubahan terakhir yang dipakai.</p>
           <p className="small"><b>Menambah perangkat atau guru.</b> Buat akunnya di <i>Akun &amp; Keamanan</i>, tunggu status Tersinkron, lalu di perangkat baru pilih <b>Gabung ke data bersama</b> pada halaman pemasangan pertama. Isi lokasi dan kata sandi enkripsi yang sama, kemudian masuk dengan akun tersebut. Setiap perangkat yang bergabung menyimpan salinan seluruh data sekolah (terenkripsi), jadi gabungkan hanya perangkat yang dipercaya. Google Drive (versi web) hanya bisa dipakai bersama dengan akun Google yang sama.</p>
           {c.tujuan === 'lokal' && <p className="small">Pilih tujuan cloud di atas untuk mengaktifkan sinkronisasi. Dengan “Lokal”, cadangan hanya diunduh sebagai berkas.</p>}
           {c.tujuan === 'folder' && <ol className="small"><li>Tekan “Pilih folder…” dan tentukan lokasi bebas: folder biasa, flashdisk/hard disk eksternal, atau folder jaringan. Subfolder dan awalan nama berkas bisa disesuaikan.</li><li>Ingin otomatis naik ke cloud? Pilih folder di dalam <i>Google Drive untuk desktop</i>, OneDrive, atau Dropbox; aplikasi sinkronisasinya yang mengunggah, tanpa SIMAS mengetahui sandi akun Anda.</li><li>Di browser (Chrome/Edge) izin akses folder berlaku per sesi dan perlu disetujui lagi saat dibuka ulang (tombol “Izinkan akses folder”). Aplikasi Windows tidak memerlukannya.</li></ol>}
-          {c.tujuan === 'hub' && <p className="small">Kode sambungan dibuat admin sekolah dengan <b>Penghubung SIMAS</b> (folder <code>Penghubung</code> di paket Google Script). Data tersimpan di folder “SIMAS Cadangan” pada Google Drive admin, tanpa login Google di perangkat ini.</p>}
+          {(c.tujuan === 'hub' || c.tujuan === 'appsscript') && <p className="small">Web, APK, dan aplikasi Windows memakai tautan <code>…/exec</code> yang sama. Di HP: <b>Gabung ke data bersama</b>, tempel tautan itu, lalu isi kata sandi enkripsi. Data tersimpan di folder “SIMAS Cadangan” pada Google Drive admin, dan guru tidak perlu login Google.</p>}
           {c.tujuan === 'gdrive' && <>
             <ol className="small">
               <li>Buka <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noreferrer">Google Cloud Console</a>, buat proyek (mis. “SIMAS Sekolah”).</li>

@@ -3,7 +3,7 @@ import { Icon } from '../icons'
 import { IdentitasSekolah, Suasana } from './LoginSuasana'
 import { TombolGoogle } from './ProfilForm'
 import { googleTerhubung, hubungkanGoogle } from '../cloud'
-import { lokasiAwal, LokasiBersama, lokasiLengkap } from '../lokasiCloud'
+import { lokasiAwal, LokasiBersama, lokasiLengkap, kekurangan } from '../lokasiCloud'
 import { bacaBersama } from '../sinkron'
 import type { CloudSetting } from '../types'
 import { cekSandi, gantiSandi, kebijakan, kekuatan, masuk, masukGoogle, pasangAwal, pasangDariPaket, type PaketAkun, pulihkan, sandiKedaluwarsa, type HasilLogin, type Sesi } from '../security/akun'
@@ -70,7 +70,10 @@ function Gabung({ onSelesai, onBatal }: { onSelesai: (g: Gabungan) => void; onBa
   const ubah = (p: Partial<CloudSetting>) => setC((o) => ({ ...o, ...p }))
   const sandi = c.sandiOto ?? ''
   const kirim = async (e: FormEvent) => {
-    e.preventDefault(); setErr(''); setBusy(true)
+    e.preventDefault()
+    const kurang = kekurangan(c) || (sandi.length < 12 ? 'Kata sandi enkripsi minimal 12 karakter. Samakan dengan yang ada di perangkat utama.' : '')
+    if (kurang) return setErr(kurang)
+    setErr(''); setBusy(true)
     try {
       if (c.tujuan === 'gdrive' && !googleTerhubung()) await hubungkanGoogle(c.gClientId!)
       const { waktu, paket } = await bacaBersama(c)
@@ -80,11 +83,11 @@ function Gabung({ onSelesai, onBatal }: { onSelesai: (g: Gabungan) => void; onBa
   }
   return (
     <Layar nyala={bagian(lokasiLengkap(c), sandi.length >= 12)} buka={busy} judul="Gabung ke data bersama" sub="Pakai lokasi dan kata sandi enkripsi yang sama dengan perangkat utama (Pengaturan, Data & Cadangan).">
-      <form onSubmit={kirim} className="auth-form">
+      <form onSubmit={kirim} className="auth-form" noValidate>
         <LokasiBersama c={c} ubah={ubah} />
         <SandiInput id="sb" label="Kata sandi enkripsi" value={sandi} onChange={(v) => ubah({ sandiOto: v })} autoComplete="off" />
         <Galat err={err} />
-        <button className="btn btn-primary wide" disabled={busy || sandi.length < 12 || !lokasiLengkap(c)}>{busy ? 'Mengambil data…' : 'Sambungkan perangkat ini'}</button>
+        <button className="btn btn-primary wide" disabled={busy}>{busy ? 'Mengambil data…' : 'Sambungkan perangkat ini'}</button>
         <button type="button" className="btn btn-ghost" disabled={busy} onClick={onBatal}>Kembali</button>
       </form>
     </Layar>

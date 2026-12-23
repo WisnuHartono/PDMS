@@ -2,6 +2,7 @@
 interface Jembatan {
   simpanMulai(): boolean; simpanIsi(b64: string): boolean; simpanSelesai(nama: string, mime: string): void
   cetak(judul: string, mendatar: boolean): void
+  kirim(id: string, url: string, isi: string): void
   izinNotif(): NotificationPermission; mintaNotif(): void; notif(judul: string, isi: string): void
   nfcAda(): boolean; nfcMulai(): boolean; nfcHenti(): void
 }
@@ -21,6 +22,14 @@ export async function simpanHp(nama: string, blob: Blob, j = hp!): Promise<void>
   j.simpanSelesai(nama, blob.type.split(';')[0])
 }
 export const adaHp = () => !!hp
+
+let nomor = 0
+/** Kirim ke Google Script lewat jaringan Android, supaya jawaban kesalahannya bisa dibaca (di browser tertutup CORS). */
+export const kirimHp = (url: string, isi: string) => new Promise<{ status: number; teks: string }>((ok, gagal) => {
+  const id = `k${++nomor}`, t = (g.__simasBalas ??= {}) as Record<string, (status: number, teks: string) => void>
+  t[id] = (status, teks) => { delete t[id]; if (status) ok({ status, teks }); else gagal(new Error(`HP tidak dapat menghubungi Google. Periksa internet. (${teks})`)) }
+  hp.kirim(id, url, isi)
+})
 
 if (hp) {
   document.documentElement.classList.add('hp-app')

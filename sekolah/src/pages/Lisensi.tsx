@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { aktifkanSerial, hitungStatus, type StatusLisensi } from '../lisensi'
 import { adaAppsScript, googleTerhubung, hubungkanGoogle, KOSONG } from '../cloud'
-import { lokasiAwal, LokasiBersama, lokasiLengkap } from '../lokasiCloud'
+import { lokasiAwal, LokasiBersama, kekurangan } from '../lokasiCloud'
 import { ambilLisensi, bagikanLisensi } from '../sinkron'
 import type { CloudSetting } from '../types'
 import { Btn, Card, Modal, toast } from '../ui'
@@ -41,6 +41,8 @@ function DariUtama({ onSukses }: { onSukses?: () => void }) {
   const [galat, setGalat] = useState('')
   const [sibuk, setSibuk] = useState(false)
   const ambil = async () => {
+    const kurang = kekurangan(c)
+    if (kurang) return setGalat(kurang)
     setSibuk(true); setGalat('')
     try {
       if (c.tujuan === 'gdrive' && !googleTerhubung()) await hubungkanGoogle(c.gClientId!)
@@ -54,8 +56,9 @@ function DariUtama({ onSukses }: { onSukses?: () => void }) {
     <details className="lisensi-utama">
       <summary>Perangkat utama sudah berlisensi? Ambil dari data bersama</summary>
       <LokasiBersama c={c} ubah={(p) => setC((o) => ({ ...o, ...p }))} />
+      {(c.tujuan === 'hub' || c.tujuan === 'appsscript') && <label className="field"><span className="field-l">Kata sandi enkripsi</span><input type="password" autoComplete="off" value={c.sandiOto ?? ''} onChange={(e) => setC((o) => ({ ...o, sandiOto: e.target.value }))} /></label>}
       {galat && <div className="errs small" role="alert">{galat}</div>}
-      <Btn onClick={ambil} disabled={sibuk || !lokasiLengkap(c)}>{sibuk ? 'Mengambil…' : 'Ambil lisensi'}</Btn>
+      <Btn onClick={ambil} disabled={sibuk}>{sibuk ? 'Mengambil…' : 'Ambil lisensi'}</Btn>
     </details>
   )
 }

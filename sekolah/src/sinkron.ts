@@ -1,7 +1,7 @@
 // Data bersama: setiap perangkat menyimpan data lokal lebih dulu (IndexedDB), lalu menggabungkannya dengan satu berkas
 // terenkripsi di cloud. Penggabungan per isian (lihat gabung.ts), sehingga beberapa orang bisa bekerja bersamaan.
 import { useSyncExternalStore } from 'react'
-import { cariBerkas, folderSiap, googleTerhubung, timpa, unduh } from './cloud'
+import { aktifkanAkses, cariBerkas, folderSiap, googleTerhubung, timpa, unduh } from './cloud'
 import { lebihBaru, lisensiBersama, terimaLisensi, type LisensiBersama } from './lisensi'
 import { akunTerkini, eksporAkun, gabungAkun, pantauAkun, type PaketAkun } from './security/akun'
 import { getSesi, keluar, setSesi } from './security/sesi'
@@ -26,6 +26,7 @@ let abaikan = 0
 let sibuk = false
 /** Bandingkan isi cloud walau waktunya tidak berubah: pada awal sesi dan setelah mengunggah (perangkat lain mungkin mengunggah bersamaan). */
 let perluPeriksa = true
+let perluAktif = true
 
 const online = () => typeof navigator === 'undefined' || navigator.onLine !== false
 const kosong = () => { const s = getState(); return !s.siswa.length && !s.pegawai.length && !s.rombel.length && !s.arsip.length }
@@ -40,7 +41,7 @@ function tandaiKotor() {
 /** Lupakan hubungan dengan berkas cloud (lokasi diganti atau data perangkat ini dikosongkan). */
 export function lupakanCloud() {
   for (const k of Object.values(K)) tulis(k, null)
-  perluPeriksa = true
+  perluPeriksa = perluAktif = true
   setStatus({ kotor: 0, terakhir: undefined })
 }
 const tenang = async <T,>(f: () => Promise<T>) => { abaikan++; try { return await f() } finally { abaikan-- } }
@@ -127,6 +128,7 @@ export async function sinkronSekarang(cfg: CloudSetting | undefined) {
   sibuk = true
   setStatus({ fase: 'jalan', pesan: 'Menyinkronkan…' })
   try {
+    if (perluAktif) { await aktifkanAkses(c); perluAktif = false }
     const remote = await cariBerkas(c, NAMA_SINKRON)
     const tercatat = baca(K.remote)
     if (!remote) return await kirim(c)

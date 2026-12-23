@@ -1,5 +1,6 @@
 // Penyimpanan cadangan: folder di perangkat (termasuk folder sinkron Google Drive/OneDrive/Dropbox desktop),
 // Google Drive (izin OAuth "drive.file": aplikasi hanya melihat berkas yang dibuatnya sendiri), dan WebDAV.
+import { adaHp, kirimHp } from './hp'
 import type { CloudSetting } from './types'
 
 export interface BerkasCloud { id: string; nama: string; ukuran?: number; waktu?: string }
@@ -176,29 +177,66 @@ async function gDaftar(): Promise<BerkasCloud[]> {
 type GasRun = Record<string, (...a: unknown[]) => void> & { withSuccessHandler: (f: (r: unknown) => void) => GasRun; withFailureHandler: (f: (e: { message?: string }) => void) => GasRun }
 const gasRun = () => (globalThis as unknown as { google?: { script?: { run?: GasRun } } }).google?.script?.run
 export const adaAppsScript = () => !!gasRun()
-/** Jadikan folder Drive pemilik Apps Script sebagai folder bersama; mengembalikan tautannya untuk dibagikan. */
-export const siapkanFolderBersama = () => gas<{ url: string; nama: string }>('simasFolderBersama')
 export const gas = <T,>(fn: string, ...args: unknown[]) => new Promise<T>((ok, gagal) => {
   const r = gasRun()
   if (!r) return gagal(new Error('Penyimpanan Apps Script hanya tersedia saat aplikasi dibuka dari Web App Google Apps Script.'))
   r.withSuccessHandler((v) => ok(v as T)).withFailureHandler((e) => gagal(new Error(e?.message || 'Apps Script gagal.')))[fn](...args)
 })
 
-// ---------- Penghubung sekolah (appsscript/penghubung): dipakai aplikasi Android/Windows tanpa login Google ----------
-export const hubSah = (x = '') => /^https:\/\/script\.google\.com\/\S+\/exec#\w{32,}$/.test(x.trim())
-async function hub<T>(sambungan: string | undefined, fn: string, args: unknown[]): Promise<T> {
-  if (!hubSah(sambungan)) throw new Error('Kode sambungan belum lengkap. Salin seluruhnya dari admin sekolah.')
-  const [url, kode] = sambungan!.trim().split('#')
-  let r: { hasil?: T; galat?: string }
-  try {
-    // Tanpa header JSON: Apps Script tidak menjawab preflight CORS.
-    r = await (await fetch(url, { method: 'POST', credentials: 'omit', body: JSON.stringify({ kode, fn, args }) })).json()
-  } catch { throw new Error('Penghubung sekolah tidak dapat dihubungi. Periksa internet, lalu pastikan deployment-nya memakai akses "Siapa saja".') }
-  if (r.galat) throw new Error(r.galat)
-  return r.hasil as T
+// ---------- Tautan SIMAS sekolah: dari luar halaman Apps Script (APK, aplikasi Windows), tanpa login Google ----------
+/** Ambil tautannya saja dari teks tempelan (mis. pesan WhatsApp, atau kode sambungan lama …/exec#kode). */
+export const rapikanTautan = (x = '') => x.match(/https:\/\/script\.google\.com\/\S+?\/exec(?![\w-])/)?.[0] ?? x.trim()
+export const tautanSah = (x = '') => /^https:\/\/script\.google\.com\/\S+\/exec$/.test(rapikanTautan(x))
+const SEBAB: [RegExp, string][] = [
+  [/doPost/, 'Google Script sekolah belum diperbarui. Admin perlu mengganti Code.gs, lalu menerapkan Versi baru.'],
+  [/accounts\.google\.com|ServiceLogin|Sign in|Login/i, 'Google Script sekolah masih meminta login Google. Admin perlu mengubah deployment: jalankan sebagai "Saya", akses "Siapa saja".'],
+]
+/** Jawaban Google yang bukan data SIMAS diterjemahkan menjadi langkah perbaikan. */
+export function bacaJawaban<T>(status: number, teks: string): T {
+  let r: { hasil?: T; galat?: string } | undefined
+  try { r = JSON.parse(teks) } catch { /* halaman HTML dari Google */ }
+  if (r?.galat) throw new Error(r.galat)
+  if (r && 'hasil' in r) return r.hasil as T
+  throw new Error(SEBAB.find(([p]) => p.test(teks))?.[1] ?? (status === 404 ? 'Tautan SIMAS sekolah tidak ditemukan. Salin ulang tautan yang berakhiran /exec.' : `Google Script menjawab dengan kesalahan (kode ${status}). Coba lagi sebentar.`))
 }
-/** Pemanggil fungsi Drive di Apps Script: langsung dari halamannya, atau lewat penghubung. */
-const skrip = (c: CloudSetting) => c.tujuan === 'appsscript' ? gas : c.tujuan === 'hub' ? <T,>(fn: string, ...args: unknown[]) => hub<T>(c.hub, fn, args) : undefined
+async function lewatTautan<T>(url: string | undefined, isi: object): Promise<T> {
+  if (!tautanSah(url)) throw new Error('Tautan SIMAS sekolah harus berupa https://script.google.com/…/exec')
+  const alamat = rapikanTautan(url), body = JSON.stringify(isi)
+  if (adaHp()) { const j = await kirimHp(alamat, body); return bacaJawaban(j.status, j.teks) }
+  let j: Response
+  // Tanpa header JSON: Apps Script tidak menjawab preflight CORS.
+  try { j = await fetch(alamat, { method: 'POST', credentials: 'omit', body }) } catch { throw new Error('Google Script sekolah tidak dapat dihubungi. Periksa internet, lalu pastikan deployment-nya dijalankan sebagai "Saya" dengan akses "Siapa saja".') }
+  return bacaJawaban(j.status, await j.text())
+}
+const kunciTersimpan = new Map<string, Promise<string>>()
+/** Kunci akses dari kata sandi enkripsi: server hanya menerima perangkat yang tahu sandinya, tanpa pernah menerima sandi itu. */
+export function kunciAkses(sandi = ''): Promise<string> {
+  if (sandi.length < 12) return Promise.reject(new Error('Isi kata sandi enkripsi (min. 12 karakter).'))
+  let k = kunciTersimpan.get(sandi)
+  if (!k) kunciTersimpan.set(sandi, k = (async () => {
+    const dasar = await crypto.subtle.importKey('raw', new TextEncoder().encode(sandi), 'PBKDF2', false, ['deriveBits'])
+    return b64(new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode('simas-akses-v1'), iterations: 310000 }, dasar, 256)))
+  })())
+  return k
+}
+/** Pemanggil fungsi Drive di Code.gs: langsung dari halamannya, atau lewat tautan sekolah. */
+function skrip(c: CloudSetting) {
+  if (c.tujuan !== 'appsscript' && c.tujuan !== 'hub') return
+  return async <T,>(fn: string, ...args: unknown[]): Promise<T> => {
+    // Code.gs lama belum punya simasApi: fungsinya dipanggil langsung sampai admin memperbaruinya.
+    if (c.tujuan === 'appsscript' && gasRun() && typeof gasRun()!.simasApi !== 'function') return fn === 'aktifkan' || fn === 'gantiKunci' ? (true as T) : gas<T>(fn, ...args)
+    const isi = { kunci: await kunciAkses(c.sandiOto), fn, args }
+    return c.tujuan === 'hub' ? lewatTautan<T>(c.hub, isi) : gas<T>('simasApi', isi)
+  }
+}
+/** Perangkat yang sudah memegang data mendaftarkan kunci aksesnya (sekali; selanjutnya hanya dicocokkan). */
+export const aktifkanAkses = async (c: CloudSetting) => { await skrip(c)?.('aktifkan') }
+/** Kata sandi enkripsi diganti: kunci akses di server ikut diganti. */
+export async function gantiAkses(lama: CloudSetting, baru: CloudSetting) {
+  const s = skrip(lama)
+  if (!s || lama.tujuan !== baru.tujuan || (lama.hub ?? '') !== (baru.hub ?? '') || !lama.sandiOto || !baru.sandiOto || lama.sandiOto === baru.sandiOto) return
+  await s('gantiKunci', await kunciAkses(baru.sandiOto))
+}
 
 // ---------- WebDAV ----------
 const FOLDER_DAV = 'SIMAS Cadangan'

@@ -12,6 +12,7 @@ vi.mock('../src/lisensi', () => ({
   terimaLisensi: async (l?: { serial: string; kode: string }) => { if (l && (!lis.punya || l.serial > lis.punya.serial)) lis.punya = l },
 }))
 vi.mock('../src/cloud', () => ({
+  aktifkanAkses: async () => {},
   googleTerhubung: () => true,
   cariBerkas: async () => (cloud.waktu ? { id: 'x', nama: 'sinkron-simas.simas.json', waktu: cloud.waktu } : undefined),
   timpa: async (_c: unknown, _n: string, isi: string) => { cloud.isi = isi; cloud.timpaan++; cloud.waktu = new Date(Date.now() + cloud.timpaan * 10000).toISOString() },

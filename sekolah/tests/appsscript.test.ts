@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { adaAppsScript, cariBerkas, daftar, timpa, unduh } from '../src/cloud'
 import type { CloudSetting } from '../src/types'
 
-// Tiruan google.script.run + Code.gs: berkas disimpan di Map.
+// Tiruan google.script.run + Code.gs lama (belum punya simasApi): berkas disimpan di Map.
 function pasangGas() {
   const berkas = new Map<string, { id: string; nama: string; teks: string; waktu: string }>()
   const fn: Record<string, (...a: any[]) => unknown> = {
@@ -15,6 +15,7 @@ function pasangGas() {
     get: (_t, k: string) => {
       if (k === 'withSuccessHandler') return (f: (r: unknown) => void) => mk(f, gagal)
       if (k === 'withFailureHandler') return (f: (e: { message: string }) => void) => mk(ok, f)
+      if (!fn[k]) return undefined
       return (...a: unknown[]) => { try { ok?.(fn[k](...a)) } catch (e) { gagal?.({ message: (e as Error).message }) } }
     },
   })

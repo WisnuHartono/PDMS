@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { adaAppsScript, adaPilihFolder, hubSah, KOSONG, pilihFolder } from './cloud'
+import { adaAppsScript, adaPilihFolder, rapikanTautan, tautanSah, KOSONG, pilihFolder } from './cloud'
 import { adaHp } from './hp'
 import type { CloudSetting, TujuanCadangan } from './types'
 import { Btn, Field, toast } from './ui'
@@ -10,13 +10,20 @@ export const TUJUAN: [TujuanCadangan, string][] = [
   ['gdrive', 'Google Drive (versi web)'],
   ['webdav', 'WebDAV (Nextcloud, dll.)'],
   ['appsscript', 'Google Drive (Apps Script)'],
-  ['hub', 'Kode sambungan sekolah'],
+  ['hub', 'Tautan SIMAS sekolah'],
 ]
 /** Tujuan yang bisa dipakai di sini. WebView Android tidak punya pemilih folder, dan Google menolak login di dalamnya. */
 export const tujuanTersedia = () => TUJUAN.filter(([id]) => (id === 'appsscript' ? adaAppsScript() : id === 'hub' ? !adaAppsScript() : !adaHp() || (id !== 'folder' && id !== 'gdrive')))
 /** Lokasi awal untuk perangkat yang baru bergabung. */
 export const lokasiAwal = (): CloudSetting => ({ ...KOSONG, tujuan: adaAppsScript() ? 'appsscript' : adaHp() ? 'hub' : 'folder' })
-export const lokasiLengkap = (c: CloudSetting) => (c.tujuan === 'webdav' ? !!(c.davUrl && c.davUser) : c.tujuan === 'folder' ? !!c.folder : c.tujuan === 'gdrive' ? !!c.gClientId : c.tujuan === 'appsscript' ? adaAppsScript() : c.tujuan === 'hub' ? hubSah(c.hub) : false)
+export const lokasiLengkap = (c: CloudSetting) => (c.tujuan === 'webdav' ? !!(c.davUrl && c.davUser) : c.tujuan === 'folder' ? !!c.folder : c.tujuan === 'gdrive' ? !!c.gClientId : c.tujuan === 'appsscript' ? adaAppsScript() : c.tujuan === 'hub' ? tautanSah(c.hub) : false)
+
+/** Yang masih kurang sebelum menyambung; kosong bila siap. Ditampilkan saat tombol ditekan, supaya tombolnya tidak diam. */
+export const kekurangan = (c: CloudSetting) => {
+  if (!lokasiLengkap(c)) return c.tujuan !== 'hub' ? 'Lengkapi lokasi data bersama dulu.' : !c.hub ? 'Tempel tautan SIMAS sekolah dulu.' : /\/dev$/.test(c.hub) ? 'Tautan /dev hanya untuk pemilik skrip. Pakai tautan yang berakhiran /exec.' : 'Tautan belum benar. Salin lengkap dari https://script.google.com sampai /exec.'
+  if ((c.tujuan === 'hub' || c.tujuan === 'appsscript') && (c.sandiOto ?? '').length < 12) return 'Kata sandi enkripsi minimal 12 karakter. Samakan dengan yang ada di perangkat utama.'
+  return ''
+}
 
 /** Pilihan lokasi data bersama beserta isiannya, untuk perangkat yang belum tersambung. */
 export function LokasiBersama({ c, ubah }: { c: CloudSetting; ubah: (p: Partial<CloudSetting>) => void }) {
@@ -37,7 +44,7 @@ export function IsianLokasi({ c, ubah, onFolder }: { c: CloudSetting; ubah: (p: 
             <Field label="Pengguna" span={1}><input value={c.davUser ?? ''} onChange={(e) => ubah({ davUser: e.target.value })} autoComplete="off" /></Field>
             <Field label="Kata sandi aplikasi" span={1}><input type="password" value={c.davSandi ?? ''} onChange={(e) => ubah({ davSandi: e.target.value })} autoComplete="new-password" /></Field>
           </>}
-          {c.tujuan === 'hub' && <Field label="Kode sambungan" span={3}><input value={c.hub ?? ''} onChange={(e) => ubah({ hub: e.target.value.trim() })} placeholder="https://script.google.com/…/exec#kode" autoComplete="off" autoCapitalize="off" spellCheck={false} /></Field>}
+          {c.tujuan === 'hub' && <Field label="Tautan SIMAS sekolah" span={3}><input value={c.hub ?? ''} onChange={(e) => ubah({ hub: rapikanTautan(e.target.value) })} type="url" placeholder="https://script.google.com/…/exec" autoComplete="off" autoCapitalize="off" spellCheck={false} /></Field>}
           {c.tujuan === 'gdrive' && <Field label="OAuth Client ID Google" span={3}><input value={c.gClientId ?? ''} onChange={(e) => ubah({ gClientId: e.target.value })} placeholder="1234567890-abc.apps.googleusercontent.com" /></Field>}
           {c.tujuan === 'folder' && <>
             <Field label="Folder penyimpanan lokal" span={2}>

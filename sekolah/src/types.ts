@@ -444,7 +444,7 @@ export interface CloudSetting {
   /** Google Drive: OAuth Client ID milik sekolah (bukan rahasia). */
   gClientId?: string
   /** WebDAV (Nextcloud, ownCloud, Synology, Box, dll.) */
-  /** Tautan Penghubung.gs diikuti #kode rahasia. */
+  /** Tautan SIMAS sekolah di Google Script (…/exec). */
   hub?: string
   davUrl?: string; davUser?: string; davSandi?: string
   /** Folder di perangkat (aplikasi Windows). */
