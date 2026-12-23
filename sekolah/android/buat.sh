@@ -5,6 +5,8 @@ set -euo pipefail
 sini=$(cd "$(dirname "$0")" && pwd); keluar=$(realpath -m "$1"); k=$(mktemp -d); trap 'rm -rf "$k"' EXIT
 mkdir -p "$k/gen" "$k/cls" "$k/assets"
 cp "$HTML" "$k/assets/index.html"; cp "$WILAYAH" "$k/assets/wilayah.js"
+# TAUTAN=https://script.google.com/…/exec (opsional): HP langsung tersambung ke sekolah, cukup kata sandi. Jangan disimpan di git.
+[ -z "${TAUTAN:-}" ] || sed -i "0,/<head>/s|<head>|<head><meta name=\"simas-tautan\" content=\"$TAUTAN\">|" "$k/assets/index.html"
 aapt package -f -m -J "$k/gen" -M "$sini/AndroidManifest.xml" -S "$sini/res" -A "$k/assets" -I "$ANDROID_JAR" -0 arsc -F "$k/a.apk"
 javac -nowarn --release 8 -encoding UTF-8 -cp "$ANDROID_JAR" -d "$k/cls" $(find "$sini/java" "$k/gen" -name '*.java')
 dalvik-exchange --dex --min-sdk-version=26 --output="$k/classes.dex" "$k/cls"

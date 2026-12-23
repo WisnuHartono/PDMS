@@ -3,7 +3,7 @@ import { Icon } from '../icons'
 import { IdentitasSekolah, Suasana } from './LoginSuasana'
 import { TombolGoogle } from './ProfilForm'
 import { googleTerhubung, hubungkanGoogle } from '../cloud'
-import { lokasiAwal, LokasiBersama, lokasiLengkap, kekurangan } from '../lokasiCloud'
+import { lokasiAwal, tautanBawaan, LokasiBersama, lokasiLengkap, kekurangan } from '../lokasiCloud'
 import { bacaBersama } from '../sinkron'
 import type { CloudSetting } from '../types'
 import { cekSandi, gantiSandi, kebijakan, kekuatan, masuk, masukGoogle, pasangAwal, pasangDariPaket, type PaketAkun, pulihkan, sandiKedaluwarsa, type HasilLogin, type Sesi } from '../security/akun'
@@ -64,6 +64,7 @@ export interface Gabungan { c: CloudSetting; waktu?: string; paket: Awaited<Retu
 
 /** Perangkat baru memakai data dan akun yang sudah ada di data bersama sekolah. */
 function Gabung({ onSelesai, onBatal }: { onSelesai: (g: Gabungan) => void; onBatal: () => void }) {
+  const bawaan = tautanBawaan()
   const [c, setC] = useState<CloudSetting>({ ...lokasiAwal(), sinkron: true })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -82,9 +83,9 @@ function Gabung({ onSelesai, onBatal }: { onSelesai: (g: Gabungan) => void; onBa
     } catch (x) { setErr((x as Error).message.replace('Kata sandi cadangan salah.', 'Kata sandi enkripsi salah.')); setBusy(false) }
   }
   return (
-    <Layar nyala={bagian(lokasiLengkap(c), sandi.length >= 12)} buka={busy} judul="Gabung ke data bersama" sub="Pakai lokasi dan kata sandi enkripsi yang sama dengan perangkat utama (Pengaturan, Data & Cadangan).">
+    <Layar nyala={bagian(lokasiLengkap(c), sandi.length >= 12)} buka={busy} judul="Gabung ke data bersama" sub={bawaan ? 'Isi kata sandi enkripsi sekolah. Minta ke Administrator bila belum punya.' : 'Pakai lokasi dan kata sandi enkripsi yang sama dengan perangkat utama (Pengaturan, Data & Cadangan).'}>
       <form onSubmit={kirim} className="auth-form" noValidate>
-        <LokasiBersama c={c} ubah={ubah} />
+        {bawaan ? <details className="small"><summary>Tautan sekolah sudah terisi</summary><LokasiBersama c={c} ubah={ubah} /></details> : <LokasiBersama c={c} ubah={ubah} />}
         <SandiInput id="sb" label="Kata sandi enkripsi" value={sandi} onChange={(v) => ubah({ sandiOto: v })} autoComplete="off" />
         <Galat err={err} />
         <button className="btn btn-primary wide" disabled={busy}>{busy ? 'Mengambil data…' : 'Sambungkan perangkat ini'}</button>
@@ -96,7 +97,7 @@ function Gabung({ onSelesai, onBatal }: { onSelesai: (g: Gabungan) => void; onBa
 
 /** Pemasangan pertama: membuat akun Administrator dan kode pemulihan. */
 export function Pasang({ onSelesai, onGabung }: { onSelesai: (s: Sesi, demo: boolean) => void; onGabung: (g: Gabungan) => void }) {
-  const [gabung, setGabung] = useState(false)
+  const [gabung, setGabung] = useState(() => !!tautanBawaan())
   const [nama, setNama] = useState('')
   const [username, setUsername] = useState('admin')
   const [pw, setPw] = useState('')

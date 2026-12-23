@@ -14,8 +14,10 @@ export const TUJUAN: [TujuanCadangan, string][] = [
 ]
 /** Tujuan yang bisa dipakai di sini. WebView Android tidak punya pemilih folder, dan Google menolak login di dalamnya. */
 export const tujuanTersedia = () => TUJUAN.filter(([id]) => (id === 'appsscript' ? adaAppsScript() : id === 'hub' ? !adaAppsScript() : !adaHp() || (id !== 'folder' && id !== 'gdrive')))
+/** Tautan sekolah yang ditanam saat APK dibuat (TAUTAN pada android/buat.sh). */
+export const tautanBawaan = () => { const t = adaHp() ? document.querySelector<HTMLMetaElement>('meta[name="simas-tautan"]')?.content : ''; return tautanSah(t) ? t! : '' }
 /** Lokasi awal untuk perangkat yang baru bergabung. */
-export const lokasiAwal = (): CloudSetting => ({ ...KOSONG, tujuan: adaAppsScript() ? 'appsscript' : adaHp() ? 'hub' : 'folder' })
+export const lokasiAwal = (): CloudSetting => ({ ...KOSONG, hub: tautanBawaan() || undefined, tujuan: adaAppsScript() ? 'appsscript' : adaHp() ? 'hub' : 'folder' })
 export const lokasiLengkap = (c: CloudSetting) => (c.tujuan === 'webdav' ? !!(c.davUrl && c.davUser) : c.tujuan === 'folder' ? !!c.folder : c.tujuan === 'gdrive' ? !!c.gClientId : c.tujuan === 'appsscript' ? adaAppsScript() : c.tujuan === 'hub' ? tautanSah(c.hub) : false)
 
 /** Yang masih kurang sebelum menyambung; kosong bila siap. Ditampilkan saat tombol ditekan, supaya tombolnya tidak diam. */
