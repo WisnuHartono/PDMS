@@ -1,0 +1,185 @@
+import logoAplikasi from './logo-aplikasi.webp'
+import { cssTandaAir } from './tandaAir'
+import type { CSSProperties, ReactNode } from 'react'
+import { Icon } from './icons'
+import type { Sekolah, TampilanSetting } from './types'
+
+export const TAMPILAN_DEFAULT: Required<TampilanSetting> = {
+  logoUkuran: 42, logoBentuk: 'sudut', logoLatar: 'putih', logoBingkai: false, logoBayangan: false, logoIsi: 'contain',
+  logoZoom: 100, logoGeserX: 0, logoGeserY: 0, namaUkuran: 17, tampilLegalitas: true, tampilNama: true,
+  dokFont: 'times', dokUkuran: 11.5, dokJarak: 135, tandaAir: true, tandaAirUkuran: 55, tandaAirOpasitas: 18,
+  tandaAirIsi: 'logo', tandaAirTeks: '', tandaAirPosisi: 'tengah', tandaAirPutar: 0, tandaAirAbu: false, tandaAirWarna: '#1f3a5f', tandaAirDok: {},
+  pengamanRapor: false, pengamanKuitansi: false, pengamanWarna: 'hijau', pengamanOpasitas: 40, appFont: 'segoe', appUkuran: 14,
+  appNama: 'Jejak Tumbuh', appSub: 'Administrasi Sekolah', appLogo: '', appLogoUkuran: 48, appLogoBentuk: 'sudut', appLogoLatar: 'kuning',
+  appNamaUkuran: 19, appSubUkuran: 11, appNamaFont: 'segoe', appNamaTebal: true, appNamaWarna: '', appNamaSpasi: 2,
+  appTampilSub: true, appTampilVersi: true, appTampilLampu: true,
+  tema: 'sekolah', temaPilih: false, temaAksen: '', temaSudut: -1, temaBayangan: 'tema', temaSidebar: 'tema', temaLatar: '',
+  headerMode: 'tema', headerWarna1: '#0c2537', headerWarna2: '#1e3a8a', headerSudut: 100, headerGambar: '', headerRedam: 35, headerTeks: 'auto', headerGaris: 'tema',
+}
+export const tampilanDari = (s: Pick<Sekolah, 'tampilan'>): Required<TampilanSetting> => {
+  const t = { ...TAMPILAN_DEFAULT, ...Object.fromEntries(Object.entries(s.tampilan ?? {}).filter(([, v]) => v !== undefined)) }
+  if (t.appNama === 'SIMAS') t.appNama = TAMPILAN_DEFAULT.appNama // nama lama yang tersimpan sebagai bawaan
+  // 'modern' dulu tersimpan sebagai bawaan, bukan pilihan: ikut tema Sekolah sampai pengguna memilih sendiri.
+  return t.tema === 'modern' && !t.temaPilih ? { ...t, tema: 'sekolah' } : t
+}
+
+/** Logo sekolah dengan kustomisasi ukuran, bentuk, latar, bingkai, zoom, dan geser. */
+export function LogoSekolah({ logo, t }: { logo?: string; t: Required<TampilanSetting> }) {
+  const radius = t.logoBentuk === 'lingkaran' ? '50%' : t.logoBentuk === 'kotak' ? 0 : t.logoBentuk === 'tanpa' ? 6 : Math.round(t.logoUkuran * 0.2)
+  const latar = t.logoBentuk === 'tanpa' || t.logoLatar === 'transparan' ? 'transparent' : t.logoLatar === 'kaca' ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.95)'
+  const st: CSSProperties = {
+    width: t.logoUkuran, height: t.logoUkuran, borderRadius: radius, background: latar,
+    border: t.logoBingkai ? '2px solid rgba(255,255,255,0.85)' : undefined,
+    boxShadow: t.logoBayangan ? '0 4px 14px rgba(0,0,0,0.35)' : undefined,
+  }
+  return (
+    <span className="logo-sk" style={st}>
+      {logo
+        ? <img src={logo} alt="" draggable={false} style={{ objectFit: t.logoIsi, transform: `translate(${t.logoGeserX}%, ${t.logoGeserY}%) scale(${t.logoZoom / 100})`, padding: t.logoBentuk === 'tanpa' || t.logoIsi === 'cover' ? 0 : '8%' }} />
+        : <Icon name="school" size={Math.round(t.logoUkuran * 0.5)} />}
+    </span>
+  )
+}
+
+/** Logo Jejak Tumbuh; latarnya tembus pandang, jadi pasang di ubin putih. */
+export const LogoJejak = () => <img src={logoAplikasi} alt="" draggable={false} />
+
+export const VERSI_APP = 'v0.4'
+
+/** Nama + logo aplikasi (pojok kiri atas); `bawah` ditampilkan tepat di bawahnya (mis. lampu status koneksi). */
+export function BrandApp({ t, bawah }: { t: Required<TampilanSetting>; bawah?: ReactNode }) {
+  const r = t.appLogoBentuk === 'lingkaran' ? '50%' : t.appLogoBentuk === 'kotak' ? 0 : t.appLogoBentuk === 'tanpa' ? 4 : Math.round(t.appLogoUkuran * 0.28)
+  const latar = t.appLogoBentuk === 'tanpa' || t.appLogoLatar === 'transparan' ? 'transparent' : t.appLogoLatar === 'putih' ? '#fff' : t.appLogoLatar === 'kaca' ? 'rgba(255,255,255,.22)' : '#fbbf24'
+  const sub = [t.appTampilSub ? t.appSub : '', t.appTampilVersi ? VERSI_APP : ''].filter(Boolean).join(' · ')
+  return (
+    <div className="brand brand-app">
+      <div className="brand-row">
+        <span className="brand-mark" style={{ width: t.appLogoUkuran, height: t.appLogoUkuran, borderRadius: r, background: t.appLogo ? latar : '#fff' }}>
+          {t.appLogo ? <img src={t.appLogo} alt="" draggable={false} /> : <LogoJejak />}
+        </span>
+        <div className="brand-teks">
+          <b style={{ fontSize: t.appNamaUkuran, fontFamily: (FONT_APP[t.appNamaFont] ?? FONT_APP.segoe).css, fontWeight: t.appNamaTebal ? 800 : 500, color: t.appNamaWarna || undefined, letterSpacing: t.appNamaSpasi * 0.5 }}>{t.appNama || 'Jejak Tumbuh'}</b>
+          {sub && <span className="brand-sub" style={{ fontSize: t.appSubUkuran, fontFamily: (FONT_APP[t.appNamaFont] ?? FONT_APP.segoe).css }}>{sub}</span>}
+          {bawah}
+        </div>
+      </div>
+    </div>
+  )
+}
+/** Tinggi minimal bilah atas agar identitas aplikasi (logo/nama + lampu) tidak terpotong. */
+export const tinggiBrand = (t: Required<TampilanSetting>) => Math.max(t.appLogoUkuran, Math.round(t.appNamaUkuran * 1.05 + (t.appTampilSub || t.appTampilVersi ? t.appSubUkuran * 1.35 : 0) + (t.appTampilLampu ? 15 : 0))) + 14
+
+export const FONT_DOK: Record<string, { nama: string; css: string }> = {
+  times: { nama: 'Times New Roman (resmi, serif)', css: "'Times New Roman', Times, 'Liberation Serif', serif" },
+  cambria: { nama: 'Cambria (serif modern)', css: "Cambria, Georgia, 'Times New Roman', serif" },
+  georgia: { nama: 'Georgia (serif mudah dibaca)', css: "Georgia, 'Times New Roman', serif" },
+  arial: { nama: 'Arial (sans-serif standar)', css: "Arial, Helvetica, 'Liberation Sans', sans-serif" },
+  calibri: { nama: 'Calibri (sans-serif ringkas)', css: "Calibri, Carlito, 'Segoe UI', Arial, sans-serif" },
+  tahoma: { nama: 'Tahoma (sans-serif jelas)', css: "Tahoma, Verdana, 'Segoe UI', sans-serif" },
+  verdana: { nama: 'Verdana (lebar, besar)', css: "Verdana, Tahoma, 'Segoe UI', sans-serif" },
+  bookman: { nama: 'Book Antiqua (klasik)', css: "'Book Antiqua', Palatino, 'Palatino Linotype', Georgia, serif" },
+}
+export const FONT_APP: Record<string, { nama: string; css: string }> = {
+  segoe: { nama: 'Segoe UI / bawaan sistem', css: "'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif" },
+  arial: { nama: 'Arial', css: "Arial, Helvetica, sans-serif" },
+  calibri: { nama: 'Calibri', css: "Calibri, Carlito, 'Segoe UI', Arial, sans-serif" },
+  tahoma: { nama: 'Tahoma', css: "Tahoma, Verdana, sans-serif" },
+  verdana: { nama: 'Verdana', css: "Verdana, Tahoma, sans-serif" },
+  georgia: { nama: 'Georgia (serif)', css: "Georgia, 'Times New Roman', serif" },
+}
+
+/** Terapkan pengaturan huruf sebagai variabel CSS global (dokumen cetak & aplikasi). */
+export function terapkanHuruf(t: Required<TampilanSetting>, el: HTMLElement = document.documentElement) {
+  el.style.setProperty('--doc-font', (FONT_DOK[t.dokFont] ?? FONT_DOK.times).css)
+  el.style.setProperty('--doc-size', `${t.dokUkuran}pt`)
+  el.style.setProperty('--doc-line', String(t.dokJarak / 100))
+  el.style.setProperty('--app-font', (FONT_APP[t.appFont] ?? FONT_APP.segoe).css)
+  el.style.setProperty('--app-size', `${t.appUkuran}px`)
+}
+
+/** Pertajam tepi (unsharp mask) data RGBA di tempat. Warna dihitung berbobot alfa agar tepi transparan tidak menggelap. */
+export function tajamkan(d: Uint8ClampedArray, w: number, h: number, jari: number, kuat: number) {
+  const n = w * h, asli = new Float32Array(n), kabur = new Float32Array(n), sem = new Float32Array(n)
+  const rata = (src: Float32Array, out: Float32Array, langkah: number, panjang: number, baris: number, antar: number) => {
+    for (let b = 0; b < baris; b++) {
+      const o = b * antar, di = (i: number) => src[o + Math.max(0, Math.min(panjang - 1, i)) * langkah]
+      let jml = 0
+      for (let i = -jari; i <= jari; i++) jml += di(i)
+      for (let i = 0; i < panjang; i++) { out[o + i * langkah] = jml / (2 * jari + 1); jml += di(i + jari + 1) - di(i - jari) }
+    }
+  }
+  const buram = () => { rata(asli, sem, 1, w, h, w); rata(sem, kabur, w, h, w, 1) }
+  const alfa = new Float32Array(n), alfaBaru = new Float32Array(n)
+  for (let i = 0; i < n; i++) asli[i] = alfa[i] = d[i * 4 + 3] / 255
+  buram()
+  for (let i = 0; i < n; i++) alfaBaru[i] = Math.max(0, Math.min(1, alfa[i] + kuat * (alfa[i] - kabur[i])))
+  for (let k = 0; k < 3; k++) {
+    for (let i = 0; i < n; i++) asli[i] = d[i * 4 + k] * alfa[i] + 255 * (1 - alfa[i]) // di atas kertas putih
+    buram()
+    for (let i = 0; i < n; i++) {
+      const v = asli[i] + kuat * (asli[i] - kabur[i])
+      d[i * 4 + k] = alfaBaru[i] > 0.004 ? (v - 255 * (1 - alfaBaru[i])) / alfaBaru[i] : 255
+    }
+  }
+  for (let i = 0; i < n; i++) d[i * 4 + 3] = alfaBaru[i] * 255
+}
+
+/** Putih menjadi bening, warna lain menjadi tinta murni: tampilan di kertas putih sama, tetapi teks di baliknya tidak memudar.
+ *  Perlu selain mix-blend-mode karena mode campuran tidak selalu ikut ke PDF/printer. */
+export function putihJadiBening(d: Uint8ClampedArray) {
+  for (let i = 0; i < d.length; i += 4) {
+    const a = d[i + 3] / 255
+    const r = d[i] * a + 255 * (1 - a), g = d[i + 1] * a + 255 * (1 - a), b = d[i + 2] * a + 255 * (1 - a)
+    const t = 1 - Math.min(r, g, b) / 255
+    if (t < 0.012) { d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = 0; continue }
+    d[i] = (r - 255 * (1 - t)) / t; d[i + 1] = (g - 255 * (1 - t)) / t; d[i + 2] = (b - 255 * (1 - t)) / t; d[i + 3] = t * 255
+  }
+}
+
+const SISI_TANDA_AIR = 1400 // piksel; ± 300 dpi pada ukuran bawaan di kertas A4
+const BATAS_URL = 290_000 // Chromium membuang nilai var() di atas ± 2 MB; gambar ini dipakai HAL_PENDEK kali dalam satu nilai (latarPerHalaman)
+const siap: Record<string, { logo: string; hasil: Promise<{ url: string; rasio: number } | null> }> = {}
+/** Logo resolusi tinggi dengan tepi dipertajam untuk tanda air. Hasil disimpan selama logonya sama. */
+export function gambarTandaAir(logo: string, abu = false) {
+  const kunci = abu ? 'abu' : 'asli'
+  if (siap[kunci]?.logo === logo) return siap[kunci].hasil
+  const hasil = (async () => {
+    const im = new Image()
+    im.src = logo
+    try { await im.decode() } catch { return null }
+    if (!im.naturalWidth || !im.naturalHeight) return null
+    const s = SISI_TANDA_AIR / Math.max(im.naturalWidth, im.naturalHeight)
+    const c = document.createElement('canvas')
+    c.width = Math.max(1, Math.round(im.naturalWidth * s)); c.height = Math.max(1, Math.round(im.naturalHeight * s))
+    const g = c.getContext('2d')!
+    g.imageSmoothingQuality = 'high'
+    g.drawImage(im, 0, 0, c.width, c.height)
+    const px = g.getImageData(0, 0, c.width, c.height)
+    tajamkan(px.data, c.width, c.height, Math.max(1, Math.min(6, Math.round(s))), s > 1.2 ? 1.4 : 0.6) // logo kecil yang diperbesar perlu lebih kuat
+    if (abu) for (let i = 0; i < px.data.length; i += 4) px.data.fill(0.3 * px.data[i] + 0.59 * px.data[i + 1] + 0.11 * px.data[i + 2], i, i + 3)
+    putihJadiBening(px.data)
+    g.putImageData(px, 0, 0)
+    let url = c.toDataURL('image/webp', 0.92)
+    for (let k = 0.85; url.length > BATAS_URL && k > 0.3; k *= 0.85) {
+      const kecil = document.createElement('canvas')
+      kecil.width = Math.max(1, Math.round(c.width * k)); kecil.height = Math.max(1, Math.round(c.height * k))
+      const kg = kecil.getContext('2d')!
+      kg.imageSmoothingQuality = 'high'
+      kg.drawImage(c, 0, 0, kecil.width, kecil.height)
+      url = kecil.toDataURL('image/webp', 0.9)
+    }
+    return { url, rasio: c.width / c.height }
+  })()
+  siap[kunci] = { logo, hasil }
+  return hasil
+}
+
+let urutan = 0
+/** Pasang tanda air di belakang semua dokumen cetak menurut Pengaturan → Tampilan (umum dan per jenis dokumen). */
+export async function terapkanTandaAir(logo: string | undefined, t: Required<TampilanSetting>, namaSekolah: string, kertas: { w: number; h: number }) {
+  let st = document.getElementById('simas-tanda-air') as HTMLStyleElement | null
+  if (!st) { st = document.createElement('style'); st.id = 'simas-tanda-air'; document.head.appendChild(st) }
+  const giliran = ++urutan, sah = logo?.startsWith('data:image/') ? logo : ''
+  const [asli, abu] = await Promise.all([false, true].map((a) => sah ? gambarTandaAir(sah, a) : null))
+  if (giliran === urutan) st.textContent = cssTandaAir(t, (a) => a ? abu : asli, namaSekolah, kertas) // selain itu: pengaturan sudah berubah lagi
+}
