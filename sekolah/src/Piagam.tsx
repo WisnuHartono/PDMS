@@ -29,7 +29,9 @@ const HURUF_NAMA: Record<string, [string, string]> = {
 const BULAN_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const tglEn = (t: string) => `${BULAN_EN[Number(t.slice(5, 7)) - 1]} ${Number(t.slice(8, 10))}, ${t.slice(0, 4)}`
 interface Penerima { id: string; nama: string; ident?: string; foto?: string; sebagai?: string; isian?: Record<string, string>; ket?: string }
-export const isiPiagam = (t: string, v: Record<string, string | undefined>) => t.replace(/\{(\w+)\}/g, (_, k: string) => v[k] || '........')
+export const isiPiagam = (t: string, v: Record<string, string | undefined>, kosong = '........') => t.replace(/\{(\w+)\}/g, (_, k: string) => v[k] || kosong)
+/** Penerima lembar kosong: ruang tulis tangan tanpa titik-titik. */
+const KOSONG: Penerima = { id: 'kosong', nama: '\u00a0', sebagai: '\u00a0' }
 
 /** Lembar pertama dalam ukuran yang mengikuti lebar kartu. */
 function Lihat({ children }: { children: ReactNode }) {
@@ -66,7 +68,7 @@ export function Piagam() {
   const lembar = (p: Penerima, i: number) => {
     const seb = khusus[p.id] ?? (p.sebagai || t.sebagai), v = { nama: p.nama, sekolah: sekolah.nama, tahun: r?.tahunAjaran ?? sekolah.tahunAjaranAktif, kelas: r?.nama, lomba: t.lomba, tingkat: t.tingkat, penyelenggara: t.penyelenggara || sekolah.nama, ...p.isian }
     const kepsek = pejabat('kepsek', bhs ? 'Principal' : undefined)
-    const tambahan = kiri === 'wali' ? { jabatan: bhs ? 'Homeroom Teacher' : 'Wali Kelas', nama: wali && namaPegawai(wali), atas: '' } : kiri === 'lain' ? { jabatan: jab, nama: namaKiri || undefined, atas: '' } : undefined
+    const tambahan = kiri === 'wali' ? { jabatan: bhs ? 'Homeroom Teacher' : 'Wali Kelas', nama: wali ? namaPegawai(wali) : '\u00a0', atas: '' } : kiri === 'lain' ? { jabatan: jab, nama: namaKiri || '\u00a0', atas: '' } : undefined
     const lambang = gambarLambang(J.lambang, w, peringkat(seb))
     return (
       <div key={p.id + i} className="doc landscape pg-doc" data-ukuran="297x210" data-tepi="5">
@@ -81,7 +83,7 @@ export function Piagam() {
             <div className="pg-nama" style={{ fontSize: `${p.nama.length > 38 ? 21 : p.nama.length > 28 ? 26 : 34}pt` }}>{p.nama}</div>
             {p.ident && <div className="pg-id">{bhs ? p.ident.replace('Kelas', 'Class') : p.ident}</div>}
             {seb && <><span className="pg-ket">{t.antar}</span><div className="pg-seb">{seb}</div></>}
-            <p className="pg-ur">{isiPiagam(t.uraian, v)}</p>
+            <p className="pg-ur">{isiPiagam(t.uraian, v, p === KOSONG ? '\u00a0'.repeat(24) : undefined)}</p>
             <div className={`pg-kaki ${tambahan ? '' : 'satu'}`}>
               <TandaTangan kiri={tambahan} kanan={kepsek} tanggal={t.tgl} waktu={bhs ? tglEn(t.tgl) : fmtTanggal(t.tgl)} />
               {foto && p.foto ? <img className="pg-foto" src={p.foto} alt="" /> : !samping && <img className="pg-lambang" src={lambang} alt="" />}
@@ -107,29 +109,12 @@ export function Piagam() {
             {t.uraian.includes('{tingkat}') && <Field label="Tingkat"><input list="pg-tingkat" value={t.tingkat} onChange={set('tingkat')} /></Field>}
             <Field label="Penyelenggara" span={t.uraian.includes('{tingkat}') ? 1 : 2}><input value={t.penyelenggara} placeholder={sekolah.nama} onChange={set('penyelenggara')} /></Field>
             <datalist id="pg-tingkat">{['Sekolah', 'Kecamatan', 'Kabupaten/Kota', 'Provinsi', 'Nasional', 'Internasional'].map((x) => <option key={x} value={x} />)}</datalist></>}
-          <Field label="Uraian" span={4} hint="{lomba}, {tingkat}, {penyelenggara}, {kelas}, {tahun}, dan {sekolah} diganti otomatis."><textarea rows={3} value={t.uraian} onChange={set('uraian')} /></Field>
-        </Atur>
-        <Card title="Tanda tangan"><div className="form-grid">
-          <Field label="Penanda tangan kedua" span={kiri === 'lain' ? 1 : 2}><select value={kiri} onChange={(e) => setKiri(e.target.value as typeof kiri)}><option value="">Tidak ada</option><option value="wali">Wali kelas</option><option value="lain">Tulis sendiri</option></select></Field>
+          <Field label="Uraian" span={4} hint="{lomba}, {tingkat}, {penyelenggara}, {kelas}, {tahun}, dan {sekolah} diganti otomatis."><textarea rows={2} value={t.uraian} onChange={set('uraian')} /></Field>
+          <Field label="Penanda tangan kedua" span={kiri === 'lain' ? 2 : 4}><select value={kiri} onChange={(e) => setKiri(e.target.value as typeof kiri)}><option value="">Tidak ada, hanya kepala sekolah</option><option value="wali">Wali kelas</option><option value="lain">Tulis sendiri</option></select></Field>
           {kiri === 'lain' && <><Field label="Jabatan"><input value={jab} onChange={(e) => setJab(e.target.value)} /></Field><Field label="Nama"><input value={namaKiri} onChange={(e) => setNamaKiri(e.target.value)} /></Field></>}
-        </div></Card>
-      </div>
-      <div>
-        <Card title="Desain" actions={<Btn icon="print" kind="primary" onClick={() => printDoc(<>{terpilih.map(lembar)}</>)} disabled={!terpilih.length}>{terpilih.length ? `Pratinjau ${terpilih.length} lembar` : 'Pilih penerima dulu'}</Btn>}>
-          <Lihat>{lembar(contoh, 0)}</Lihat>
-          <div className="pg-pilih" role="group" aria-label="Desain piagam">{contohLatar.map(([k, n, gambar]) => <button key={k} type="button" className={desain === k ? 'on' : ''} aria-pressed={desain === k} onClick={() => setDesain(k)}><img src={gambar} alt="" />{n}</button>)}</div>
-          <div className="form-grid">
-            <Field label="Warna"><select value={warna} onChange={(e) => setWarna(e.target.value)}>{Object.entries(WARNA_PIAGAM).map(([k, x]) => <option key={k} value={k}>{x.nama}</option>)}</select></Field>
-            {desain === 'batik' && <Field label="Motif batik"><select value={motif} onChange={(e) => setMotif(e.target.value)}>{Object.entries(MOTIF).filter(([, m]) => !m.awal).map(([k, m]) => <option key={k} value={k}>{m.nama} ({m.asal})</option>)}</select></Field>}
-            <Field label="Huruf nama"><select value={huruf} onChange={(e) => setHuruf(e.target.value)}>{Object.entries(HURUF_NAMA).map(([k, [n]]) => <option key={k} value={k}>{n}</option>)}</select></Field>
-          </div>
-          <div className="al-aksi"><Centang v={alamat} set={setAlamat}>Alamat sekolah</Centang><Centang v={foto} set={setFoto}>Foto penerima</Centang><Btn icon="print" onClick={() => printDoc(lembar({ id: 'x', nama: '................................', sebagai: '........................' }, 0))}>Lembar kosong</Btn></div>
-          {J.lambang === 'toga' && <p className="muted small">Piagam ini kenang-kenangan dari sekolah dan tidak menggantikan ijazah.</p>}
-        </Card>
-      </div>
-    </div>
+        </Atur>
     <Card title="Penerima" actions={calon.length > 0 && sumber !== 'tulis' && <button className="link" onClick={() => setPakai(semua ? [] : calon.map((c) => c.id))}>{semua ? 'Kosongkan' : 'Pilih semua'}</button>}>
-      <div className="form-grid"><Field label="Diambil dari"><select value={sumber} onChange={(e) => { setSumber(e.target.value as typeof sumber); setPakai([]); setKhusus({}) }}><option value="siswa">Siswa per kelas</option><option value="prestasi">Buku Prestasi</option><option value="pegawai">Guru dan karyawan</option><option value="tulis">Tulis sendiri</option></select></Field>{sumber === 'siswa' && pilih}</div>
+      <div className="form-grid pg-asal"><Field label="Diambil dari"><select value={sumber} onChange={(e) => { setSumber(e.target.value as typeof sumber); setPakai([]); setKhusus({}) }}><option value="siswa">Siswa per kelas</option><option value="prestasi">Buku Prestasi</option><option value="pegawai">Guru dan karyawan</option><option value="tulis">Tulis sendiri</option></select></Field>{sumber === 'siswa' && pilih}</div>
       {sumber === 'tulis' ? <textarea rows={6} value={tulis} aria-label="Nama penerima" placeholder={'Satu nama tiap baris. Peringkat boleh ditambahkan setelah titik koma:\nNama Siswa; Juara 2'} onChange={(e) => setTulis(e.target.value)} />
         : !calon.length ? <Empty>{sumber === 'prestasi' ? 'Buku Prestasi masih kosong. Isi di Administrasi, bidang Kesiswaan.' : 'Belum ada nama yang bisa dipilih.'}</Empty>
           : <div className="al-chip">{calon.map((c) => <label key={c.id} className={pakai.includes(c.id) ? 'on' : ''}><input type="checkbox" checked={pakai.includes(c.id)} onChange={(e) => setPakai(e.target.checked ? [...pakai, c.id] : pakai.filter((x) => x !== c.id))} />{c.nama}{c.ket && <small className="muted">{c.ket}</small>}</label>)}</div>}
@@ -137,5 +122,20 @@ export function Piagam() {
         <h4 className="sec">Sebutan tiap penerima</h4>
         <div className="pg-daftar">{terpilih.map((p) => <label key={p.id}><span>{p.nama}</span><input value={khusus[p.id] ?? (p.sebagai || t.sebagai)} onChange={(e) => setKhusus({ ...khusus, [p.id]: e.target.value })} /></label>)}</div></>}
     </Card>
+      </div>
+      <div>
+        <Card title="Desain" actions={<><Btn icon="print" title="Cetak lembar tanpa nama untuk ditulis tangan" onClick={() => printDoc(lembar(KOSONG, 0))}>Lembar kosong</Btn><Btn icon="print" kind="primary" onClick={() => printDoc(<>{terpilih.map(lembar)}</>)} disabled={!terpilih.length}>{terpilih.length ? `Pratinjau ${terpilih.length} lembar` : 'Pilih penerima dulu'}</Btn></>}>
+          <Lihat>{lembar(contoh, 0)}</Lihat>
+          <div className="pg-pilih" role="group" aria-label="Desain piagam">{contohLatar.map(([k, n, gambar]) => <button key={k} type="button" className={desain === k ? 'on' : ''} aria-pressed={desain === k} onClick={() => setDesain(k)}><img src={gambar} alt="" /><span>{n}</span></button>)}</div>
+          <div className="pg-atur">
+            <Field label="Warna"><select value={warna} onChange={(e) => setWarna(e.target.value)}>{Object.entries(WARNA_PIAGAM).map(([k, x]) => <option key={k} value={k}>{x.nama}</option>)}</select></Field>
+            {desain === 'batik' && <Field label="Motif batik"><select value={motif} onChange={(e) => setMotif(e.target.value)}>{Object.entries(MOTIF).filter(([, m]) => !m.awal).map(([k, m]) => <option key={k} value={k}>{m.nama} ({m.asal})</option>)}</select></Field>}
+            <Field label="Huruf nama"><select value={huruf} onChange={(e) => setHuruf(e.target.value)}>{Object.entries(HURUF_NAMA).map(([k, [n]]) => <option key={k} value={k}>{n}</option>)}</select></Field>
+            <div className="pg-centang"><Centang v={alamat} set={setAlamat}>Alamat sekolah</Centang><Centang v={foto} set={setFoto}>Foto penerima</Centang></div>
+          </div>
+          {J.lambang === 'toga' && <p className="muted small">Piagam ini kenang-kenangan dari sekolah dan tidak menggantikan ijazah.</p>}
+        </Card>
+      </div>
+    </div>
   </>
 }

@@ -9,6 +9,7 @@ import { AGAMA_SOAL, agamaSoal, mapelAgamaUmum } from '../agama'
 import { bankBawaan, bawaanUntuk, jadikanSoal, rentangKelas, type SoalBawaan } from '../bankSoalBawaan'
 import { CONTOH_TEMPEL } from '../contohSoal'
 import { keTab, useTab } from '../kelas'
+import { PanelUjian } from '../PanelUjian'
 import { KopSurat, TandaTangan, pejabat } from '../print'
 import { getSesi } from '../security/sesi'
 import { byId, put, putMany, remove, useSekolah } from '../store'
@@ -207,6 +208,8 @@ function DaftarNaskah(l: Lingkup) {
   const baru = (): Naskah => ({ id: '', judul: `Penilaian Harian${l.agama && ` Agama ${l.agama}`}`, mapelId: l.mapelId, jenjang: l.t.jenjang, tingkat: l.t.tingkat, kelas: bank.kelas.filter((r) => r.jenjang === l.t.jenjang && r.tingkat === l.t.tingkat).map((r) => r.nama).join(', '), ta: sekolah.tahunAjaranAktif, tanggal: today(), waktu: 60, paket: 1, petunjuk: 'Berdoalah sebelum mengerjakan.\nTulis nama, kelas, dan nomor absen.\nPeriksa kembali jawaban sebelum dikumpulkan.', soal: [], seed: Math.floor(Math.random() * 1e6) + 1 })
   const hapus = async (n: Naskah) => { if (await tanya(`Hapus naskah "${n.judul}"? Soalnya tetap tersimpan di bank soal.`, 'Hapus')) { await remove('arsip', n.id); toast('Naskah dihapus') } }
   const bawa = (n: Naskah, alat: string) => { titipan.naskah = n.id; nav.open('alat'); keTab('alat', alat) }
+  const [ujian, setUjian] = useState<string>(), nu = daftar.find((n) => n.id === ujian)
+  if (nu) return <PanelUjian n={nu} bank={bank} tutup={() => setUjian(undefined)} />
   if (ubah) return <SusunNaskah l={l} awal={ubah} tutup={() => setUbah(undefined)} />
   return <Card title={`Naskah ${bank.namaMapel(l.mapelId)}`} actions={<Btn icon="plus" kind="primary" disabled={!l.soal.length} onClick={() => setUbah(baru())}>Susun naskah</Btn>}>
     {!daftar.length ? <Empty>{l.soal.length ? 'Belum ada naskah. Tekan Susun naskah untuk memilih soal dari bank.' : 'Isi bank soal dahulu, lalu susun naskahnya di sini.'}</Empty>
@@ -217,6 +220,7 @@ function DaftarNaskah(l: Lingkup) {
           <p className="bks-tanda">{URUT_BENTUK.filter((b) => q.some((x) => x.bentuk === b)).map((b) => <span key={b} className="pill g">{q.filter((x) => x.bentuk === b).length} {BENTUK[b].nama.toLowerCase()}</span>)}<span className="pill">Skor {jumlahSkor(q)}</span><span className="pill">{n.paket} paket</span>{hilang > 0 && <span className="pill bad">{hilang} soal sudah dihapus</span>}</p>
           <div className="bks-tombol">
             <Btn icon="print" kind="primary" disabled={!q.length} onClick={() => printDoc(<CetakNaskah n={n} soal={q} mapel={bank.namaMapel(n.mapelId)} />)}>Naskah soal</Btn>
+            <Btn icon="soal" disabled={!q.length} onClick={() => setUjian(n.id)}>Ujian digital</Btn>
             <Btn icon="print" disabled={!q.length} onClick={() => printDoc(<CetakKisi n={n} soal={q} mapel={bank.namaMapel(n.mapelId)} />)}>Kisi-kisi</Btn>
             <Btn icon="print" disabled={!q.length} onClick={() => printDoc(<CetakKunci n={n} soal={q} mapel={bank.namaMapel(n.mapelId)} />)}>Kunci dan penskoran</Btn>
             <Btn disabled={!q.length} onClick={() => bawa(n, 'ljk')}>Lembar jawaban</Btn>

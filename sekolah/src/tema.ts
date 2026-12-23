@@ -1,5 +1,6 @@
 // Tema aplikasi (Sekolah / Modern / Classic / Simple) + latar header yang dapat dikustomisasi.
 // Semua gaya dialirkan lewat variabel CSS pada elemen <html>, sehingga satu fungsi cukup untuk menerapkan dan mempratinjau.
+import { useSyncExternalStore } from 'react'
 import type { TampilanSetting } from './types'
 
 export type NamaTema = 'sekolah' | 'modern' | 'classic' | 'simple'
@@ -110,8 +111,33 @@ export function varsTema(t: T): Record<string, string> {
   }
 }
 
-export function terapkanTema(t: T, el: HTMLElement = document.documentElement) {
-  for (const [k, v] of Object.entries(varsTema(t))) el.style.setProperty(k, v)
+/** Aksen dicerahkan sampai terbaca sebagai tulisan di latar gelap dan tetap kontras dengan tulisan putih di tombol. */
+const cerahkan = (w: string) => { let x = w; for (let i = 0; i < 40 && luminansi(x) < 0.2; i++) x = campur(x, '#ffffff', 0.04); return x }
+/** Variabel tema untuk mode gelap: header dan aksen mengikuti pilihan sekolah, latar dan tulisan dibalik. */
+export function varsGelap(t: T): Record<string, string> {
+  const v = varsTema({ ...t, temaSidebar: 'gelap' }), aksen = cerahkan(v['--accent']), panel = '#1b2420', papan = t.tema === 'sekolah'
+  return {
+    ...v, '--bg': '#111714', '--panel': panel, '--line': '#36433c', '--line-2': '#2a352f', '--text': '#e3ebe6', '--muted': '#9fb0a7', '--track': '#2d3933',
+    '--accent': aksen, '--accent-2': campur(aksen, '#ffffff', 0.18), '--accent-soft': campur(aksen, panel, 0.8), '--ok': '#22a855', '--bad': '#ef5350', '--info': '#5b8def', '--violet': '#9b7bf0', '--pink': '#e2579a',
+    '--judul-bg': papan ? v['--judul-bg'] : '#222d28', '--judul-fg': papan ? v['--judul-fg'] : '#e3ebe6', '--judul-garis': papan ? v['--judul-garis'] : '1px solid #2a352f', '--garis-kartu': papan ? '#6b4640' : '#2a352f',
+    ...(t.tema === 'simple' && t.headerMode === 'tema' ? { '--hdr-bg': '#18201c', '--hdr-fg': '#e3ebe6', '--hdr-border': '1px solid #2a352f', '--hdr-chip': 'rgba(255,255,255,.1)', '--hdr-chip-line': 'rgba(255,255,255,.2)', '--hdr-sep': 'rgba(255,255,255,.18)', '--hdr-hover': 'rgba(255,255,255,.12)' } : {}),
+  }
+}
+
+// Pilihan perangkat, bukan pengaturan sekolah: tiap orang boleh berbeda.
+const KUNCI = 'simas-gelap', pendengar = new Set<() => void>()
+let gelapKini = (() => { try { return localStorage.getItem(KUNCI) === 'ya' } catch { return false } })()
+export const setGelap = (v: boolean) => { gelapKini = v; try { localStorage.setItem(KUNCI, v ? 'ya' : 'tidak') } catch { /* penyimpanan diblokir */ } pendengar.forEach((f) => f()) }
+export const useGelap = () => useSyncExternalStore((f) => { pendengar.add(f); return () => { pendengar.delete(f) } }, () => gelapKini, () => gelapKini)
+
+export function terapkanTema(t: T, gelap = false, el: HTMLElement = document.documentElement) {
+  for (const k of ['--track', '--ok', '--bad', '--info', '--violet', '--pink']) el.style.removeProperty(k)
+  for (const [k, v] of Object.entries(gelap ? varsGelap(t) : varsTema(t))) el.style.setProperty(k, v)
   el.dataset.tema = t.tema
-  el.dataset.sidebar = (t.temaSidebar === 'tema' ? (PRESET[t.tema] ?? PRESET.sekolah).sideMode : t.temaSidebar) === 'gelap' ? 'gelap' : 'terang'
+  el.dataset.sidebar = gelap || (t.temaSidebar === 'tema' ? (PRESET[t.tema] ?? PRESET.sekolah).sideMode : t.temaSidebar) === 'gelap' ? 'gelap' : 'terang'
+  if (gelap) el.dataset.gelap = ''; else delete el.dataset.gelap
+  // Lembar cetak di layar tetap memakai warna terang.
+  let st = document.getElementById('simas-terang')
+  if (!st) { st = document.createElement('style'); st.id = 'simas-terang'; document.head.appendChild(st) }
+  st.textContent = gelap ? `[data-gelap] :is(.doc, .terang) { ${Object.entries(varsTema(t)).filter(([k]) => !/^--(hdr|side)/.test(k)).map(([k, v]) => `${k}: ${v}`).join('; ')}; --track: #e5eaf0; --ok: #16a34a; --bad: #dc2626; --info: #2563eb; color: ${PRESET[t.tema].text}; color-scheme: light; }` : ''
 }

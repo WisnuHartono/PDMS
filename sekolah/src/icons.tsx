@@ -22,6 +22,8 @@ const P: Record<string, ReactNode> = {
   setuju: <><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" /><path d="M14 3v5h5M8.5 14.5l2.3 2.3 4.7-4.8" /></>,
   cek: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   minus: <path d="M6 12h12" />,
+  bulan: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500Z" />,
+  matahari: <><circle cx="12" cy="12" r="4.200" /><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300 7 7M17 17l1.700 1.700M18.700 5.300 17 7M7 17l-1.700 1.700" /></>,
   bawah: <path d="m6.5 9.5 5.5 5.5 5.5-5.5" />,
   kamera: <><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13" r="3.3" /></>,
   plus: <path d="M12 5v14M5 12h14" />,

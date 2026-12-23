@@ -5,6 +5,7 @@ import type { LembarNilai, Mapel, Rombel } from '../src/types'
 
 it('pencarian mencocokkan semua kata dan mendahulukan awalan', () => {
   expect(saring(['Buku Kas Umum', 'Umum', 'Kas Kecil'], (x) => x, 'kas', 5)).toEqual(['Kas Kecil', 'Buku Kas Umum'])
+  expect(saring(['Berkas Akreditasi', 'Kepala Sekolah'], (x) => x, 'kas', 5)).toEqual([])
   expect(saring(['Buku Kas Umum', 'Kas Kecil'], (x) => x, 'umum kas', 5)).toEqual(['Buku Kas Umum'])
 })
 it('penurunan nilai dibandingkan pada mapel yang sama', () => {

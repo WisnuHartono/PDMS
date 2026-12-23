@@ -8,12 +8,13 @@ import { Avatar, Btn, IkonHalaman, KonfirmasiHost, Nav, ToastHost, tawarkanUrung
 import { PrintHost } from './PratinjauCetak'
 import Validasi, { useValidasi } from './pages/Validasi'
 import AkunPage, { ProfilSaya } from './pages/Akun'
-import { boleh, getSesi, keluar, useSesi } from './security/sesi'
-import { terapkanTema } from './tema'
+import { boleh, bolehBidang, getSesi, keluar, useSesi } from './security/sesi'
+import { setGelap, terapkanTema, useGelap } from './tema'
 import { kertasDari, MARGIN } from './kertas'
 import { terapkanPengaman } from './pengaman'
 import { setBatasGrade } from './curricula'
 import { setBankSekolah, setGayaDeskripsi } from './deskripsiRapor'
+import { keTab } from './kelas'
 import { CariCepat } from './CariCepat'
 import { Lonceng } from './Notifikasi'
 import { ChipTrial } from './pages/Lisensi'
@@ -101,7 +102,7 @@ const PAGES: Record<PageId, () => ReactNode> = {
 
 export default function App() {
   const [active, setActive] = useState<PageId>('dashboard')
-  const [expanded, setExpanded] = useState(() => { try { const v = localStorage.getItem('simas-menu'); if (v) return v === 'buka' } catch { /* penyimpanan diblokir */ } return innerWidth >= 1280 })
+  const [expanded, setExpanded] = useState(() => { try { const v = localStorage.getItem('simas-menu'); if (v && innerWidth > 700) return v === 'buka' } catch { /* penyimpanan diblokir */ } return innerWidth >= 1280 })
   const [menuAkun, setMenuAkun] = useState(false)
   const sesi = useSesi()!
   const [profil, setProfil] = useState(!!sesi.peran.wajib2fa && !sesi.akun.totpEnc)
@@ -150,16 +151,27 @@ export default function App() {
   cloudRef.current = sekolah.cloud
   useEffect(() => mulaiSinkron(() => cloudRef.current), [])
   useEffect(() => { void sinkronSekarang(sekolah.cloud) }, [sekolah.cloud?.sinkron, sekolah.cloud?.tujuan, sekolah.cloud?.sandiOto])
-  useEffect(() => { terapkanTema(tampilanDari({ tampilan: sekolah.tampilan })) }, [sekolah.tampilan])
+  const gelap = useGelap()
+  useEffect(() => { terapkanTema(tampilanDari({ tampilan: sekolah.tampilan }), gelap) }, [sekolah.tampilan, gelap])
+  // Halaman masuk selalu terang.
+  useEffect(() => () => terapkanTema(tampilanDari({})), [])
   const tinggiTop = Math.max(60, tm.logoUkuran + 16, tinggiBrand(tm))
   useEffect(() => { document.title = `${tm.appNama || 'SIMAS'} - ${tm.appSub || 'Administrasi Sekolah'}` }, [tm.appNama, tm.appSub])
   const menu = MENU.filter((m) => boleh(m.id))
 
   const [asal, setAsal] = useState<AsalNav | null>(null)
   const nav = useMemo(() => ({
-    open: (p: PageId, dari?: AsalNav) => { if (boleh(p)) { setActive(p); setAsal(dari ?? null) } },
+    open: (p: PageId, dari?: AsalNav) => { if (boleh(p)) { if (innerWidth <= 700) setExpanded(false); setActive(p); setAsal(dari ?? null) } },
   }), [])
 
+  // Bilah bawah di HP: pekerjaan harian guru dalam satu sentuhan.
+  const [reg, setReg] = useState('')
+  const buku = (r: string) => () => { setReg(r); void import('./pages/Administrasi').then((a) => { a.keBuku('guru', r); nav.open('administrasi') }) }
+  const cepat: { l: string; i: string; p: PageId; reg?: string; buka: () => void }[] = [
+    ...(boleh('absensiSiswa') ? [{ l: 'Absen', i: 'absensi', p: 'absensiSiswa' as PageId, buka: () => { keTab('absensiSiswa', 'harian'); nav.open('absensiSiswa') } }] : []),
+    ...(boleh('nilai') ? [{ l: 'Nilai', i: 'nilai', p: 'nilai' as PageId, buka: () => nav.open('nilai') }] : []),
+    ...(boleh('administrasi') && bolehBidang('guru') ? [{ l: 'Jurnal', i: 'edit', p: 'administrasi' as PageId, reg: 'jurnal', buka: buku('jurnal') }, { l: 'Jadwal', i: 'alKaldik', p: 'administrasi' as PageId, reg: 'jadwal', buka: buku('jadwal') }] : []),
+  ]
   let lastGroup = ''
   const halaman = boleh(active) ? active : 'dashboard'
 
@@ -172,6 +184,7 @@ export default function App() {
           <div className="topbar-fill" />
           <ChipTrial />
           <CariCepat menu={menu} />
+          <button type="button" className="icon-btn light" aria-pressed={gelap} aria-label="Mode gelap" title={gelap ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'} onClick={() => setGelap(!gelap)}><Icon name={gelap ? 'matahari' : 'bulan'} size={19} /></button>
           <Lonceng />
           <div className="top-sekolah" title={[`TA ${sekolah.tahunAjaranAktif} Semester ${sekolah.semesterAktif === 1 ? 'Ganjil' : 'Genap'}`, sekolah.jenjang.join(' · '), sekolah.alamat].filter(Boolean).join(' · ')}>
             <LogoSekolah logo={sekolah.logo} t={tm} />
@@ -224,6 +237,7 @@ export default function App() {
           })}
         </nav>
 
+        {expanded && <button type="button" className="side-tirai" aria-label="Tutup menu" onClick={() => setExpanded(false)} />}
         <main className="content">
           <IkonHalaman.Provider value={MENU.find((m) => m.id === halaman)!.icon}><div key={halaman} className="page">
             {asal && (
@@ -236,6 +250,10 @@ export default function App() {
           </div></IkonHalaman.Provider>
         </main>
       </div>
+      <nav className="hp-nav" aria-label="Menu cepat guru">
+        {cepat.map((c) => <button key={c.l} type="button" className={halaman === c.p && !(c.reg && reg !== c.reg) ? 'on' : ''} aria-current={halaman === c.p ? 'page' : undefined} onClick={c.buka}><Icon name={c.i} size={23} />{c.l}</button>)}
+        <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}><Icon name="menu" size={23} />Menu</button>
+      </nav>
       {profil && <ProfilSaya onClose={() => setProfil(false)} />}
       <ToastHost />
       <KonfirmasiHost />

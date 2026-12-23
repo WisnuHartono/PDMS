@@ -10,12 +10,12 @@ import { useNav, type PageId } from './ui'
 import { namaPegawai } from './util'
 
 export interface Hasil { id: string; t: string; d: string; ikon: string; grup: string; buka: () => void }
-/** Semua kata harus ada; yang judulnya diawali kata pertama tampil lebih dulu. */
+/** Semua kata harus ada; yang diawali kata pertama tampil lebih dulu. Ketikan pendek hanya dicocokkan ke awal kata ("kas" tidak menemukan "berkas"). */
 export function saring<T>(isi: T[], teks: (x: T) => string, q: string, maks: number): T[] {
-  const kata = q.toLowerCase().split(/\s+/).filter(Boolean), out: [T, string][] = []
+  const kata = q.toLowerCase().split(/\s+/).filter(Boolean), out: [T, number][] = []
   if (!kata.length) return []
-  for (const x of isi) { const t = teks(x).toLowerCase(); if (kata.every((k) => t.includes(k))) out.push([x, t]) }
-  return out.sort((a, b) => Number(b[1].startsWith(kata[0])) - Number(a[1].startsWith(kata[0]))).slice(0, maks).map(([x]) => x)
+  for (const x of isi) { const t = teks(x).toLowerCase(); if (!kata.every((k) => t.includes(k))) continue; const i = t.startsWith(kata[0]) ? 0 : /[\s(/·-]/.test(t[t.indexOf(kata[0]) - 1] ?? '') || t.includes(` ${kata[0]}`) ? 1 : 2; if (i < 2 || kata[0].length > 3 || /\d/.test(kata[0])) out.push([x, i]) }
+  return out.sort((a, b) => a[1] - b[1]).slice(0, maks).map(([x]) => x)
 }
 
 type Alat = { id: string; nama: string; ket: string; ikon: string; hak?: () => boolean }
