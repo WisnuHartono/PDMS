@@ -136,7 +136,7 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
       const sw = st.siswa.find((x) => x.id === d.siswa)
       const jml = Number(d.jumlah) || 0
       return <KuitansiDoc judul="KUITANSI PEMBAYARAN" no={f('noKw')} jumlah={jml} baris={[
-        ['Telah terima dari', `Orang tua/wali ${sw?.nama ?? ''}${sw ? ` (NIS ${sw.noInduk})` : ''}`],
+        ['Telah terima dari', `Orang tua/wali ${sw?.nama ?? ''}${sw ? ` (NIPD ${sw.noInduk})` : ''}`],
         ['Untuk pembayaran', `${f('jenis')}${d.periode ? ` ${d.periode}` : ''}`],
         ['Metode', f('metode') || 'Tunai'],
       ]} ttd={<TandaTangan kiri={{ jabatan: 'Yang menyerahkan', nama: sw ? `Orang tua/wali ${sw.nama}` : undefined }} kanan={pejabat('bendahara', 'Bendahara / Petugas')} tanggal={String(d.tanggal ?? today())} />} />
@@ -158,7 +158,7 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
           <table className="ident">
             <tbody>
               <tr><td style={{ width: 200 }}>Nama</td><td><span className="kl">:&nbsp;</span><b>{sw?.nama ?? ''}</b></td></tr>
-              <tr><td>NIS / NISN</td><td><span className="kl">:&nbsp;</span>{sw?.noInduk ?? ''}{sw?.nisn ? ` / ${sw.nisn}` : ''}</td></tr>
+              <tr><td>NIPD / NISN</td><td><span className="kl">:&nbsp;</span>{sw?.noInduk ?? ''}{sw?.nisn ? ` / ${sw.nisn}` : ''}</td></tr>
               <tr><td>Tempat, tanggal lahir</td><td><span className="kl">:&nbsp;</span>{sw?.tempatLahir ?? ''}{sw?.tanggalLahir ? `, ${fmtTanggal(sw.tanggalLahir)}` : ''}</td></tr>
               <tr><td>Nama orang tua/wali</td><td><span className="kl">:&nbsp;</span>{sw?.ayah.nama || sw?.ibu.nama || sw?.wali.nama || ''}</td></tr>
               <tr><td>Alamat</td><td><span className="kl">:&nbsp;</span>{sw ? alamatLengkap(sw) : ''}</td></tr>
@@ -489,7 +489,7 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
       const sw = st.siswa.find((x) => x.id === d.siswa), rb = kelasSiswa(sw?.id)
       return <div className="doc surat ik">{['Lembar untuk petugas gerbang', 'Lembar arsip sekolah'].map((l) => <div className="ik-lembar" key={l}>
         <KopSurat jenis="surat" judul="SURAT IZIN KELUAR" sub={`Nomor: ${f('nomor')}`} />
-        <Isian lebar={150} baris={[['Nama', <b>{sw?.nama}</b>], ['Kelas / NIS', `${rb || '-'} / ${sw?.noInduk || '-'}`], ['Hari, tanggal', `${d.tanggal ? fmtTanggalHari(String(d.tanggal)) : ''}, pukul ${f('jamKeluar')}`], ['Keperluan', [f('keperluan'), f('rinci')].filter(Boolean).join(', ')], ['Dijemput oleh', d.penjemput ? `${f('penjemput')}${d.hubungan ? ` (${f('hubungan')})` : ''}` : '-'], ['Kembali ke sekolah', `${f('kembali') || '-'}${d.jamKembali ? `, pukul ${f('jamKembali')}` : ''}`]]} />
+        <Isian lebar={150} baris={[['Nama', <b>{sw?.nama}</b>], ['Kelas / NIPD', `${rb || '-'} / ${sw?.noInduk || '-'}`], ['Hari, tanggal', `${d.tanggal ? fmtTanggalHari(String(d.tanggal)) : ''}, pukul ${f('jamKeluar')}`], ['Keperluan', [f('keperluan'), f('rinci')].filter(Boolean).join(', ')], ['Dijemput oleh', d.penjemput ? `${f('penjemput')}${d.hubungan ? ` (${f('hubungan')})` : ''}` : '-'], ['Kembali ke sekolah', `${f('kembali') || '-'}${d.jamKembali ? `, pukul ${f('jamKembali')}` : ''}`]]} />
         <TandaTangan kiri={{ jabatan: 'Penjemput', nama: f('penjemput') || undefined, atas: '' }} kanan={{ jabatan: 'Guru Piket', nama: f('petugas') || undefined }} tanggal={String(d.tanggal ?? today())} />
         <small className="ik-ket">{l}</small></div>)}</div>
     }
@@ -503,7 +503,7 @@ export function CetakItem({ reg, a, d }: { reg: RegisterDef; a: Arsip; d: Record
     case 'slipTabungan': {
       const sw = st.siswa.find((x) => x.id === d.siswa), tarik = d.jenis === 'Penarikan'
       return <KuitansiDoc judul={tarik ? 'BUKTI PENARIKAN TABUNGAN' : 'BUKTI SETORAN TABUNGAN'} no={f('nomor')} jumlah={Number(d.jumlah) || 0} baris={[
-        ['Nama siswa', `${sw?.nama ?? ''}${sw ? ` (NIS ${sw.noInduk})` : ''}`], ['Keterangan', f('ket') || (tarik ? 'Penarikan tabungan' : 'Setoran tabungan')], ['Saldo sekarang', rp(saldoTabungan(st.arsip, String(d.siswa)))],
+        ['Nama siswa', `${sw?.nama ?? ''}${sw ? ` (NIPD ${sw.noInduk})` : ''}`], ['Keterangan', f('ket') || (tarik ? 'Penarikan tabungan' : 'Setoran tabungan')], ['Saldo sekarang', rp(saldoTabungan(st.arsip, String(d.siswa)))],
       ]} ttd={<TandaTangan kiri={{ jabatan: tarik ? 'Penerima' : 'Penyetor', nama: undefined }} kanan={{ jabatan: 'Petugas', nama: f('petugas') || undefined }} tanggal={String(d.tanggal ?? today())} />} />
     }
     default:

@@ -97,7 +97,7 @@ function Layanan({ orang, onKembali }: { orang: Map<string, Anggota>; onKembali:
   return (
     <Card title={o ? `Peminjam: ${o.nama}` : 'Pindai kartu peminjam atau kode buku'} actions={o ? <Btn onClick={() => { setOid(''); setTempo(''); kotak.current?.focus() }}>Selesai, peminjam berikutnya</Btn> : undefined}>
       <form className="opn-scan" onSubmit={(e) => { e.preventDefault(); proses(input) }}>
-        <input ref={kotak} className="opn-input" aria-label="Kartu atau kode buku" autoFocus autoComplete="off" placeholder={o ? 'Pindai kode buku, atau ketik judul' : 'Pindai kartu / kode buku, atau ketik nama, NIS, NIP'} value={input} onChange={(e) => setInput(e.target.value)} />
+        <input ref={kotak} className="opn-input" aria-label="Kartu atau kode buku" autoFocus autoComplete="off" placeholder={o ? 'Pindai kode buku, atau ketik judul' : 'Pindai kartu / kode buku, atau ketik nama, NIPD, NIP'} value={input} onChange={(e) => setInput(e.target.value)} />
         <Btn type="submit" kind="primary">Proses</Btn>
         <Btn type="button" icon="kamera" onClick={() => setKamera(!kamera)}>{kamera ? 'Tutup kamera' : 'Kamera'}</Btn>
       </form>

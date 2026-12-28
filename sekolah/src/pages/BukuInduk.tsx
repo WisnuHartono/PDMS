@@ -70,7 +70,7 @@ function Register({ list, onPick }: { list: Siswa[]; onPick?: (id: string) => vo
   return (
     <div className="table-wrap">
       <table className="tbl rekap-like">
-        <thead><tr><th>No Induk</th><th>NISN</th><th>Nama</th><th>L/P</th><th>Tempat, Tgl Lahir</th><th>Nama Orang Tua</th><th>Tgl Masuk</th><th>Asal Sekolah</th><th>Status</th><th>Tgl Keluar</th><th>Ket.</th></tr></thead>
+        <thead><tr><th>NIPD</th><th>NISN</th><th>Nama</th><th>L/P</th><th>Tempat, Tgl Lahir</th><th>Nama Orang Tua</th><th>Tgl Masuk</th><th>Asal Sekolah</th><th>Status</th><th>Tgl Keluar</th><th>Ket.</th></tr></thead>
         <tbody>
           {list.map((s) => (
             <tr key={s.id} className={onPick ? 'click' : ''} onClick={() => onPick?.(s.id)}>

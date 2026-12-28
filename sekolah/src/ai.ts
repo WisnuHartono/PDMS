@@ -1,5 +1,5 @@
 // Integrasi AI untuk narasi rapor. Prinsip: nilai & kategori dihitung LOKAL, AI hanya merangkai kalimat.
-// Nama murid tidak dikirim (diganti penanda {NAMA} lalu diisi kembali di perangkat); NIS/NIK tidak pernah dikirim.
+// Nama murid tidak dikirim (diganti penanda {NAMA} lalu diisi kembali di perangkat); NIPD/NIK tidak pernah dikirim.
 import { FRASA_KAKU } from './bahasaRapor'
 import type { AiSetting } from './types'
 

@@ -177,7 +177,7 @@ function Hadir() {
   const [jenis, setJenis] = useState<'pegawai' | 'ortu' | 'siswa' | 'kosong'>('pegawai'), [judul, setJudul] = useState('Rapat Dewan Guru'), [tgl, setTgl] = useState(today()), [waktu, setWaktu] = useState('08.00 - selesai'), [tempat, setTempat] = useState('Ruang Guru'), [n, setN] = useState(25)
   const baris: [string, string][] = jenis === 'pegawai' ? pegawai.filter((p) => p.aktif).sort((a, b) => a.nama.localeCompare(b.nama)).map((p) => [namaPegawai(p), p.jabatan ?? p.jenis])
     : jenis === 'siswa' ? isi.map((s) => [s.nama, s.noInduk]) : jenis === 'ortu' ? isi.map((s) => [s.wali?.nama || s.ayah?.nama || s.ibu?.nama || '', s.nama]) : Array.from({ length: n }, () => ['', ''])
-  const kol2 = { pegawai: 'Jabatan', siswa: 'No. Induk', ortu: 'Orang Tua/Wali dari', kosong: 'Instansi / Jabatan' }[jenis], kelas = jenis === 'siswa' || jenis === 'ortu'
+  const kol2 = { pegawai: 'Jabatan', siswa: 'NIPD', ortu: 'Orang Tua/Wali dari', kosong: 'Instansi / Jabatan' }[jenis], kelas = jenis === 'siswa' || jenis === 'ortu'
   const cetak = () => printDoc(<div className="doc"><KopSurat judul="DAFTAR HADIR" sub={`${judul}${kelas ? ` · Kelas ${r?.nama}` : ''}`} />
     <Isian baris={[['Hari, tanggal', <b>{fmtTanggalHari(tgl)}</b>], ['Waktu', <b>{waktu || '-'}</b>], ['Tempat', <b>{tempat || '-'}</b>]]} />
     <table className="nilai al-hadir"><tbody><tr><th>No</th><th>Nama</th><th>{kol2}</th><th style={{ width: '28%' }}>Tanda Tangan</th></tr>{baris.map(([a, b], i) => <tr key={i}><td className="c">{i + 1}</td><td>{a}</td><td>{b}</td><td className={i % 2 ? 'c' : ''}>{i + 1}.</td></tr>)}</tbody></table>

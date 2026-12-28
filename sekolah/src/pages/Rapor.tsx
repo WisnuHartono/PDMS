@@ -47,7 +47,7 @@ export default function Rapor() {
         {!anggota.length ? <Empty>Rombel belum memiliki anggota.</Empty> : (
           <div className="table-wrap">
             <table className="tbl">
-              <thead><tr><th className="num">No</th><th>Nama</th><th>NIS</th><th className="c">Mapel terisi</th>{!kur.naratif && <th className="c">Rata-rata</th>}<th className="c">S / I / A</th><th className="c">Asesmen</th><th className="c">Catatan</th><th></th></tr></thead>
+              <thead><tr><th className="num">No</th><th>Nama</th><th>NIPD</th><th className="c">Mapel terisi</th>{!kur.naratif && <th className="c">Rata-rata</th>}<th className="c">S / I / A</th><th className="c">Asesmen</th><th className="c">Catatan</th><th></th></tr></thead>
               <tbody>
                 {anggota.map((s, i) => {
                   const d = dataRapor(s, r, sem)

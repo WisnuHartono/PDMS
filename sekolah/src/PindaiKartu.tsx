@@ -29,12 +29,12 @@ function DaftarkanKartu({ kode, onSelesai }: { kode: string; onSelesai: () => vo
   const bs = boleh('siswa'), bp = boleh('pegawai'), x = q.trim().toLowerCase()
   if (!bs && !bp) return <p className="muted small">Minta Administrator mendaftarkan kartu ini.</p>
   const cocok = x.length < 2 ? [] : [
-    ...(bs ? siswa.filter((s) => s.status === 'Aktif' && (s.nama.toLowerCase().includes(x) || s.noInduk.includes(x))).map((o) => ({ o, nama: o.nama, ket: `NIS ${o.noInduk || '-'}`, simpan: () => put('siswa', { ...o, kartu: nomorKartu(kode) }) })) : []),
+    ...(bs ? siswa.filter((s) => s.status === 'Aktif' && (s.nama.toLowerCase().includes(x) || s.noInduk.includes(x))).map((o) => ({ o, nama: o.nama, ket: `NIPD ${o.noInduk || '-'}`, simpan: () => put('siswa', { ...o, kartu: nomorKartu(kode) }) })) : []),
     ...(bp ? pegawai.filter((p) => p.aktif && (p.nama.toLowerCase().includes(x) || p.nip?.includes(x))).map((o) => ({ o, nama: namaPegawai(o), ket: o.jabatan ?? o.jenis, simpan: () => put('pegawai', { ...o, kartu: nomorKartu(kode) }) })) : []),
   ].slice(0, 5)
   return (
     <div className="pk-daftar">
-      <input autoFocus data-pindai aria-label="Cari pemilik kartu" placeholder="Milik siapa? Ketik nama, NIS, atau NIP" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input autoFocus data-pindai aria-label="Cari pemilik kartu" placeholder="Milik siapa? Ketik nama, NIPD, atau NIP" value={q} onChange={(e) => setQ(e.target.value)} />
       {cocok.map((c) => <button key={c.o.id} type="button" onClick={async () => {
         if (c.o.kartu && !(await tanya(`${c.nama} sudah punya kartu ${c.o.kartu}. Ganti dengan kartu ini?`, 'Ganti kartu'))) return
         await c.simpan(); onSelesai()
@@ -116,7 +116,7 @@ export function PindaiKartu({ rombel, pegawai }: { rombel: Rombel[]; pegawai?: b
       <div className="grid-2 pk-dua">
         <Card title={`Pindai kartu · ${fmtTanggalHari(hari)}`} actions={<label className="pk-jam">Jam masuk <input type="time" aria-label="Jam masuk" value={sk.jamMasuk || JAM_MASUK} disabled={!boleh('pengaturan')} onChange={(e) => e.target.value && void put('sekolah', { ...sk, jamMasuk: e.target.value })} /></label>}>
           <form className="opn-scan" onSubmit={(e) => { e.preventDefault(); proses(input); setInput(''); kotak.current?.focus() }}>
-            <input ref={kotak} className="opn-input" aria-label="Kode kartu, NIS, atau NIP" placeholder="Pindai kartu, atau ketik NIS / NIP lalu Enter" value={input} onChange={(e) => setInput(e.target.value)} autoComplete="off" />
+            <input ref={kotak} className="opn-input" aria-label="Kode kartu, NIPD, atau NIP" placeholder="Pindai kartu, atau ketik NIPD / NIP lalu Enter" value={input} onChange={(e) => setInput(e.target.value)} autoComplete="off" />
             <Btn type="submit">Catat</Btn>
             <Btn icon="kamera" kind="primary" type="button" onClick={() => setKamera(true)}>Buka pemindai</Btn>
           </form>

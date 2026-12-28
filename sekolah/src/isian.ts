@@ -77,4 +77,8 @@ export const JABATAN: Record<string, string[]> = {
   Yayasan: ['Ketua Yayasan', 'Sekretaris Yayasan', 'Bendahara Yayasan', 'Pengawas Yayasan'],
 }
 export const TUGAS_TAMBAHAN = ['Wakasek Kurikulum', 'Wakasek Kesiswaan', 'Wakasek Sarana Prasarana', 'Wakasek Humas', 'Kepala Perpustakaan', 'Kepala Laboratorium', 'Pembina OSIS', 'Pembina Pramuka', 'Koordinator PKB', 'Operator Sekolah']
+/** Satu kolom teks memuat beberapa tugas, dipisah koma. */
+export const pisahTugas = (v?: string) => [...new Set((v ?? '').split(',').map((x) => x.trim()).filter(Boolean))]
+/** Pilihan tugas: daftar sekolah (atau bawaan) ditambah tugas yang sudah dipakai guru lain. */
+export const pilihanTugas = (sekolah: string[] | undefined, dipakai: (string | undefined)[]) => [...new Set([...(sekolah ?? TUGAS_TAMBAHAN), ...dipakai.flatMap(pisahTugas)])]
 export const GOLONGAN = ['II/a', 'II/b', 'II/c', 'II/d', 'III/a', 'III/b', 'III/c', 'III/d', 'IV/a', 'IV/b', 'IV/c', 'IV/d', 'IV/e', 'V', 'VII', 'IX', 'X', 'XI']

@@ -2,7 +2,8 @@ import { pemilikKartu } from '../kartuAbsen'
 import { useState } from 'react'
 import { useCari } from '../kelas'
 import { FormBagian, Hitungan, IsianAlamat, Nomor, Pilihan, Saran, StatusForm, TombolWa, Usul, salahNomor, useJaga } from '../FormBagian'
-import { GOLONGAN, HUBUNGAN, JABATAN, PENDIDIKAN, TUGAS_TAMBAHAN, bacaNik, bacaNip, emailSah, lama, tahunPensiun } from '../isian'
+import { GOLONGAN, HUBUNGAN, JABATAN, PENDIDIKAN, bacaNik, bacaNip, emailSah, lama, tahunPensiun } from '../isian'
+import { IsianTugas } from '../IsianTugas'
 import { KartuIdentitas } from '../kartu'
 import { UnggahData } from '../UnggahData'
 import { put, remove, useCol, useSekolah } from '../store'
@@ -183,7 +184,7 @@ function PegawaiForm({ initial, onClose, onLagi }: { initial: Pegawai; onClose: 
             {nipBeda && <Saran teks={<>NIP menunjukkan lahir <b>{fmtTanggal(nip.tanggalLahir)}</b>, <b>{nip.jk === 'L' ? 'laki-laki' : 'perempuan'}</b>{nip.tmt && <>, diangkat <b>{fmtTanggal(nip.tmt)}</b></>}.</>} aksi="Pakai" onClick={() => set({ tanggalLahir: nip.tanggalLahir, jk: nip.jk, ...(nip.tmt && !p.tmt ? { tmt: nip.tmt } : {}) })} />}
             <Usul label="Golongan" obj={p} k="golongan" set={set} saran={GOLONGAN} />
             <Field label="No. SK pengangkatan" span={2}><Inp obj={p} k="noSk" set={set} /></Field>
-            <Usul label="Tugas tambahan" obj={p} k="tugasTambahan" set={set} saran={TUGAS_TAMBAHAN} span={3} placeholder="Wakasek, Kepala Perpustakaan, …" />
+            <IsianTugas nilai={p.tugasTambahan} set={(tugasTambahan) => set({ tugasTambahan })} />
           </div>
         ) },
         ...(p.jenis === 'Guru' ? [{ id: 'ajar', judul: 'Tugas mengajar', ket: `Mata pelajaran dan beban kerja TA ${sekolah.tahunAjaranAktif}`, ikon: 'rombel' as const,

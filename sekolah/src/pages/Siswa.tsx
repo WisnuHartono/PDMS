@@ -47,7 +47,7 @@ export default function SiswaPage() {
   const aktif = siswa.filter((s) => s.status === 'Aktif')
 
   const exportCsv = () => {
-    const rows = [['No Induk', 'NISN', 'Nama', 'JK', 'Tempat Lahir', 'Tanggal Lahir', 'Agama', 'Jenjang', 'Kelas', 'Status', 'Alamat', 'Nama Ayah', 'Nama Ibu', 'Telepon']]
+    const rows = [['NIPD', 'NISN', 'Nama', 'JK', 'Tempat Lahir', 'Tanggal Lahir', 'Agama', 'Jenjang', 'Kelas', 'Status', 'Alamat', 'Nama Ayah', 'Nama Ibu', 'Telepon']]
     for (const s of list) rows.push([s.noInduk, s.nisn ?? '', s.nama, s.jk, s.tempatLahir ?? '', s.tanggalLahir ?? '', s.agama ?? '', s.jenjang, rombelOf.get(s.id) ?? '', s.status, s.alamat ?? '', s.ayah.nama ?? '', s.ibu.nama ?? '', s.telepon ?? s.ayah.telepon ?? ''])
     download('peserta-didik.csv', toCsv(rows), 'text/csv')
   }
@@ -68,7 +68,7 @@ export default function SiswaPage() {
       ]} />
       <Card title={`${list.length} peserta didik`} actions={
         <div className="filters">
-          <input aria-label="Cari siswa" placeholder="Cari nama / NIS / NISN" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input aria-label="Cari siswa" placeholder="Cari nama / NIPD / NISN" value={q} onChange={(e) => setQ(e.target.value)} />
           <select aria-label="Saring jenjang" value={jenjang} onChange={(e) => setJenjang(e.target.value)}><option value="">Semua jenjang</option>{JENJANG.map((j) => <option key={j}>{j}</option>)}</select>
           <select aria-label="Saring status" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Semua status</option>{STATUS.map((j) => <option key={j}>{j}</option>)}</select>
         </div>
@@ -76,7 +76,7 @@ export default function SiswaPage() {
         {list.length === 0 ? <Empty>{cak.alasan || (cak.terbatas ? 'Tidak ada siswa yang cocok.' : <>Belum ada data. Klik <b>Tambah Siswa</b> atau gunakan <b>Template &amp; Unggah</b> untuk memasukkan banyak data sekaligus dari Excel.</>)}</Empty> : (
           <div className="table-wrap">
             <table className="tbl">
-              <thead><tr><th></th><th>No Induk</th><th>NISN</th><th>Nama</th><th className="c">L/P</th><th>Tempat, Tgl Lahir</th><th className="c">Jenjang</th><th className="c">Kelas</th><th>Status</th><th></th></tr></thead>
+              <thead><tr><th></th><th>NIPD</th><th>NISN</th><th>Nama</th><th className="c">L/P</th><th>Tempat, Tgl Lahir</th><th className="c">Jenjang</th><th className="c">Kelas</th><th>Status</th><th></th></tr></thead>
               <tbody>
                 {list.map((s) => (
                   <tr key={s.id} onDoubleClick={() => setEdit(s)}>
@@ -175,12 +175,12 @@ export function SiswaForm({ initial, onClose, onLagi }: { initial: Siswa; onClos
       <StatusForm berubah={berubah} />
       <Btn onClick={tutup}>Batal</Btn>{baru && onLagi && <Btn onClick={() => simpan(true)}>Simpan &amp; tambah lagi</Btn>}<Btn kind="primary" onClick={() => simpan()}>Simpan</Btn>
     </>}>
-      <FormBagian kartu="Peserta didik" foto={s.foto} onFoto={(foto) => set({ foto })} nama={s.nama} sub={[s.jenjang, s.noInduk && `NIS ${s.noInduk}`].filter(Boolean).join(' · ')}
+      <FormBagian kartu="Peserta didik" foto={s.foto} onFoto={(foto) => set({ foto })} nama={s.nama} sub={[s.jenjang, s.noInduk && `NIPD ${s.noInduk}`].filter(Boolean).join(' · ')}
         fakta={[['Kelas', kelas?.nama ?? 'Belum ada'], ...(waliKelas ? [['Wali kelas', waliKelas.nama] as [string, string]] : []), ['Usia', lama(s.tanggalLahir) ?? '-'], ['Status', s.status]]}
         bagian={[
         { id: 'diri', judul: 'Data diri', ket: 'Sesuai akta kelahiran dan kartu keluarga', ikon: 'siswa',
           info: <>{lama(s.tanggalLahir) && <span className="pill">{lama(s.tanggalLahir)}</span>}{takLazim && <span className="pill warn">{takLazim}</span>}</>,
-          cek: [{ l: 'Nama lengkap *', v: s.nama }, { l: 'No Induk (NIS)', v: s.noInduk, salah: pemilik('noInduk') && `Sama dengan ${pemilik('noInduk')}` }, ...(dini ? [] : [{ l: 'NISN', v: s.nisn, salah: salahNomor(s.nisn, 10, pemilik('nisn')) }]), { l: 'NIK', v: s.nik, salah: salahNomor(s.nik, 16, pemilik('nik')) }, { l: 'Tempat lahir', v: s.tempatLahir }, { l: 'Tanggal lahir', v: s.tanggalLahir }, { l: 'Agama', v: s.agama }],
+          cek: [{ l: 'Nama lengkap *', v: s.nama }, { l: 'NIPD', v: s.noInduk, salah: pemilik('noInduk') && `Sama dengan ${pemilik('noInduk')}` }, ...(dini ? [] : [{ l: 'NISN', v: s.nisn, salah: salahNomor(s.nisn, 10, pemilik('nisn')) }]), { l: 'NIK', v: s.nik, salah: salahNomor(s.nik, 16, pemilik('nik')) }, { l: 'Tempat lahir', v: s.tempatLahir }, { l: 'Tanggal lahir', v: s.tanggalLahir }, { l: 'Agama', v: s.agama }],
           isi: (
           <div className="form-grid">
             <Field label="Nama lengkap *" span={3}><Inp obj={s} k="nama" set={set} autoFocus /></Field>
@@ -188,7 +188,7 @@ export function SiswaForm({ initial, onClose, onLagi }: { initial: Siswa; onClos
             <Pilihan label="Jenis kelamin" obj={s} k="jk" set={set} opsi={[['L', 'Laki-laki'], ['P', 'Perempuan']]} span={2} wajib />
             <Nomor label="NIK" obj={s} k="nik" set={set} n={16} span={2} ganda={pemilik('nik')} />
             <Nomor label="NISN" obj={s} k="nisn" set={set} n={10} span={2} ganda={pemilik('nisn')} />
-            <Field label="No Induk (NIS)" span={2} galat={pemilik('noInduk') && `Sama dengan ${pemilik('noInduk')}`}><Inp obj={s} k="noInduk" set={set} placeholder={saranNis && `Berikutnya ${saranNis}`} /></Field>
+            <Field label="NIPD" span={2} galat={pemilik('noInduk') && `Sama dengan ${pemilik('noInduk')}`}><Inp obj={s} k="noInduk" set={set} placeholder={saranNis && `Berikutnya ${saranNis}`} /></Field>
             <Field label="Nomor kartu (RFID/barcode)" span={2} galat={pemilikKartu(s) && `Sama dengan ${pemilikKartu(s)}`}><Inp obj={s} k="kartu" set={set} placeholder="Pindai kartu di sini" /></Field>
             {nikBeda && <Saran teks={<>NIK menunjukkan lahir <b>{fmtTanggal(nik.tanggalLahir)}</b>, <b>{nik.jk === 'L' ? 'laki-laki' : 'perempuan'}</b>.</>} aksi="Pakai" onClick={() => set(nik)} />}
             {saranNis && <Saran teks={<>Nomor induk berikutnya: <b>{saranNis}</b></>} aksi="Pakai" onClick={() => set({ noInduk: saranNis })} />}

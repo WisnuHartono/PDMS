@@ -44,7 +44,7 @@ export function Kelulusan() {
     setUbah({}); toast(`Data kelulusan ${r.nama} disimpan.`)
   }
   const lulusan = { SD: 'Sekolah Dasar', SMP: 'Sekolah Menengah Pertama', SMA: 'Sekolah Menengah Atas', SMK: 'Sekolah Menengah Kejuruan', TK: 'Taman Kanak-kanak', PAUD: 'Pendidikan Anak Usia Dini' }[r.jenjang as string] ?? r.jenjang
-  const data = (s: Siswa): [string, React.ReactNode][] => [['Nama', <b>{s.nama}</b>], ['Tempat, tanggal lahir', [s.tempatLahir, fmtTanggal(s.tanggalLahir)].filter(Boolean).join(', ') || '-'], ['NIS / NISN', `${s.noInduk || '-'} / ${s.nisn || '-'}`], ['Nama orang tua/wali', s.ayah?.nama || s.ibu?.nama || s.wali?.nama || '-'], ['Kelas', r.nama], ...(s.kompetensiKeahlian ? [['Kompetensi keahlian', s.kompetensiKeahlian] as [string, string]] : [])]
+  const data = (s: Siswa): [string, React.ReactNode][] => [['Nama', <b>{s.nama}</b>], ['Tempat, tanggal lahir', [s.tempatLahir, fmtTanggal(s.tanggalLahir)].filter(Boolean).join(', ') || '-'], ['NIPD / NISN', `${s.noInduk || '-'} / ${s.nisn || '-'}`], ['Nama orang tua/wali', s.ayah?.nama || s.ibu?.nama || s.wali?.nama || '-'], ['Kelas', r.nama], ...(s.kompetensiKeahlian ? [['Kompetensi keahlian', s.kompetensiKeahlian] as [string, string]] : [])]
   const skl = (s: Siswa) => {
     const k = pejabat('kepsek'), n = (hasil.get(s.id) ?? []).filter((x) => x.akhir !== undefined)
     return <div key={s.id} className={`doc skl${tabel && n.length > 7 ? ` rapat${n.length > 12 ? ' padat' : ''}` : ''}`}><KopSurat jenis="surat" judul={dini ? 'SURAT KETERANGAN TAMAT BELAJAR' : 'SURAT KETERANGAN LULUS'} sub={`Nomor: ${nomor(s)}`} />

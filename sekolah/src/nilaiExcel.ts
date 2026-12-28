@@ -13,7 +13,7 @@ const judul = (k: KolomNilai) => (k.title && k.title !== k.label ? `${k.label} -
 
 export function lembarNilai(cols: KolomNilai[], siswa: Orang[], data: Record<string, Baris>, info: InfoNilai): Lembar[] {
   return [
-    { nama: 'Nilai', kolom: ['No', 'NIS', 'Nama', ...cols.map(judul), 'ID (jangan diubah)'], baris: siswa.map((s, i) => [i + 1, s.noInduk, s.nama, ...cols.map((c) => data[s.id]?.[c.key] as string | number | undefined), s.id]) },
+    { nama: 'Nilai', kolom: ['No', 'NIPD', 'Nama', ...cols.map(judul), 'ID (jangan diubah)'], baris: siswa.map((s, i) => [i + 1, s.noInduk, s.nama, ...cols.map((c) => data[s.id]?.[c.key] as string | number | undefined), s.id]) },
     { nama: 'Petunjuk', kolom: ['Petunjuk', 'Isi'], baris: [
       ['Mata pelajaran', info.mapel], ['Kelas', info.kelas], ['Tahun ajaran', info.tahunAjaran], ['Semester', info.semester], ['Kode lembar', info.id],
       ['Cara mengisi', 'Isi kolom nilai pada lembar "Nilai", simpan, lalu unggah kembali di menu Penilaian.'],
@@ -32,14 +32,14 @@ export function bacaNilai(lembar: LembarBaca[], cols: KolomNilai[], siswa: Orang
     throw new Error(`Berkas ini untuk ${isi('Mata pelajaran')} kelas ${isi('Kelas')} semester ${isi('Semester')} (${isi('Tahun ajaran')}), bukan untuk lembar yang sedang dibuka.`)
   }
   const sumber = lembar.find((l) => l.nama === 'Nilai') ?? lembar[0]
-  const iJudul = sumber?.baris.findIndex((b) => b.sel.some((s) => s && ['nama', 'nis', 'noinduk', 'namasiswa'].includes(rapat(s.v)))) ?? -1
-  if (!sumber || iJudul < 0) throw new Error('Baris judul tidak ditemukan. Berkas perlu memuat kolom NIS atau Nama.')
+  const iJudul = sumber?.baris.findIndex((b) => b.sel.some((s) => s && ['nama', 'nipd', 'nis', 'noinduk', 'namasiswa'].includes(rapat(s.v)))) ?? -1
+  if (!sumber || iJudul < 0) throw new Error('Baris judul tidak ditemukan. Berkas perlu memuat kolom NIPD atau Nama.')
   const peta: (KolomNilai | 'id' | 'nis' | 'nama' | undefined)[] = [], asing: string[] = []
   sumber.baris[iJudul].sel.forEach((s, i) => {
     const t = s?.v.trim() ?? '', r = rapat(t)
     if (!t || r === 'no') return
     if (r.startsWith('idjangan') || r === 'id') peta[i] = 'id'
-    else if (r === 'nis' || r === 'noinduk') peta[i] = 'nis'
+    else if (r === 'nipd' || r === 'nis' || r === 'noinduk') peta[i] = 'nis'
     else if (r === 'nama' || r === 'namasiswa') peta[i] = 'nama'
     else {
       const c = cols.find((x) => rapat(judul(x)) === r) ?? cols.find((x) => rapat(x.label) === r || rapat(t.split(' - ')[0]) === rapat(x.label))
@@ -53,7 +53,7 @@ export function bacaNilai(lembar: LembarBaca[], cols: KolomNilai[], siswa: Orang
     const [sidIsi, nis, nama] = [ambil('id'), ambil('nis'), ambil('nama')]
     if (!sidIsi && !nis && !nama) return []
     const senama = siswa.filter((s) => rapat(s.nama) === rapat(nama))
-    // Nol di depan NIS hilang bila Excel menyimpannya sebagai angka.
+    // Nol di depan NIPD hilang bila Excel menyimpannya sebagai angka.
     const s = siswa.find((x) => x.id === sidIsi) ?? siswa.find((x) => nis && (x.noInduk === nis || x.noInduk.replace(/^0+/, '') === nis)) ?? (senama.length === 1 ? senama[0] : undefined)
     const out: HasilNilai['baris'][number] = { no: b.no, sid: s?.id, nama: s?.nama ?? (nama || nis), ubah: {}, beda: [], catatan: [] }
     if (!s) { out.catatan.push('Siswa tidak ditemukan di kelas ini'); return [out] }

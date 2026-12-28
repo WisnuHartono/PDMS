@@ -61,6 +61,8 @@ export interface Sekolah {
   waktuPenyelenggaraan?: string; mbs?: 'Ya' | 'Tidak'; ketuaKomite?: string
   // ---- Pejabat penandatangan ----
   wakaKurikulumId?: string; bendaharaId?: string; kaTuId?: string; operatorId?: string
+  /** Daftar pilihan tugas tambahan guru yang sudah disesuaikan; kosong = daftar bawaan. */
+  tugasTambahan?: string[]
   /** Tanda tangan kepala sekolah & stempel (gambar PNG transparan) untuk dicetak pada dokumen. */
   ttdKepsek?: string; stempel?: string; pakaiTtdDigital?: boolean
   // ---- Kop surat & cetak ----
@@ -210,7 +212,7 @@ export interface OrangTua {
 /** Identitas peserta didik sekaligus isi Buku Induk. */
 export interface Siswa {
   id: string
-  noInduk: string // NIS / nomor induk sekolah
+  noInduk: string // NIPD, nomor induk peserta didik
   /** Nomor chip kartu RFID/NFC atau barcode kartu lain yang didaftarkan. */
   kartu?: string
   nisn?: string

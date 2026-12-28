@@ -8,7 +8,7 @@ import type { Pegawai, Siswa } from './types'
 import { Btn, Modal, Ringkas, toast } from './ui'
 import { download, today } from './util'
 
-const acuan = (): Acuan => { const s = getState(), p = getSekolah(); return { siswa: s.siswa, pegawai: s.pegawai, rombel: s.rombel, mapel: s.mapel, tahunAjaran: p.tahunAjaranAktif, sekolah: p.nama } }
+const acuan = (): Acuan => { const s = getState(), p = getSekolah(); return { siswa: s.siswa, pegawai: s.pegawai, rombel: s.rombel, mapel: s.mapel, tahunAjaran: p.tahunAjaranAktif, sekolah: p.nama, tugasTambahan: p.tugasTambahan } }
 const LABEL: Record<BarisHasil['aksi'], [string, string]> = { baru: ['Data baru', 'ok'], ubah: ['Diperbarui', 'warn'], sama: ['Tidak berubah', ''], galat: ['Perlu diperbaiki', 'bad'] }
 
 export function UnggahData({ jenis, onClose }: { jenis: JenisData; onClose: () => void }) {

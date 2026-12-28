@@ -42,7 +42,7 @@ function Harian() {
   const peta = useMemo(() => new Map(siswa.map((s) => [s.id, s])), [siswa])
   const data = r && lembar(r)?.data
   // Siswa yang sudah tidak aktif hanya tampil bila memang pernah dicatat pada lembar ini.
-  const orang = useMemo(() => (r?.siswaIds ?? []).flatMap((i) => { const s = peta.get(i); return s && (s.status === 'Aktif' || data?.[i]) ? [{ id: i, nama: s.nama, sub: `NIS ${s.noInduk || '-'}`, foto: s.foto }] : [] }).sort((a, b) => a.nama.localeCompare(b.nama)), [r, peta, data])
+  const orang = useMemo(() => (r?.siswaIds ?? []).flatMap((i) => { const s = peta.get(i); return s && (s.status === 'Aktif' || data?.[i]) ? [{ id: i, nama: s.nama, sub: `NIPD ${s.noInduk || '-'}`, foto: s.foto }] : [] }).sort((a, b) => a.nama.localeCompare(b.nama)), [r, peta, data])
   if (!r) return <Empty>{cak.alasan || 'Belum ada rombel di tahun ajaran aktif. Buat rombel terlebih dahulu di menu Kelas / Rombel.'}</Empty>
 
   const sisa = new Map(rombel.map((x) => [x.id, belumTercatat(x.siswaIds.filter((i) => peta.get(i)?.status === 'Aktif'), lembar(x))]))

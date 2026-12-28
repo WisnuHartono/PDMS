@@ -39,7 +39,7 @@ function BelumKembali() {
 
 export const BukuTabungan = ({ s, kelas, arsip }: { s: Siswa; kelas?: string; arsip: Arsip[] }) => {
   const m = mutasiTabungan(arsip, s.id)
-  return <div className="doc"><KopSurat judul="BUKU TABUNGAN SISWA" /><Isian baris={[['Nama', <b>{s.nama}</b>, 'Kelas', kelas ?? '-'], ['NIS / NISN', `${s.noInduk || '-'} / ${s.nisn || '-'}`, 'Saldo', <b>{rp(m.at(-1)?.saldo ?? 0)}</b>]]} />
+  return <div className="doc"><KopSurat judul="BUKU TABUNGAN SISWA" /><Isian baris={[['Nama', <b>{s.nama}</b>, 'Kelas', kelas ?? '-'], ['NIPD / NISN', `${s.noInduk || '-'} / ${s.nisn || '-'}`, 'Saldo', <b>{rp(m.at(-1)?.saldo ?? 0)}</b>]]} />
     <table className="nilai"><thead><tr><th style={{ width: 34 }}>No</th><th style={{ width: 118 }}>Tanggal</th><th>Keterangan</th><th style={{ width: 96 }}>Setoran</th><th style={{ width: 96 }}>Penarikan</th><th style={{ width: 100 }}>Saldo</th><th style={{ width: 52 }}>Paraf</th></tr></thead>
       <tbody>{m.map((x, i) => <tr key={x.a.id}><td className="c">{i + 1}</td><td>{fmtTanggal(String(x.a.data.tanggal))}</td><td>{String(x.a.data.ket || x.a.data.jenis)}</td><td className="r">{x.setor ? rp(x.setor) : ''}</td><td className="r">{x.tarik ? rp(x.tarik) : ''}</td><td className="r">{rp(x.saldo)}</td><td /></tr>)}{!m.length && <tr><td colSpan={7} className="c">Belum ada transaksi.</td></tr>}</tbody></table>
     <TandaTangan kiri={{ jabatan: 'Orang Tua/Wali', atas: '' }} kanan={{ jabatan: 'Petugas Tabungan' }} /></div>

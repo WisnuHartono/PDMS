@@ -28,7 +28,7 @@ const KETENTUAN = [
 
 export const kartuSiswa = (s: Siswa, kelas?: string): DataKartu => ({
   id: s.id, jenis: 'siswa', nama: s.nama, sub: kelas ? (/^kelas|kelompok/i.test(kelas) ? kelas : `Kelas ${kelas}`) : s.jenjang, grup: kelas ?? '(belum masuk kelas)', foto: s.foto,
-  baris: ([['NIS', s.noInduk], ['NISN', s.nisn], ['Lahir', [s.tempatLahir, s.tanggalLahir && fmtTanggal(s.tanggalLahir)].filter(Boolean).join(', ')]] as [string, string | undefined][]).filter((b): b is [string, string] => !!b[1]),
+  baris: ([['NIPD', s.noInduk], ['NISN', s.nisn], ['Lahir', [s.tempatLahir, s.tanggalLahir && fmtTanggal(s.tanggalLahir)].filter(Boolean).join(', ')]] as [string, string | undefined][]).filter((b): b is [string, string] => !!b[1]),
 })
 export const kartuPegawai = (p: Pegawai): DataKartu => ({
   id: p.id, jenis: 'pegawai', nama: namaPegawai(p), sub: p.jabatan || p.jenis, grup: p.jenis, foto: p.foto,

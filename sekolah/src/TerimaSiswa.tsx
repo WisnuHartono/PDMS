@@ -52,7 +52,7 @@ export function TerimaSiswa({ onClose }: { onClose: () => void }) {
           <div className="form-grid">
             <Field label="Kelas untuk semua"><select value={semua} onChange={(e) => { setSemua(e.target.value); setKelas({}) }}><option value="">Belum ditempatkan</option>{opsi.map((r) => <option key={r.id} value={r.id}>{r.nama} · {r.tahunAjaran}</option>)}</select></Field>
             <Field label="Jenjang bila belum diisi"><select value={jenjang} onChange={(e) => setJenjang(e.target.value as Jenjang)}>{sekolah.jenjang.map((j) => <option key={j}>{j}</option>)}</select></Field>
-            <Field label="NIS mulai dari"><input value={nis} onChange={(e) => setNis(e.target.value)} placeholder="Kosongkan bila diisi nanti" /></Field>
+            <Field label="NIPD mulai dari"><input value={nis} onChange={(e) => setNis(e.target.value)} placeholder="Kosongkan bila diisi nanti" /></Field>
             <Field label="Tanggal masuk"><input type="date" value={masuk} onChange={(e) => setMasuk(e.target.value)} /></Field>
           </div>
           <div className="table-wrap mt">

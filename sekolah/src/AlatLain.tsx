@@ -33,15 +33,15 @@ export function Blanko() {
   const [judul, setJudul] = useState('Daftar Nilai'), [kolom, setKolom] = useState('Tugas 1, Tugas 2, Tugas 3, Ulangan, Keterangan'), [nis, setNis] = useState(true), [mendatar, setMendatar] = useState(false)
   const k = kolom.split(',').map((x) => x.trim()).slice(0, 31)
   const cetak = () => printDoc(<div className={`doc${mendatar ? ' landscape' : ''}`}><KopSurat judul={judul.toUpperCase()} sub={`Kelas ${r?.nama}`} />
-    <table className="nilai al-rapat"><tbody><tr><th>No</th>{nis && <th>NIS</th>}<th>Nama</th><th>L/P</th>{k.map((x, i) => <th key={i}>{x}</th>)}</tr>{isi.map((s, i) => <tr key={s.id}><td className="c">{i + 1}</td>{nis && <td>{s.noInduk}</td>}<td>{s.nama}</td><td className="c">{s.jk}</td>{k.map((_, j) => <td key={j} style={{ minWidth: '7mm' }} />)}</tr>)}</tbody></table>
+    <table className="nilai al-rapat"><tbody><tr><th>No</th>{nis && <th>NIPD</th>}<th>Nama</th><th>L/P</th>{k.map((x, i) => <th key={i}>{x}</th>)}</tr>{isi.map((s, i) => <tr key={s.id}><td className="c">{i + 1}</td>{nis && <td>{s.noInduk}</td>}<td>{s.nama}</td><td className="c">{s.jk}</td>{k.map((_, j) => <td key={j} style={{ minWidth: '7mm' }} />)}</tr>)}</tbody></table>
     <TandaTangan kanan={{ jabatan: 'Guru' }} /></div>)
   return <>
     <Atur aksi={<><Btn icon="print" kind="primary" disabled={!isi.length} onClick={cetak}>Cetak blanko</Btn><Btn onClick={() => setKolom(Array.from({ length: 31 }, (_, i) => i + 1).join(', '))}>Kolom tanggal 1 sampai 31</Btn></>}>
       {pilih}<Field label="Judul"><input value={judul} onChange={(e) => setJudul(e.target.value)} /></Field>
       <Field label="Nama kolom" span={2} hint="Pisahkan dengan koma"><input value={kolom} onChange={(e) => setKolom(e.target.value)} /></Field>
-      <Centang v={nis} set={setNis}>Tampilkan NIS</Centang><Centang v={mendatar} set={setMendatar}>Kertas mendatar</Centang>
+      <Centang v={nis} set={setNis}>Tampilkan NIPD</Centang><Centang v={mendatar} set={setMendatar}>Kertas mendatar</Centang>
     </Atur>
-    {!isi.length ? <Kosong /> : <Card title={`${judul} ${r?.nama}`}><div className="table-wrap"><table className="tbl"><thead><tr><th>No</th>{nis && <th>NIS</th>}<th>Nama</th>{k.map((x, i) => <th key={i}>{x}</th>)}</tr></thead><tbody>{isi.map((s, i) => <tr key={s.id}><td>{i + 1}</td>{nis && <td>{s.noInduk}</td>}<td className="nowrap">{s.nama}</td>{k.map((_, j) => <td key={j} />)}</tr>)}</tbody></table></div></Card>}
+    {!isi.length ? <Kosong /> : <Card title={`${judul} ${r?.nama}`}><div className="table-wrap"><table className="tbl"><thead><tr><th>No</th>{nis && <th>NIPD</th>}<th>Nama</th>{k.map((x, i) => <th key={i}>{x}</th>)}</tr></thead><tbody>{isi.map((s, i) => <tr key={s.id}><td>{i + 1}</td>{nis && <td>{s.noInduk}</td>}<td className="nowrap">{s.nama}</td>{k.map((_, j) => <td key={j} />)}</tr>)}</tbody></table></div></Card>}
   </>
 }
 
@@ -59,7 +59,7 @@ export function Ljk() {
   const kolom = n > 30 ? 4 : n > 15 ? 3 : 2, per = Math.ceil(n / kolom)
   const lembar = (s?: { nama: string; noInduk?: string }) => <>
     <KopSurat judul="LEMBAR JAWABAN" sub={`${nama} · Tahun Ajaran ${sekolah.tahunAjaranAktif}`} />
-    <table className="al-ident"><tbody><tr><td>Nama</td><td>: {s?.nama ?? '.'.repeat(44)}</td><td>Mata pelajaran</td><td>: {mapel || '.'.repeat(30)}</td></tr><tr><td>Kelas / NIS</td><td>: {s ? `${r?.nama} / ${s.noInduk ?? '-'}` : '.'.repeat(44)}</td><td>{dari && dari.paket > 1 ? 'Paket soal' : 'Tanggal'}</td><td>: {'.'.repeat(30)}</td></tr></tbody></table>
+    <table className="al-ident"><tbody><tr><td>Nama</td><td>: {s?.nama ?? '.'.repeat(44)}</td><td>Mata pelajaran</td><td>: {mapel || '.'.repeat(30)}</td></tr><tr><td>Kelas / NIPD</td><td>: {s ? `${r?.nama} / ${s.noInduk ?? '-'}` : '.'.repeat(44)}</td><td>{dari && dari.paket > 1 ? 'Paket soal' : 'Tanggal'}</td><td>: {'.'.repeat(30)}</td></tr></tbody></table>
     {n > 0 && <p className="small">Hitamkan satu bulatan untuk tiap nomor. Bila salah, hapus sampai bersih lalu hitamkan jawaban yang benar.</p>}
     {n > 0 && <div className="al-ljk">{Array.from({ length: kolom }, (_, k) => <div key={k}>{Array.from({ length: Math.max(0, Math.min(per, n - k * per)) }, (_, i) => <p key={i}><b>{k * per + i + 1}</b>{'ABCDE'.slice(0, opsi).split('').map((h) => <i key={h}>{h}</i>)}</p>)}</div>)}</div>}
     {esai > 0 && <><h4>{dari ? 'Jawaban tertulis' : 'Uraian'}</h4>{Array.from({ length: esai }, (_, i) => <div key={i} className="al-esai">{(dari ? n : 0) + i + 1}.<span /><span /><span /></div>)}</>}
@@ -133,7 +133,7 @@ export function LabelNama() {
   const { r, isi, pilih } = usePilihKelas()
   const [jenis, setJenis] = useState<'siswa' | 'ortu'>('ortu'), [kolom, setKolom] = useState(2)
   const [awal, setAwal] = useState('Kepada Yth. Bapak/Ibu orang tua/wali dari')
-  const kotak = (s: { id: string; nama: string; noInduk?: string }) => jenis === 'ortu' ? <><span>{awal}</span><strong>{s.nama}</strong><span>Kelas {r?.nama}</span><span>di tempat</span></> : <><strong>{s.nama}</strong><span>Kelas {r?.nama}{s.noInduk && ` · NIS ${s.noInduk}`}</span></>
+  const kotak = (s: { id: string; nama: string; noInduk?: string }) => jenis === 'ortu' ? <><span>{awal}</span><strong>{s.nama}</strong><span>Kelas {r?.nama}</span><span>di tempat</span></> : <><strong>{s.nama}</strong><span>Kelas {r?.nama}{s.noInduk && ` · NIPD ${s.noInduk}`}</span></>
   const cetak = () => printDoc(<div className="doc"><table className="al-kotak al-label al-nama"><tbody>{potong(isi, kolom).map((b, i) => <tr key={i}>{b.map((s) => <td key={s.id} style={{ width: `${100 / kolom}%` }}>{kotak(s)}</td>)}{Array.from({ length: kolom - b.length }, (_, j) => <td key={j} className="tanpa" />)}</tr>)}</tbody></table></div>)
   return <>
     <Atur aksi={<Btn icon="print" kind="primary" disabled={!isi.length} onClick={cetak}>Cetak {isi.length} label</Btn>}>

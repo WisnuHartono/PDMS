@@ -136,7 +136,7 @@ export function Pilihan<T>({ label, obj, k, set, opsi, span = 1, wajib }: { labe
 }
 
 /** Kotak teks dengan daftar saran yang bisa disaring, dipilih dengan klik atau panah + Enter. Teks bebas tetap boleh. */
-export function Kombo({ id, value, onChange, saran, placeholder }: { id: string; value: string; onChange: (v: string) => void; saran: string[]; placeholder?: string }) {
+export function Kombo({ id, value, onChange, saran, placeholder, onPilih = onChange }: { id: string; value: string; onChange: (v: string) => void; saran: string[]; placeholder?: string; onPilih?: (v: string) => void }) {
   const [buka, setBuka] = useState(false)
   const [pilih, setPilih] = useState(-1)
   const daftar = useRef<HTMLUListElement>(null)
@@ -145,7 +145,7 @@ export function Kombo({ id, value, onChange, saran, placeholder }: { id: string;
   const tampil = buka && cocok.length > 0
   useEffect(() => { if (tampil) daftar.current?.scrollIntoView({ block: 'nearest' }) }, [tampil])
   useEffect(() => { daftar.current?.children[pilih]?.scrollIntoView({ block: 'nearest' }) }, [pilih])
-  const ambil = (v: string) => { onChange(v); setBuka(false); setPilih(-1) }
+  const ambil = (v: string) => { onPilih(v); setBuka(false); setPilih(-1) }
   const geser = (n: number) => { setBuka(true); setPilih((i) => (tampil ? (i + n + cocok.length) % cocok.length : Math.max(0, cocok.indexOf(value)))) }
   return (
     <div className="fb-kombo" onBlur={() => { setBuka(false); setPilih(-1) }}>

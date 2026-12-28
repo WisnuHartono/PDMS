@@ -21,7 +21,7 @@ export function catatanPindai(lama: CatatanHadir | undefined, jam: string, jamMa
 export interface HasilPindai { ok: boolean; pesan: string; nama?: string; foto?: string; ket?: string; kode?: string; /** Kartu asing yang dapat didaftarkan ke seseorang. */ baru?: boolean; hasil?: ReturnType<typeof catatanPindai>['hasil']; jam?: string }
 /** Nomor kartu tanpa pemisah: 04:A2:3F dan 04a23f dianggap sama. */
 export const nomorKartu = (k: string) => k.toUpperCase().replace(/[^A-Z0-9]/g, '')
-/** Cari pemilik kartu dari QR, nomor chip atau barcode yang didaftarkan, NIS/NISN, atau NIP. */
+/** Cari pemilik kartu dari QR, nomor chip atau barcode yang didaftarkan, NIPD/NISN, atau NIP. */
 export function cariKartu(kode: string): { siswa?: Siswa; pegawai?: Pegawai } {
   const k = kode.trim(), st = getState()
   if (/^SIS-/i.test(k)) return { siswa: st.siswa.find((s) => s.id.toLowerCase() === k.slice(4).toLowerCase()) }

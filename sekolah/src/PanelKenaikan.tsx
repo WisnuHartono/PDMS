@@ -86,7 +86,7 @@ export function KenaikanKelas({ ta, onClose, onSelesai }: { ta: string; onClose:
           </div>
           <div className="table-wrap mt">
             <table className="tbl">
-              <thead><tr><th className="num">No</th><th>Nama</th><th>NIS</th><th>Keputusan rapor</th><th>Keputusan</th></tr></thead>
+              <thead><tr><th className="num">No</th><th>Nama</th><th>NIPD</th><th>Keputusan rapor</th><th>Keputusan</th></tr></thead>
               <tbody>{anggota(r).map((s, i) => (
                 <tr key={s.id}>
                   <td className="num">{i + 1}</td><td><b>{s.nama}</b></td><td>{s.noInduk}</td><td>{teks.get(catatanId(ta, 2, s.id)) || <span className="muted">-</span>}</td>

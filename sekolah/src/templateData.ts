@@ -1,14 +1,14 @@
 // Template Excel peserta didik & guru/karyawan: penulis berkas berformat, pembaca .xlsx/.csv, dan pencocokan dengan data yang ada.
 import { parseCsv } from './csv'
 import { buatZip, esc, kol } from './ekspor'
-import { bacaNik, emailSah } from './isian'
+import { bacaNik, emailSah, pilihanTugas } from './isian'
 import { KOLOM, KOLOM_ID, NAMA_LEMBAR, PETA, type JenisData, type Kolom } from './kolomData'
 import type { Mapel, Pegawai, Rombel, Siswa } from './types'
 import { fmtTanggal, isoDate, uid } from './util'
 
 type Dok = Siswa | Pegawai
 type Nilai = string | number | boolean | string[] | undefined
-export interface Acuan { siswa: Siswa[]; pegawai: Pegawai[]; rombel: Rombel[]; mapel: Mapel[]; tahunAjaran: string; sekolah: string }
+export interface Acuan { siswa: Siswa[]; pegawai: Pegawai[]; rombel: Rombel[]; mapel: Mapel[]; tahunAjaran: string; sekolah: string; tugasTambahan?: string[] }
 export const HAPUS = 'HAPUS'
 
 const ambil = (d: unknown, k: string): Nilai => k.split('.').reduce<unknown>((o, x) => (o as Record<string, unknown> | undefined)?.[x], d) as Nilai
@@ -93,7 +93,7 @@ export function buatTemplate(jenis: JenisData, a: Acuan, isi: Dok[] = []): Uint8
   const rujuk = new Map<string, string>()
   const opsiKelas = [...new Set(rombelAktif(a).map((r) => r.nama))].sort((x, y) => x.localeCompare(y, 'id', { numeric: true }))
   for (const c of kolom) {
-    const o = c.k === '_kelas' ? opsiKelas : c.opsi
+    const o = c.k === '_kelas' ? opsiKelas : c.k === 'tugasTambahan' ? pilihanTugas(a.tugasTambahan, a.pegawai.map((p) => p.tugasTambahan)) : c.opsi
     if (!o?.length) continue
     let i = daftar.findIndex((d) => d.isi.join('|') === o.join('|'))
     if (i < 0) { i = daftar.length; daftar.push({ judul: c.l.replace(/ (ayah|ibu|wali)$/, ''), isi: o }) }

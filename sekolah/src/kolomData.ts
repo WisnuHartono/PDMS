@@ -59,7 +59,7 @@ const ortu = (k: 'ayah' | 'ibu' | 'wali'): Kolom[] => {
 
 const SISWA: Kolom[] = [
   { k: 'nama', l: 'Nama lengkap', grup: 'Data utama', wajib: true, lebar: 30, contoh: 'Raka Nugroho', alias: ['Nama', 'Nama siswa', 'Nama peserta didik'] },
-  { k: 'noInduk', l: 'No Induk (NIS)', grup: 'Identitas', t: 'nomor', contoh: '260001', alias: ['No Induk', 'NIS', 'Nomor induk'] },
+  { k: 'noInduk', l: 'NIPD', grup: 'Identitas', t: 'nomor', contoh: '260001', alias: ['No Induk (NIS)', 'No Induk', 'NIS', 'Nomor induk', 'Nomor Induk Peserta Didik'] },
   { k: 'kartu', l: 'Nomor kartu', grup: 'Identitas', lebar: 18, ket: 'Nomor chip RFID/NFC atau barcode kartu lama' },
   { k: 'nisn', l: 'NISN', grup: 'Identitas', t: 'nomor', n: 10, contoh: '0123456789' },
   { k: 'nik', l: 'NIK', grup: 'Identitas', t: 'nomor', n: 16, lebar: 20, contoh: '3273010101150001', alias: ['NIK siswa'] },

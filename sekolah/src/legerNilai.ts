@@ -40,7 +40,7 @@ export function lembarLeger(l: Leger, r: Rombel, semester: 1 | 2): Lembar {
   const tambah = (nama: string, k: keyof Leger['kolom'][number]): Sel[] => ['', '', '', nama, ...l.kolom.flatMap((c) => (l.dua ? [c[k], undefined] : [c[k]]))]
   return {
     nama: `Leger ${r.nama} Smt ${semester}`,
-    kolom: ['No', 'NIS', 'NISN', 'Nama', ...l.mapel.flatMap((m) => (l.dua ? [`${m.nama} (P)`, `${m.nama} (K)`] : [m.nama])), ...(l.naratif ? [] : ['Jumlah', 'Rata-rata', 'Mapel tuntas']), 'Sakit', 'Izin', 'Alpa'],
+    kolom: ['No', 'NIPD', 'NISN', 'Nama', ...l.mapel.flatMap((m) => (l.dua ? [`${m.nama} (P)`, `${m.nama} (K)`] : [m.nama])), ...(l.naratif ? [] : ['Jumlah', 'Rata-rata', 'Mapel tuntas']), 'Sakit', 'Izin', 'Alpa'],
     baris: [
       ...l.baris.map((b, i): Sel[] => [i + 1, b.siswa.noInduk, b.siswa.nisn, b.siswa.nama, ...b.sel.flatMap(isi), ...(l.naratif ? [] : [b.jumlah, b.rata, b.tuntas]), b.hadir.sakit, b.hadir.izin, b.hadir.alpa]),
       ...(l.naratif ? [] : [tambah('Rata-rata kelas', 'rata'), tambah('Nilai tertinggi', 'maks'), tambah('Nilai terendah', 'min'), tambah('Belum tuntas', 'kurang')]),
