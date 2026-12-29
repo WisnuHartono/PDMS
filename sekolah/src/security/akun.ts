@@ -83,7 +83,7 @@ export interface Audit {
 
 interface Pemulihan { kdf: KdfParams; verifier: string; dekWrap: Bungkus }
 
-export const SEMUA_HALAMAN: PageId[] = ['dashboard', 'siswa', 'pegawai', 'induk', 'rombel', 'mapel', 'ekskul', 'absensiSiswa', 'absensiPegawai', 'rpp', 'nilai', 'asesmen', 'rapor', 'perpus', 'prasarana', 'administrasi', 'keuangan', 'alat', 'validasi', 'pengaturan', 'akun']
+export const SEMUA_HALAMAN: PageId[] = ['dashboard', 'siswa', 'pegawai', 'induk', 'rombel', 'mapel', 'ekskul', 'absensiSiswa', 'absensiPegawai', 'rpp', 'nilai', 'asesmen', 'rapor', 'kinerja', 'perpus', 'prasarana', 'administrasi', 'keuangan', 'alat', 'validasi', 'pengaturan', 'akun']
 
 export const PERAN_BAWAAN: Peran[] = [
   { id: 'admin', nama: 'Administrator', ket: 'Akses penuh, termasuk akun, keamanan, cadangan data', halaman: SEMUA_HALAMAN, bawaan: true, wajib2fa: false },

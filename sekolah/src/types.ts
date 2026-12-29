@@ -512,7 +512,33 @@ export interface Rpp {
 /** Dokumen yang dihapus pengguna; `grup` menyatukan yang terhapus oleh satu tindakan. */
 export interface Sampah { id: string; grup: string; waktu: string; oleh?: string; col: CollectionName; isi: { id: string } }
 
+export type NilaiEkspektasi = 'atas' | 'sesuai' | 'bawah'
+/** Penilaian kinerja satu pegawai untuk satu periode. */
+export interface Kinerja {
+  id: string // pegawaiId|tahun|periode
+  pegawaiId: string
+  tahun: number
+  periode: string
+  instrumen: string
+  tanggal: string
+  penilai: string
+  penilaiNip?: string
+  penilaiJabatan?: string
+  sasaran?: { uraian: string; ukuran?: string; realisasi?: string; nilai?: NilaiEkspektasi }[]
+  skor: Record<string, NilaiEkspektasi>
+  bukti?: Record<string, string>
+  /** Diisi hanya bila penilai menetapkan rating yang berbeda dari saran. */
+  ratingHasil?: NilaiEkspektasi
+  ratingPerilaku?: NilaiEkspektasi
+  alasan?: string
+  umpanBalik?: string
+  tindakLanjut?: string
+  refleksi?: string
+  final?: boolean
+}
+
 export interface Collections {
+  kinerja: Kinerja
   rpp: Rpp
   buku: Buku
   pinjam: Pinjam
@@ -536,7 +562,7 @@ export interface Collections {
   sampah: Sampah
 }
 export type CollectionName = keyof Collections
-export const COLLECTIONS: CollectionName[] = ['sekolah', 'siswa', 'pegawai', 'rombel', 'mapel', 'absensi', 'nilai', 'rapor', 'ekskul', 'tanah', 'bangunan', 'ruang', 'pengajuan', 'arsip', 'jenisBayar', 'tagihan', 'pembayaran', 'buku', 'pinjam', 'rpp', 'sampah']
+export const COLLECTIONS: CollectionName[] = ['sekolah', 'siswa', 'pegawai', 'rombel', 'mapel', 'absensi', 'nilai', 'rapor', 'ekskul', 'tanah', 'bangunan', 'ruang', 'pengajuan', 'arsip', 'jenisBayar', 'tagihan', 'pembayaran', 'buku', 'pinjam', 'rpp', 'sampah', 'kinerja']
 
 // ---------- Prasarana ----------
 

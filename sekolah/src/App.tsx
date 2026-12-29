@@ -41,6 +41,7 @@ export const MENU: MenuItem[] = [
   { id: 'lembar', label: 'Lembar Kerja TK/PAUD', icon: 'lembar', group: 'Penilaian' },
   { id: 'asesmen', label: 'Asesmen Siswa', icon: 'asesmen', group: 'Penilaian' },
   { id: 'rapor', label: 'Cetak Rapor', icon: 'rapor', group: 'Penilaian' },
+  { id: 'kinerja', label: 'Kinerja Guru & Staf', icon: 'kinerja', group: 'Penilaian' },
   { id: 'persetujuan', label: 'Persetujuan', icon: 'setuju', group: 'Administrasi' },
   { id: 'perpus', label: 'Perpustakaan', icon: 'mapel', group: 'Administrasi' },
   { id: 'administrasi', label: 'Administrasi Sekolah', icon: 'administrasi', group: 'Administrasi' },
@@ -66,6 +67,7 @@ const Penilaian = lazy(() => import('./pages/Penilaian'))
 const Rapor = lazy(() => import('./pages/Rapor'))
 const RppPage = lazy(() => import('./pages/Rpp'))
 const Asesmen = lazy(() => import('./pages/Asesmen'))
+const KinerjaPage = lazy(() => import('./pages/Kinerja'))
 const BankSoal = lazy(() => import('./pages/BankSoal'))
 const LembarKerja = lazy(() => import('./pages/LembarKerja'))
 const Pengaturan = lazy(() => import('./pages/Pengaturan'))
@@ -92,6 +94,7 @@ const PAGES: Record<PageId, () => ReactNode> = {
   lembar: () => <LembarKerja />,
   asesmen: () => <Asesmen />,
   rapor: () => <Rapor />,
+  kinerja: () => <KinerjaPage />,
   prasarana: () => <Prasarana />,
   keuangan: () => <Keuangan />,
   perpus: () => <Perpustakaan />,
