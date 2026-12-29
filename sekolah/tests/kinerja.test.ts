@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hitungKinerja, INSTRUMEN_KINERJA, instrumenKinerja, PERILAKU, predikatKinerja, rentangKinerja, saranInstrumen, saranRating } from '../src/kinerja'
+import { hasilDari, hitungKinerja, INSTRUMEN_KINERJA, instrumenKinerja, pakaiAsn, parameterYayasan, PERILAKU, perilakuDari, predikatKinerja, rentangKinerja, saranInstrumen, saranRating } from '../src/kinerja'
 import type { NilaiEkspektasi } from '../src/types'
 
 const isi = (id: string, h: NilaiEkspektasi, p: NilaiEkspektasi) => Object.fromEntries([...instrumenKinerja(id).hasil.flatMap((g) => g.butir).map((b) => [b.id, h]), ...PERILAKU.map((b) => [b.id, p])])
@@ -29,8 +29,16 @@ describe('penilaian kinerja', () => {
   })
   it('instrumen disarankan dari jabatan', () => {
     const s = (jenis: 'Guru' | 'Tenaga Kependidikan' | 'Yayasan', jabatan: string, id = 'x') => saranInstrumen({ id, jenis, jabatan }, 'k')
-    expect([s('Guru', 'Guru Kelas'), s('Guru', 'Guru Kelas', 'k'), s('Guru', 'Kepala Sekolah'), s('Tenaga Kependidikan', 'Kepala Tata Usaha'), s('Tenaga Kependidikan', 'Operator Sekolah'), s('Tenaga Kependidikan', 'Pustakawan'), s('Tenaga Kependidikan', 'Laboran'), s('Tenaga Kependidikan', 'Satpam')])
-      .toEqual(['guru', 'kepsek', 'kepsek', 'administrasi', 'operator', 'perpustakaan', 'laboratorium', 'umum'])
+    expect([s('Guru', 'Guru Kelas'), s('Guru', 'Guru Kelas', 'k'), s('Guru', 'Kepala Sekolah'), s('Tenaga Kependidikan', 'Kepala Tata Usaha'), s('Tenaga Kependidikan', 'Operator Sekolah'), s('Tenaga Kependidikan', 'Pustakawan'), s('Tenaga Kependidikan', 'Laboran'), s('Tenaga Kependidikan', 'Satpam'), s('Tenaga Kependidikan', 'Bendahara'), s('Tenaga Kependidikan', 'Penjaga Sekolah'), s('Tenaga Kependidikan', 'Sopir'), s('Tenaga Kependidikan', 'Juru Masak')])
+      .toEqual(['guru', 'kepsek', 'kepsek', 'administrasi', 'operator', 'perpustakaan', 'laboratorium', 'keamanan', 'keuangan', 'kebersihan', 'pengemudi', 'umum'])
+  })
+  it('pegawai yayasan memakai parameter yayasan yang tersimpan di lembarnya', () => {
+    expect([pakaiAsn({ statusKepegawaian: 'GTY/PTY' }, { statusSekolah: 'Swasta' }), pakaiAsn({}, {}), pakaiAsn({ statusKepegawaian: 'PNS' }, { statusSekolah: 'Swasta' }), pakaiAsn({}, { statusSekolah: 'Negeri' })]).toEqual([false, false, true, true])
+    const k = { instrumen: 'guru', skor: {}, ...parameterYayasan({ perilakuKinerja: [{ id: 'y-a', teks: 'Amanah' }] }) }
+    expect([perilakuDari(k).length, hasilDari(k).at(-1)!.nama, hitungKinerja(k).total]).toEqual([1, 'Tugas sekolah', 17 + 5 + 1])
+    expect(hasilDari({ ...k, instrumen: 'keamanan' }).some((g) => g.nama === 'Tugas sekolah')).toBe(false)
+    const id = [...hasilDari({ ...k, ...parameterYayasan() }).flatMap((g) => g.butir), ...parameterYayasan().perilaku].map((b) => b.id)
+    expect(new Set(id).size).toBe(id.length)
   })
   it('id butir unik di tiap instrumen dan rentang triwulan benar', () => {
     for (const i of INSTRUMEN_KINERJA) { const id = [...i.hasil.flatMap((g) => g.butir), ...PERILAKU].map((b) => b.id); expect(new Set(id).size).toBe(id.length) }

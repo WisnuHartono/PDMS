@@ -1,9 +1,9 @@
 // Penilaian kinerja guru dan tenaga kependidikan.
 // Alur dan predikat mengikuti PermenPANRB 6/2022; parameter hasil kerja dari standar kompetensi Permendikdasmen.
-import type { Kinerja, NilaiEkspektasi, Pegawai } from './types'
+import type { ButirKinerja, Kinerja, NilaiEkspektasi, Pegawai, Sekolah } from './types'
 
-export type IdInstrumen = 'guru' | 'kepsek' | 'administrasi' | 'operator' | 'perpustakaan' | 'laboratorium' | 'umum'
-export interface Butir { id: string; teks: string; ket?: string }
+export type IdInstrumen = 'guru' | 'kepsek' | 'administrasi' | 'operator' | 'perpustakaan' | 'laboratorium' | 'keuangan' | 'kebersihan' | 'keamanan' | 'pengemudi' | 'umum'
+export type Butir = ButirKinerja
 export interface Kelompok { nama: string; butir: Butir[] }
 export interface InstrumenKinerja { id: IdInstrumen; nama: string; hasil: Kelompok[] }
 
@@ -48,12 +48,50 @@ export const INSTRUMEN_KINERJA: InstrumenKinerja[] = [
     kel('Kompetensi kepribadian', 'kp', PRIBADI_TENDIK.slice(0, 3)), kel('Kompetensi sosial', 'ks', SOSIAL_TENDIK),
     kel('Kompetensi profesional', 'pr', ['Menyusun rencana pengelolaan laboratorium', 'Menggunakan bahan, alat, dan metode sesuai prosedur keselamatan', 'Memelihara alat dan bahan secara berkala', 'Mengatur jadwal layanan laboratorium secara adil', 'Memanfaatkan teknologi untuk data, simulasi, dan catatan digital', 'Menerapkan keselamatan dan kesehatan kerja', 'Mengembangkan sarana dan layanan laboratorium', 'Mengevaluasi pengelolaan laboratorium secara berkala']),
   ] },
+  { id: 'keuangan', nama: 'Bendahara dan keuangan', hasil: [
+    kel('Pelaksanaan tugas', 'pr', ['Mencatat penerimaan dan pengeluaran secara lengkap dan tepat waktu', 'Menyimpan bukti transaksi dengan rapi dan mudah ditelusuri', 'Mencocokkan saldo kas dan bank secara berkala', 'Menyusun laporan keuangan sesuai jadwal', 'Mematuhi anggaran dan batas kewenangan yang disetujui', 'Memenuhi kewajiban pajak dan pembayaran tepat waktu']),
+    kel('Layanan', 'ks', ['Melayani pembayaran orang tua dengan ramah dan jelas', 'Menindaklanjuti tunggakan dengan santun dan tertib', 'Menjaga kerahasiaan data keuangan']),
+  ] },
+  { id: 'kebersihan', nama: 'Penjaga dan kebersihan', hasil: [
+    kel('Pelaksanaan tugas', 'pr', ['Menjaga kebersihan kelas, kantor, dan halaman sesuai jadwal', 'Menjaga kebersihan toilet dan ketersediaan air serta sabun', 'Mengelola sampah dengan benar', 'Merawat taman, peralatan, dan bahan kebersihan', 'Melaporkan kerusakan sarana dengan segera', 'Membuka, menutup, dan mengunci gedung sesuai ketentuan']),
+    kel('Keselamatan dan layanan', 'ks', ['Menyimpan bahan kimia dan alat kerja di tempat aman bagi murid', 'Membantu persiapan ruang untuk kegiatan sekolah', 'Bersikap ramah kepada murid, orang tua, dan tamu']),
+  ] },
+  { id: 'keamanan', nama: 'Petugas keamanan', hasil: [
+    kel('Pelaksanaan tugas', 'pr', ['Menjaga pintu masuk dan memeriksa tamu sesuai prosedur', 'Berpatroli dan mengisi buku jaga secara tertib', 'Mengawasi penjemputan agar murid pulang dengan orang yang berhak', 'Mengatur lalu lintas dan parkir di lingkungan sekolah', 'Menangani kejadian darurat dan melaporkannya segera', 'Menjaga aset sekolah dari kehilangan dan kerusakan']),
+    kel('Sikap bertugas', 'ks', ['Berpenampilan rapi dan siaga selama bertugas', 'Tegas dan santun kepada murid, orang tua, dan tamu', 'Melakukan serah terima tugas dengan lengkap']),
+  ] },
+  { id: 'pengemudi', nama: 'Pengemudi', hasil: [
+    kel('Pelaksanaan tugas', 'pr', ['Mengemudi dengan aman dan mematuhi peraturan lalu lintas', 'Menjemput dan mengantar sesuai jadwal dan rute', 'Memeriksa kelayakan kendaraan sebelum berangkat', 'Menjaga kebersihan dan perawatan kendaraan', 'Memastikan SIM dan surat kendaraan masih berlaku', 'Mencatat perjalanan, bahan bakar, dan biaya secara jujur']),
+    kel('Keselamatan murid', 'ks', ['Memastikan murid naik, duduk, dan turun dengan aman', 'Memeriksa kendaraan agar tidak ada murid atau barang tertinggal', 'Berkomunikasi dengan sekolah dan orang tua bila terlambat atau ada kendala']),
+  ] },
   { id: 'umum', nama: 'Tenaga kependidikan lainnya', hasil: [
     kel('Kompetensi kepribadian', 'kp', PRIBADI_TENDIK), kel('Kompetensi sosial', 'ks', SOSIAL_TENDIK),
     kel('Kompetensi profesional', 'pr', ['Memahami kebijakan sekolah yang berkaitan dengan tugasnya', 'Merencanakan pekerjaan secara sistematis dan terukur', 'Melaksanakan tugas secara optimal sesuai prosedur kerja', 'Menggunakan sumber daya secara efisien dan bertanggung jawab', 'Mencatat dan melaporkan pekerjaan secara transparan dan akuntabel', 'Mencari cara kerja yang kreatif dan lebih baik', 'Memanfaatkan teknologi yang mendukung tugas', 'Menambah pengetahuan dan keterampilan kerja secara berkelanjutan']),
   ] },
 ]
 export const instrumenKinerja = (id?: string) => INSTRUMEN_KINERJA.find((x) => x.id === id) ?? INSTRUMEN_KINERJA[0]
+
+/** Perilaku kerja bawaan untuk sekolah yayasan. Yayasan dapat menggantinya. */
+export const PERILAKU_YAYASAN: Butir[] = [
+  { id: 'y1', teks: 'Integritas', ket: 'Jujur, menepati janji, dan tidak menyalahgunakan jabatan, uang, atau fasilitas sekolah.' },
+  { id: 'y2', teks: 'Disiplin', ket: 'Hadir dan pulang tepat waktu, memberi kabar bila berhalangan, dan mematuhi tata tertib kerja.' },
+  { id: 'y3', teks: 'Tanggung jawab', ket: 'Menuntaskan tugas sesuai tenggat dan berani mengakui serta memperbaiki kesalahan.' },
+  { id: 'y4', teks: 'Pelayanan', ket: 'Ramah, tanggap, dan membantu murid, orang tua, serta tamu sekolah.' },
+  { id: 'y5', teks: 'Keteladanan dan perlindungan murid', ket: 'Santun dalam ucapan dan tindakan, tidak melakukan kekerasan atau diskriminasi, dan segera melaporkan hal yang membahayakan murid.' },
+  { id: 'y6', teks: 'Kerja sama', ket: 'Menghargai rekan kerja, berbagi informasi, dan membantu tugas bersama.' },
+  { id: 'y7', teks: 'Komitmen pada yayasan', ket: 'Memahami visi dan nilai yayasan, mendukung program sekolah, dan menjaga nama baik lembaga.' },
+  { id: 'y8', teks: 'Inisiatif dan kemauan belajar', ket: 'Mencari cara kerja yang lebih baik, terbuka terhadap masukan, dan mengikuti pelatihan.' },
+  { id: 'y9', teks: 'Menjaga kerahasiaan dan aset', ket: 'Menjaga data pribadi murid dan pegawai serta merawat barang milik sekolah.' },
+]
+/** Tugas sekolah yang dinilai pada guru yayasan di luar empat kompetensi. */
+export const TUGAS_YAYASAN: Butir[] = ['Menyelesaikan administrasi mengajar dan nilai tepat waktu', 'Melaksanakan piket, tugas wali kelas, atau tugas tambahan', 'Mendampingi kegiatan murid di luar jam pelajaran', 'Menyampaikan perkembangan murid kepada orang tua secara berkala', 'Berperan dalam kegiatan sekolah dan penerimaan murid baru'].map((teks, i) => ({ id: `t${i + 1}`, teks }))
+export const REKOMENDASI = ['Dipertahankan pada tugas sekarang', 'Kontrak diperpanjang', 'Diangkat menjadi pegawai tetap', 'Diberi penghargaan atau promosi', 'Mengikuti pelatihan atau pendampingan', 'Dipindahkan ke tugas lain', 'Diberi pembinaan tertulis', 'Kontrak tidak diperpanjang']
+
+/** Pegawai negeri dan sekolah negeri memakai BerAKHLAK; selain itu memakai parameter yayasan. */
+export const pakaiAsn = (p: Pick<Pegawai, 'statusKepegawaian'>, s?: Pick<Sekolah, 'statusSekolah'>) => s?.statusSekolah === 'Negeri' || p.statusKepegawaian === 'PNS' || p.statusKepegawaian === 'PPPK'
+export const parameterYayasan = (s?: Pick<Sekolah, 'perilakuKinerja' | 'tugasKinerja'>) => ({ perilaku: s?.perilakuKinerja ?? PERILAKU_YAYASAN, tugas: s?.tugasKinerja ?? TUGAS_YAYASAN })
+export const perilakuDari = (k: Pick<Kinerja, 'perilaku'>) => k.perilaku ?? PERILAKU
+export const hasilDari = (k: Pick<Kinerja, 'instrumen' | 'tugas'>): Kelompok[] => [...instrumenKinerja(k.instrumen).hasil, ...(k.instrumen === 'guru' && k.tugas?.length ? [{ nama: 'Tugas sekolah', butir: k.tugas }] : [])]
 
 /** Tujuh nilai dasar BerAKHLAK beserta panduan perilakunya (PermenPANRB 6/2022 Pasal 10 ayat 3). */
 export const PERILAKU: Butir[] = [
@@ -73,6 +111,14 @@ export const DASAR_KINERJA = [
   { l: 'Kepmendikdasmen Nomor 271/O/2025', k: 'Pedoman pengelolaan kinerja pendidik dan tenaga kependidikan.' },
 ]
 
+export const DASAR_YAYASAN = [
+  { l: 'Undang-Undang Nomor 14 Tahun 2005', k: 'Guru dan Dosen: empat kompetensi dan kewajiban guru, perjanjian kerja dengan penyelenggara pendidikan, serta pembinaan guru oleh sekolah yang diselenggarakan masyarakat.' },
+  { l: 'Undang-Undang Nomor 27 Tahun 2026', k: 'Pelindungan Ketenagakerjaan, pengganti UU 13/2003: perjanjian kerja dan hubungan kerja.' },
+  { l: 'Permendikdasmen Nomor 23 Tahun 2026', k: 'Standar tenaga kependidikan, sumber kelompok kompetensi yang dinilai.' },
+  { l: 'Permendikdasmen Nomor 6 Tahun 2026', k: 'Budaya sekolah aman dan nyaman: keteladanan dan perlindungan murid oleh pendidik dan tenaga kependidikan.' },
+  { l: 'Peraturan yayasan dan perjanjian kerja', k: 'Tata tertib, sasaran, dan nilai lembaga. Sesuaikan daftar parameter dengan dokumen ini.' },
+]
+
 /** Instrumen yang disarankan dari jenis dan jabatan. Penilai tetap boleh menggantinya. */
 export function saranInstrumen(p: Pick<Pegawai, 'id' | 'jenis' | 'jabatan'>, kepsekId?: string): IdInstrumen {
   const j = (p.jabatan ?? '').toLowerCase()
@@ -81,7 +127,11 @@ export function saranInstrumen(p: Pick<Pegawai, 'id' | 'jenis' | 'jabatan'>, kep
   if (/operator|dapodik/.test(j)) return 'operator'
   if (/pustaka/.test(j)) return 'perpustakaan'
   if (/labor/.test(j)) return 'laboratorium'
-  if (/tata usaha|\btu\b|administrasi|bendahara|keuangan|sekretaris|staf/.test(j)) return 'administrasi'
+  if (/bendahara|keuangan|kasir/.test(j)) return 'keuangan'
+  if (/satpam|keamanan|security/.test(j)) return 'keamanan'
+  if (/sopir|supir|pengemudi|driver/.test(j)) return 'pengemudi'
+  if (/kebersihan|penjaga|cleaning|office boy|pesuruh/.test(j)) return 'kebersihan'
+  if (/tata usaha|\btu\b|administrasi|sekretaris|staf/.test(j)) return 'administrasi'
   return 'umum'
 }
 
@@ -107,11 +157,11 @@ export function predikatKinerja(hasil?: NilaiEkspektasi, perilaku?: NilaiEkspekt
 /** Persentase koefisien angka kredit tahunan guru PNS (Permendikdasmen 28/2026 Pasal 44). */
 export const KONVERSI: Record<PredikatKinerja, number> = { 'Sangat Baik': 150, Baik: 100, 'Butuh Perbaikan': 75, Kurang: 50, 'Sangat Kurang': 25 }
 
-export function hitungKinerja(k: Pick<Kinerja, 'instrumen' | 'skor' | 'sasaran' | 'ratingHasil' | 'ratingPerilaku'>) {
-  const butir = instrumenKinerja(k.instrumen).hasil.flatMap((g) => g.butir)
+export function hitungKinerja(k: Pick<Kinerja, 'instrumen' | 'perilaku' | 'tugas' | 'skor' | 'sasaran' | 'ratingHasil' | 'ratingPerilaku'>) {
+  const butir = hasilDari(k).flatMap((g) => g.butir)
   const sasaran = (k.sasaran ?? []).filter((s) => s.uraian.trim())
   const nHasil = [...sasaran.map((s) => s.nilai), ...butir.map((b) => k.skor[b.id])]
-  const nPerilaku = PERILAKU.map((b) => k.skor[b.id])
+  const nPerilaku = perilakuDari(k).map((b) => k.skor[b.id])
   const sHasil = saranRating(nHasil), sPerilaku = saranRating(nPerilaku)
   const semua = [...nHasil, ...nPerilaku], terisi = semua.filter(Boolean).length, total = semua.length
   // Rating pilihan penilai baru berlaku setelah semua butir terisi.

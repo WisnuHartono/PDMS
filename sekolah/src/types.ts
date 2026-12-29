@@ -63,6 +63,9 @@ export interface Sekolah {
   wakaKurikulumId?: string; bendaharaId?: string; kaTuId?: string; operatorId?: string
   /** Daftar pilihan tugas tambahan guru yang sudah disesuaikan; kosong = daftar bawaan. */
   tugasTambahan?: string[]
+  /** Parameter penilaian kinerja milik yayasan; kosong berarti daftar bawaan. */
+  perilakuKinerja?: ButirKinerja[]
+  tugasKinerja?: ButirKinerja[]
   /** Tanda tangan kepala sekolah & stempel (gambar PNG transparan) untuk dicetak pada dokumen. */
   ttdKepsek?: string; stempel?: string; pakaiTtdDigital?: boolean
   // ---- Kop surat & cetak ----
@@ -512,6 +515,7 @@ export interface Rpp {
 /** Dokumen yang dihapus pengguna; `grup` menyatukan yang terhapus oleh satu tindakan. */
 export interface Sampah { id: string; grup: string; waktu: string; oleh?: string; col: CollectionName; isi: { id: string } }
 
+export interface ButirKinerja { id: string; teks: string; ket?: string }
 export type NilaiEkspektasi = 'atas' | 'sesuai' | 'bawah'
 /** Penilaian kinerja satu pegawai untuk satu periode. */
 export interface Kinerja {
@@ -525,6 +529,9 @@ export interface Kinerja {
   penilaiNip?: string
   penilaiJabatan?: string
   sasaran?: { uraian: string; ukuran?: string; realisasi?: string; nilai?: NilaiEkspektasi }[]
+  /** Salinan parameter yayasan saat lembar dibuat; kosong berarti memakai BerAKHLAK (ASN). */
+  perilaku?: ButirKinerja[]
+  tugas?: ButirKinerja[]
   skor: Record<string, NilaiEkspektasi>
   bukti?: Record<string, string>
   /** Diisi hanya bila penilai menetapkan rating yang berbeda dari saran. */
@@ -532,6 +539,7 @@ export interface Kinerja {
   ratingPerilaku?: NilaiEkspektasi
   alasan?: string
   umpanBalik?: string
+  rekomendasi?: string
   tindakLanjut?: string
   refleksi?: string
   final?: boolean

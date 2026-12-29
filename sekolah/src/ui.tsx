@@ -114,9 +114,9 @@ export function Inp<T>({ obj, k, set, type = 'text', ...rest }: { obj: T; k: key
   )
 }
 
-export function Sel<T>({ obj, k, set, options, empty }: { obj: T; k: keyof T; set: Setter<T>; options: (string | [string, string])[]; empty?: string }) {
+export function Sel<T>({ obj, k, set, options, empty, disabled }: { obj: T; k: keyof T; set: Setter<T>; options: (string | [string, string])[]; empty?: string; disabled?: boolean }) {
   return (
-    <select value={String(obj[k] ?? '')} onChange={(e) => set({ [k]: e.target.value || undefined } as Partial<T>)}>
+    <select disabled={disabled} value={String(obj[k] ?? '')} onChange={(e) => set({ [k]: e.target.value || undefined } as Partial<T>)}>
       {empty !== undefined && <option value="">{empty}</option>}
       {options.map((o) => {
         const [v, l] = Array.isArray(o) ? o : [o, o]
