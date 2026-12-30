@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { DAFTAR_PERIKSA, dokumenWajib, klasifikasiKerusakan, validasiBangunan, validasiPengajuan, validasiRuang, validasiTanah } from '../src/prasarana'
-import type { PengajuanPrasarana, Ruang, Tanah } from '../src/types'
+import { DAFTAR_PERIKSA, dokumenWajib, klasifikasiKerusakan, validasiBangunan, validasiPengajuan, validasiRuang, validasiTanah, ikutTerhapus } from '../src/prasarana'
+import type { Bangunan, PengajuanPrasarana, Ruang, Tanah } from '../src/types'
 
 const tanah: Tanah = { id: 't', nama: 'Tanah Utama', noSertifikat: '12.34', panjang: 100, lebar: 80, luas: 8000, luasTersedia: 3500, statusKepemilikan: 'Milik', samaDenganSekolah: true }
 
@@ -39,5 +39,12 @@ describe('aturan prasarana ', () => {
     expect(validasiPengajuan(base, [lain], []).some((e) => e.includes('Masih ada pengajuan'))).toBe(true)
     expect(validasiPengajuan(base, [{ ...lain, status: 'Ditolak' }], [])).toEqual([])
     expect(validasiPengajuan({ ...base, dokumen: [] }, [], []).some((e) => e.includes('Dokumen wajib'))).toBe(true)
+  })
+  it('menghapus tanah membawa bangunan dan ruangnya, tidak menyentuh yang lain', () => {
+    const b = [{ id: 'b1', tanahId: 't1' }, { id: 'b2', tanahId: 't2' }] as Bangunan[]
+    const r = [{ id: 'r1', bangunanId: 'b1' }, { id: 'r2', bangunanId: 'b2' }, { id: 'r3' }] as Ruang[]
+    expect(ikutTerhapus('Tanah', 't1', b, r)).toEqual({ bangunan: ['b1'], ruang: ['r1'] })
+    expect(ikutTerhapus('Bangunan', 'b2', b, r)).toEqual({ bangunan: [], ruang: ['r2'] })
+    expect(ikutTerhapus('Ruang', 'r1', b, r)).toEqual({ bangunan: [], ruang: [] })
   })
 })

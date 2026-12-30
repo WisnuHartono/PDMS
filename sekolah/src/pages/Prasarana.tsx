@@ -3,10 +3,11 @@ import { Meter } from '../charts'
 import { KopSurat, TandaTangan } from '../print'
 import {
   ALASAN_PENGHAPUSAN, BATAS_DOKUMEN, DAFTAR_PERIKSA, JENIS_BANGUNAN, JENIS_DOKUMEN, JENIS_PENGAJUAN, JENIS_RUANG, KET_STATUS,
-  STATUS_KEPEMILIKAN_BANGUNAN, STATUS_KEPEMILIKAN_TANAH, STATUS_PENGAJUAN, dokumenWajib, klasifikasiKerusakan, pengajuanAktif,
+  STATUS_KEPEMILIKAN_BANGUNAN, STATUS_KEPEMILIKAN_TANAH, STATUS_PENGAJUAN, dokumenWajib, klasifikasiKerusakan, ikutTerhapus, pengajuanAktif,
   pillKerusakan, validasiBangunan, validasiPengajuan, validasiRuang, validasiTanah,
 } from '../prasarana'
-import { getSekolah, getState, put, remove, useCol, useSekolah } from '../store'
+import { useSesi } from '../security/sesi'
+import { HARI_SAMPAH, getSekolah, getState, put, remove, useCol, useSekolah } from '../store'
 import type { Bangunan, DokumenPengajuan, JenisDokumen, JenisPengajuan, ObjekPrasarana, PengajuanPrasarana, Ruang, StatusPengajuan, Tanah } from '../types'
 import { Btn, Card, Empty, Field, Inp, Modal, PageHead, Sel, Tabs, printDoc, toast, tanya } from '../ui'
 import { fmtTanggal, namaPegawai, readFileAsDataUrl, today, uid } from '../util'
@@ -58,6 +59,27 @@ function AksiAjukan({ objek, id, nama, ajukan, dihapus }: { objek: ObjekPrasaran
       <option value="Penghapusan">Penghapusan</option>
     </select>
   )
+}
+
+const useAdmin = () => useSesi()?.peran.id === 'admin'
+
+/** Ubah untuk semua yang berhak membuka halaman ini, Hapus hanya administrator. */
+function UbahHapus({ objek, id, nama, onUbah }: { objek: ObjekPrasarana; id: string; nama: string; onUbah: () => void }) {
+  const admin = useAdmin()
+  const hapus = async () => {
+    const st = getState()
+    const ikut = ikutTerhapus(objek, id, st.bangunan, st.ruang)
+    const isi = [ikut.bangunan.length && `${ikut.bangunan.length} bangunan`, ikut.ruang.length && `${ikut.ruang.length} ruang`].filter(Boolean).join(' dan ')
+    const ajuan = st.pengajuan.filter((p) => p.objekId === id || ikut.bangunan.includes(p.objekId) || ikut.ruang.includes(p.objekId)).length
+    if (!await tanya(`Hapus ${objek.toLowerCase()} "${nama}"?${isi ? ` ${isi} di dalamnya ikut terhapus.` : ''}${ajuan ? ` ${ajuan} pengajuan terkait tetap tersimpan, tetapi rincian datanya kosong.` : ''} Data masuk tempat sampah dan bisa dikembalikan selama ${HARI_SAMPAH} hari.`, 'Hapus')) return
+    for (const x of ikut.ruang) await remove('ruang', x)
+    for (const x of ikut.bangunan) await remove('bangunan', x)
+    await remove(objek === 'Tanah' ? 'tanah' : objek === 'Bangunan' ? 'bangunan' : 'ruang', id)
+  }
+  return <>
+    <Btn icon="edit" kind="ghost" aria-label={`Ubah ${nama}`} onClick={onUbah}>Ubah</Btn>
+    {admin && <Btn icon="trash" kind="ghost" aria-label={`Hapus ${nama}`} onClick={hapus}>Hapus</Btn>}
+  </>
 }
 
 function Hapus({ d }: { d?: { tanggal: string; alasan: string } }) {
@@ -146,7 +168,7 @@ function TanahTab({ ajukan }: { ajukan: Ajukan }) {
               <td><b>{t.nama}</b> <Hapus d={t.dihapus} /></td><td>{t.noSertifikat}</td><td className="num">{m2(t.luas)}</td><td className="num">{m2(t.luasTersedia)}</td>
               <td>{t.statusKepemilikan}</td><td className="num">{rp(t.nilaiPerolehan)}</td>
               <td className="small">{t.samaDenganSekolah ? 'Sama dengan lokasi sekolah' : [t.alamatJalan, t.desa, t.kecamatan].filter(Boolean).join(', ')}</td>
-              <td className="row-actions"><AksiAjukan objek="Tanah" id={t.id} nama={t.nama} ajukan={ajukan} dihapus={!!t.dihapus} /><Btn icon="edit" kind="ghost" title="Ubah" onClick={() => setEdit(t)} /></td>
+              <td className="row-actions"><AksiAjukan objek="Tanah" id={t.id} nama={t.nama} ajukan={ajukan} dihapus={!!t.dihapus} /><UbahHapus objek="Tanah" id={t.id} nama={t.nama} onUbah={() => setEdit(t)} /></td>
             </tr>
           ))}</tbody>
         </table></div>
@@ -228,7 +250,7 @@ function BangunanTab({ ajukan }: { ajukan: Ajukan }) {
                 <td className="num">{m2(b.luasTapak)}</td><td className="c">{b.jumlahLantai ?? '-'}</td><td className="c">{b.tahunPembangunan ?? '-'}</td>
                 <td className="c">{ruang.filter((r) => r.bangunanId === b.id && !r.dihapus).length}</td>
                 <td><span className={`pill ${pillKerusakan(k)}`}>{k}{b.bobotKerusakan ? ` (${b.bobotKerusakan}%)` : ''}</span></td>
-                <td className="row-actions"><AksiAjukan objek="Bangunan" id={b.id} nama={b.nama} ajukan={ajukan} dihapus={!!b.dihapus} /><Btn icon="edit" kind="ghost" title="Ubah" onClick={() => setEdit(b)} /></td>
+                <td className="row-actions"><AksiAjukan objek="Bangunan" id={b.id} nama={b.nama} ajukan={ajukan} dihapus={!!b.dihapus} /><UbahHapus objek="Bangunan" id={b.id} nama={b.nama} onUbah={() => setEdit(b)} /></td>
               </tr>
             )
           })}</tbody>
@@ -297,10 +319,10 @@ function RuangTab({ ajukan }: { ajukan: Ajukan }) {
             const k = klasifikasiKerusakan(r.bobotKerusakan)
             return (
               <tr key={r.id} className={r.dihapus ? 'gone' : ''} onDoubleClick={() => setEdit(r)}>
-                <td>{r.kode}</td><td><b>{r.nama}</b> <Hapus d={r.dihapus} /></td><td>{r.jenisPrasarana}</td><td>{bangunan.find((b) => b.id === r.bangunanId)?.nama ?? '-'}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>{r.kode}</td><td><b>{r.nama}</b> <Hapus d={r.dihapus} /></td><td>{r.jenisPrasarana}</td><td>{bangunan.find((b) => b.id === r.bangunanId)?.nama ?? '-'}</td>
                 <td className="c">{r.lantaiKe ?? '-'}</td><td className="num">{m2(r.luas)}</td><td className="c">{r.kapasitas ?? '-'}</td>
                 <td><span className={`pill ${pillKerusakan(k)}`}>{k}</span></td>
-                <td className="row-actions"><AksiAjukan objek="Ruang" id={r.id} nama={r.nama} ajukan={ajukan} dihapus={!!r.dihapus} /><Btn icon="edit" kind="ghost" title="Ubah" onClick={() => setEdit(r)} /></td>
+                <td className="row-actions"><AksiAjukan objek="Ruang" id={r.id} nama={r.nama} ajukan={ajukan} dihapus={!!r.dihapus} /><UbahHapus objek="Ruang" id={r.id} nama={r.nama} onUbah={() => setEdit(r)} /></td>
               </tr>
             )
           })}</tbody>
@@ -362,6 +384,7 @@ function errObjek(p: Pick<PengajuanPrasarana, 'objek' | 'objekId'>): string[] {
 }
 
 function PengajuanTab({ ajukan, onEdit }: { ajukan: Ajukan; onEdit: (p: PengajuanPrasarana) => void }) {
+  const admin = useAdmin()
   const pengajuan = useCol('pengajuan')
   useCol('tanah'); useCol('bangunan'); useCol('ruang')
   const aktif = pengajuanAktif(pengajuan)
@@ -392,7 +415,7 @@ function PengajuanTab({ ajukan, onEdit }: { ajukan: Ajukan; onEdit: (p: Pengajua
                   <td className="row-actions">
                     <Btn icon="print" kind="ghost" title="Cetak lembar pengajuan" onClick={() => printDoc(<LembarPengajuan p={p} />)} />
                     <Btn icon="edit" kind="ghost" onClick={() => onEdit(p)}>Buka</Btn>
-                    {p.status === 'Draf' && <Btn icon="trash" kind="ghost" title="Hapus draf" onClick={async () => { if (await tanya('Hapus draf pengajuan ini?')) await remove('pengajuan', p.id) }} />}
+                    {(admin || p.status === 'Draf') && <Btn icon="trash" kind="ghost" title="Hapus pengajuan" onClick={async () => { if (await tanya(p.status === 'Draf' ? 'Hapus draf pengajuan ini?' : `Hapus pengajuan "${p.nama}" yang berstatus ${p.status}? Dokumennya ikut terhapus.`, 'Hapus')) await remove('pengajuan', p.id) }} />}
                   </td>
                 </tr>
               )
@@ -411,6 +434,8 @@ function PengajuanForm({ initial, onClose }: { initial: PengajuanPrasarana; onCl
   const [jenisDok, setJenisDok] = useState<JenisDokumen>(dokumenWajib(initial.objek, initial.jenis)[0] ?? 'Dokumen lain')
   const set = (x: Partial<PengajuanPrasarana>) => setP((o) => ({ ...o, ...x }))
   const draf = p.status === 'Draf'
+  const admin = useAdmin()
+  const kunci = !draf && !admin
   const pilihan = (p.objek === 'Tanah' ? tanah : p.objek === 'Bangunan' ? bangunan : ruang).filter((x) => !x.dihapus) as { id: string; nama: string }[]
   const wajib = dokumenWajib(p.objek, p.jenis)
   const err = validasiPengajuan(p, semua, errObjek(p))
@@ -446,17 +471,17 @@ function PengajuanForm({ initial, onClose }: { initial: PengajuanPrasarana; onCl
       {draf && <Btn kind="primary" disabled={err.length > 0} title={err.length ? 'Lengkapi semua butir di bawah terlebih dahulu' : ''} onClick={() => simpan({ status: 'Diajukan', diajukan: today() })}>Tandai sudah diajukan</Btn>}
     </>}>
       <div className="form-grid">
-        <Field label="Nama ajuan *" span={2} hint="mis. Penambahan Ruang Kelas Baru SMP Negeri 21"><Inp obj={p} k="nama" set={set} disabled={!draf} /></Field>
+        <Field label="Nama ajuan *" span={2} hint="mis. Penambahan Ruang Kelas Baru SMP Negeri 21"><Inp obj={p} k="nama" set={set} disabled={kunci} /></Field>
         <Field label="Objek"><input value={p.objek} readOnly /></Field>
-        <Field label="Jenis pengajuan"><select value={p.jenis} disabled={!draf} onChange={(e) => set({ jenis: e.target.value as JenisPengajuan })}>{JENIS_PENGAJUAN.map((j) => <option key={j}>{j}</option>)}</select></Field>
+        <Field label="Jenis pengajuan"><select value={p.jenis} disabled={kunci} onChange={(e) => set({ jenis: e.target.value as JenisPengajuan })}>{JENIS_PENGAJUAN.map((j) => <option key={j}>{j}</option>)}</select></Field>
         <Field label={`Data ${p.objek.toLowerCase()} yang diajukan *`} span={2}>
-          <select value={p.objekId} disabled={!draf} onChange={(e) => set({ objekId: e.target.value })}><option value="">-</option>{pilihan.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</select>
+          <select value={p.objekId} disabled={kunci} onChange={(e) => set({ objekId: e.target.value })}><option value="">-</option>{pilihan.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</select>
         </Field>
-        <Field label="Alasan pengajuan *" span={2}><Inp obj={p} k="alasan" set={set} disabled={!draf} /></Field>
+        <Field label="Alasan pengajuan *" span={2}><Inp obj={p} k="alasan" set={set} disabled={kunci} /></Field>
         {p.jenis === 'Penghapusan' && <>
-          <Field label="Tanggal penghapusan *" hint="sesuai SK / berita acara"><Inp obj={p} k="tanggalPenghapusan" set={set} type="date" disabled={!draf} /></Field>
+          <Field label="Tanggal penghapusan *" hint="sesuai SK / berita acara"><Inp obj={p} k="tanggalPenghapusan" set={set} type="date" disabled={kunci} /></Field>
           <Field label="Alasan penghapusan *" span={3}>
-            <select value={p.alasanPenghapusan ?? ''} disabled={!draf} onChange={(e) => set({ alasanPenghapusan: (e.target.value || undefined) as PengajuanPrasarana['alasanPenghapusan'] })}>
+            <select value={p.alasanPenghapusan ?? ''} disabled={kunci} onChange={(e) => set({ alasanPenghapusan: (e.target.value || undefined) as PengajuanPrasarana['alasanPenghapusan'] })}>
               <option value="">-</option>{ALASAN_PENGHAPUSAN.map((a) => <option key={a.v} value={a.v}>{a.v}: {a.ket}</option>)}
             </select>
           </Field>
@@ -477,11 +502,11 @@ function PengajuanForm({ initial, onClose }: { initial: PengajuanPrasarana; onCl
         <tbody>
           {p.dokumen.map((d) => (
             <tr key={d.id}><td>{d.jenis}</td><td>{d.data ? <a href={d.data} download={d.namaBerkas}>{d.namaBerkas}</a> : d.namaBerkas}</td><td className="num">{(d.ukuran / 1024).toFixed(0)} KB</td>
-              <td className="row-actions">{draf && <Btn icon="trash" kind="ghost" title="Hapus dokumen" onClick={() => set({ dokumen: p.dokumen.filter((x) => x.id !== d.id) })} />}</td></tr>
+              <td className="row-actions">{!kunci && <Btn icon="trash" kind="ghost" title="Hapus dokumen" onClick={() => set({ dokumen: p.dokumen.filter((x) => x.id !== d.id) })} />}</td></tr>
           ))}
         </tbody>
       </table>
-      {draf && (
+      {!kunci && (
         <div className="filters" style={{ marginTop: 6 }}>
           <select value={jenisDok} onChange={(e) => setJenisDok(e.target.value as JenisDokumen)} aria-label="Jenis dokumen">{JENIS_DOKUMEN.map((j) => <option key={j}>{j}</option>)}</select>
           <label className="btn btn-default">Unggah PDF<input type="file" accept="application/pdf,.pdf" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) unggah(f) }} /></label>
@@ -491,7 +516,7 @@ function PengajuanForm({ initial, onClose }: { initial: PengajuanPrasarana; onCl
       <h4 className="sec">Daftar periksa sebelum pengiriman</h4>
       <div className="checklist">
         {DAFTAR_PERIKSA.map((t, i) => (
-          <label key={i}><input type="checkbox" disabled={!draf} checked={!!p.periksa[i]} onChange={(e) => { const n = [...p.periksa]; n[i] = e.target.checked; set({ periksa: n }) }} />{t}</label>
+          <label key={i}><input type="checkbox" disabled={kunci} checked={!!p.periksa[i]} onChange={(e) => { const n = [...p.periksa]; n[i] = e.target.checked; set({ periksa: n }) }} />{t}</label>
         ))}
       </div>
 

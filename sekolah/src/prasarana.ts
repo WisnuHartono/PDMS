@@ -160,3 +160,10 @@ export function validasiPengajuan(p: PengajuanPrasarana, semua: PengajuanPrasara
   DAFTAR_PERIKSA.forEach((t, i) => { if (!p.periksa[i]) e.push(`Daftar periksa belum dicentang: ${t}`) })
   return e
 }
+
+/** Isi yang ikut terhapus: tanah membawa bangunan dan ruangnya, bangunan membawa ruangnya. */
+export function ikutTerhapus(objek: ObjekPrasarana, id: string, bangunan: Bangunan[], ruang: Ruang[]) {
+  const b = objek === 'Tanah' ? bangunan.filter((x) => x.tanahId === id).map((x) => x.id) : []
+  const induk = objek === 'Bangunan' ? [id] : b
+  return { bangunan: b, ruang: ruang.filter((x) => !!x.bangunanId && induk.includes(x.bangunanId)).map((x) => x.id) }
+}
